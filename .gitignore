@@ -68,3 +68,6 @@ greencode_experiments.db
 .vscode/
 *.swp
 *.swo
+
+# Node / Extension
+node_modules/

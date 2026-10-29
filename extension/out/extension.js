@@ -1,0 +1,128 @@
+"use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.activate = activate;
+exports.deactivate = deactivate;
+const vscode = __importStar(require("vscode"));
+const constants_1 = require("./constants");
+const pythonService_1 = require("./services/pythonService");
+const storageService_1 = require("./services/storageService");
+const diagnosticsManager_1 = require("./diagnostics/diagnosticsManager");
+const optimizationCodeLensProvider_1 = require("./codelens/optimizationCodeLensProvider");
+const diffManager_1 = require("./diff/diffManager");
+const fileDecorationProvider_1 = require("./decorations/fileDecorationProvider");
+const analyzeFile_1 = require("./commands/analyzeFile");
+const scanWorkspace_1 = require("./commands/scanWorkspace");
+function activate(context) {
+    // 1. Initialize core services and managers
+    const pythonService = new pythonService_1.PythonService(context);
+    const storageService = new storageService_1.StorageService();
+    const diagnosticsManager = new diagnosticsManager_1.DiagnosticsManager();
+    const codeLensProvider = new optimizationCodeLensProvider_1.OptimizationCodeLensProvider(storageService);
+    const fileDecorationProvider = new fileDecorationProvider_1.GreenCodeFileDecorationProvider();
+    const diffManager = new diffManager_1.DiffManager(storageService, pythonService, diagnosticsManager, codeLensProvider, fileDecorationProvider);
+    const outputChannel = pythonService.getOutputChannel();
+    outputChannel.appendLine('========================================');
+    outputChannel.appendLine('GreenCode AI Extension Activated');
+    outputChannel.appendLine(`Version: 0.1.0`);
+    outputChannel.appendLine(`Extension Path: ${context.extensionPath}`);
+    outputChannel.appendLine('========================================');
+    // 2. Register Diff Provider (greencode-diff scheme)
+    const diffProviderDisposable = vscode.workspace.registerTextDocumentContentProvider(constants_1.SCHEMES.DIFF, diffManager);
+    // 3. Register CodeLens Provider for Python files
+    const codeLensDisposable = vscode.languages.registerCodeLensProvider({ language: 'python', scheme: 'file' }, codeLensProvider);
+    // 4. Register File Decoration Provider for file explorer badges (⚡ / 🌿)
+    const fileDecorationDisposable = vscode.window.registerFileDecorationProvider(fileDecorationProvider);
+    // 5. Register Command: Analyze Current File
+    const analyzeCmdDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.ANALYZE_CURRENT_FILE, async () => {
+        await (0, analyzeFile_1.analyzeCurrentFileCommand)(pythonService, storageService, diagnosticsManager, codeLensProvider, diffManager, fileDecorationProvider);
+    });
+    // 6. Register Command: Scan Entire Workspace
+    const scanWorkspaceCmdDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.SCAN_WORKSPACE, async () => {
+        await (0, scanWorkspace_1.scanWorkspaceCommand)(pythonService, storageService, diagnosticsManager, fileDecorationProvider, diffManager);
+    });
+    // 7. Register Command: Scan Selected Folder (from Explorer context or folder picker)
+    const scanFolderCmdDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.SCAN_FOLDER, async (folderUri) => {
+        await (0, scanWorkspace_1.scanWorkspaceCommand)(pythonService, storageService, diagnosticsManager, fileDecorationProvider, diffManager, folderUri, !folderUri // prompt folder picker dialog if triggered from Command Palette
+        );
+    });
+    // 8. Register Command: View Diff
+    const viewDiffCmdDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.VIEW_DIFF, async (uri, oppId) => {
+        const targetUri = uri || vscode.window.activeTextEditor?.document.uri;
+        if (!targetUri) {
+            vscode.window.showWarningMessage('No file selected to view diff.');
+            return;
+        }
+        await diffManager.showDiff(targetUri, oppId);
+    });
+    // 9. Register Command: Accept Patch
+    const acceptPatchCmdDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.ACCEPT_PATCH, async (uri, oppId) => {
+        const targetUri = uri || vscode.window.activeTextEditor?.document.uri;
+        if (!targetUri) {
+            vscode.window.showWarningMessage('No file selected to accept patch.');
+            return;
+        }
+        await diffManager.acceptPatch(targetUri, oppId);
+    });
+    // 10. Register Command: Reject Patch
+    const rejectPatchCmdDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.REJECT_PATCH, async (uri, oppId) => {
+        const targetUri = uri || vscode.window.activeTextEditor?.document.uri;
+        if (!targetUri) {
+            vscode.window.showWarningMessage('No file selected to reject patch.');
+            return;
+        }
+        await diffManager.rejectPatch(targetUri, oppId);
+    });
+    // 11. Register Command: Clear Diagnostics
+    const clearDiagnosticsCmdDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.CLEAR_DIAGNOSTICS, () => {
+        diagnosticsManager.clearAll();
+        storageService.clearAll();
+        fileDecorationProvider.clearAll();
+        codeLensProvider.refresh();
+        vscode.window.showInformationMessage('GreenCode AI diagnostics and badges cleared.');
+    });
+    // 12. Document lifecycle listener: Clean up on document close
+    const closeDocDisposable = vscode.workspace.onDidCloseTextDocument((doc) => {
+        diagnosticsManager.clearDiagnostics(doc.uri);
+        storageService.clearOptimizations(doc.uri);
+        codeLensProvider.refresh();
+    });
+    // 13. Push all disposables into context subscriptions
+    context.subscriptions.push(outputChannel, pythonService, diagnosticsManager, diffManager, fileDecorationProvider, fileDecorationDisposable, diffProviderDisposable, codeLensDisposable, analyzeCmdDisposable, scanWorkspaceCmdDisposable, scanFolderCmdDisposable, viewDiffCmdDisposable, acceptPatchCmdDisposable, rejectPatchCmdDisposable, clearDiagnosticsCmdDisposable, closeDocDisposable);
+}
+function deactivate() {
+    // Cleanup executed automatically via subscriptions
+}
+//# sourceMappingURL=extension.js.map

@@ -1,0 +1,177 @@
+import * as vscode from 'vscode';
+import { COMMANDS, SCHEMES } from './constants';
+import { PythonService } from './services/pythonService';
+import { StorageService } from './services/storageService';
+import { DiagnosticsManager } from './diagnostics/diagnosticsManager';
+import { OptimizationCodeLensProvider } from './codelens/optimizationCodeLensProvider';
+import { DiffManager } from './diff/diffManager';
+import { GreenCodeFileDecorationProvider } from './decorations/fileDecorationProvider';
+import { analyzeCurrentFileCommand } from './commands/analyzeFile';
+import { scanWorkspaceCommand } from './commands/scanWorkspace';
+
+export function activate(context: vscode.ExtensionContext): void {
+  // 1. Initialize core services and managers
+  const pythonService = new PythonService(context);
+  const storageService = new StorageService();
+  const diagnosticsManager = new DiagnosticsManager();
+  const codeLensProvider = new OptimizationCodeLensProvider(storageService);
+  const fileDecorationProvider = new GreenCodeFileDecorationProvider();
+  const diffManager = new DiffManager(
+    storageService,
+    pythonService,
+    diagnosticsManager,
+    codeLensProvider,
+    fileDecorationProvider
+  );
+
+  const outputChannel = pythonService.getOutputChannel();
+  outputChannel.appendLine('========================================');
+  outputChannel.appendLine('GreenCode AI Extension Activated');
+  outputChannel.appendLine(`Version: 0.1.0`);
+  outputChannel.appendLine(`Extension Path: ${context.extensionPath}`);
+  outputChannel.appendLine('========================================');
+
+  // 2. Register Diff Provider (greencode-diff scheme)
+  const diffProviderDisposable = vscode.workspace.registerTextDocumentContentProvider(
+    SCHEMES.DIFF,
+    diffManager
+  );
+
+  // 3. Register CodeLens Provider for Python files
+  const codeLensDisposable = vscode.languages.registerCodeLensProvider(
+    { language: 'python', scheme: 'file' },
+    codeLensProvider
+  );
+
+  // 4. Register File Decoration Provider for file explorer badges (⚡ / 🌿)
+  const fileDecorationDisposable = vscode.window.registerFileDecorationProvider(
+    fileDecorationProvider
+  );
+
+  // 5. Register Command: Analyze Current File
+  const analyzeCmdDisposable = vscode.commands.registerCommand(
+    COMMANDS.ANALYZE_CURRENT_FILE,
+    async () => {
+      await analyzeCurrentFileCommand(
+        pythonService,
+        storageService,
+        diagnosticsManager,
+        codeLensProvider,
+        diffManager,
+        fileDecorationProvider
+      );
+    }
+  );
+
+  // 6. Register Command: Scan Entire Workspace
+  const scanWorkspaceCmdDisposable = vscode.commands.registerCommand(
+    COMMANDS.SCAN_WORKSPACE,
+    async () => {
+      await scanWorkspaceCommand(
+        pythonService,
+        storageService,
+        diagnosticsManager,
+        fileDecorationProvider,
+        diffManager
+      );
+    }
+  );
+
+  // 7. Register Command: Scan Selected Folder (from Explorer context or folder picker)
+  const scanFolderCmdDisposable = vscode.commands.registerCommand(
+    COMMANDS.SCAN_FOLDER,
+    async (folderUri?: vscode.Uri) => {
+      await scanWorkspaceCommand(
+        pythonService,
+        storageService,
+        diagnosticsManager,
+        fileDecorationProvider,
+        diffManager,
+        folderUri,
+        !folderUri // prompt folder picker dialog if triggered from Command Palette
+      );
+    }
+  );
+
+  // 8. Register Command: View Diff
+  const viewDiffCmdDisposable = vscode.commands.registerCommand(
+    COMMANDS.VIEW_DIFF,
+    async (uri?: vscode.Uri, oppId?: string) => {
+      const targetUri = uri || vscode.window.activeTextEditor?.document.uri;
+      if (!targetUri) {
+        vscode.window.showWarningMessage('No file selected to view diff.');
+        return;
+      }
+      await diffManager.showDiff(targetUri, oppId);
+    }
+  );
+
+  // 9. Register Command: Accept Patch
+  const acceptPatchCmdDisposable = vscode.commands.registerCommand(
+    COMMANDS.ACCEPT_PATCH,
+    async (uri?: vscode.Uri, oppId?: string) => {
+      const targetUri = uri || vscode.window.activeTextEditor?.document.uri;
+      if (!targetUri) {
+        vscode.window.showWarningMessage('No file selected to accept patch.');
+        return;
+      }
+      await diffManager.acceptPatch(targetUri, oppId);
+    }
+  );
+
+  // 10. Register Command: Reject Patch
+  const rejectPatchCmdDisposable = vscode.commands.registerCommand(
+    COMMANDS.REJECT_PATCH,
+    async (uri?: vscode.Uri, oppId?: string) => {
+      const targetUri = uri || vscode.window.activeTextEditor?.document.uri;
+      if (!targetUri) {
+        vscode.window.showWarningMessage('No file selected to reject patch.');
+        return;
+      }
+      await diffManager.rejectPatch(targetUri, oppId);
+    }
+  );
+
+  // 11. Register Command: Clear Diagnostics
+  const clearDiagnosticsCmdDisposable = vscode.commands.registerCommand(
+    COMMANDS.CLEAR_DIAGNOSTICS,
+    () => {
+      diagnosticsManager.clearAll();
+      storageService.clearAll();
+      fileDecorationProvider.clearAll();
+      codeLensProvider.refresh();
+      vscode.window.showInformationMessage('GreenCode AI diagnostics and badges cleared.');
+    }
+  );
+
+  // 12. Document lifecycle listener: Clean up on document close
+  const closeDocDisposable = vscode.workspace.onDidCloseTextDocument((doc) => {
+    diagnosticsManager.clearDiagnostics(doc.uri);
+    storageService.clearOptimizations(doc.uri);
+    codeLensProvider.refresh();
+  });
+
+  // 13. Push all disposables into context subscriptions
+  context.subscriptions.push(
+    outputChannel,
+    pythonService,
+    diagnosticsManager,
+    diffManager,
+    fileDecorationProvider,
+    fileDecorationDisposable,
+    diffProviderDisposable,
+    codeLensDisposable,
+    analyzeCmdDisposable,
+    scanWorkspaceCmdDisposable,
+    scanFolderCmdDisposable,
+    viewDiffCmdDisposable,
+    acceptPatchCmdDisposable,
+    rejectPatchCmdDisposable,
+    clearDiagnosticsCmdDisposable,
+    closeDocDisposable
+  );
+}
+
+export function deactivate(): void {
+  // Cleanup executed automatically via subscriptions
+}

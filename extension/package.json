@@ -1,0 +1,171 @@
+{
+  "name": "greencode-ai",
+  "displayName": "GreenCode AI",
+  "description": "AI/ML-based sustainable code optimization, energy measurement, and carbon reduction for VS Code",
+  "version": "0.1.0",
+  "publisher": "greencode",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/greencode/greencode-ai"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "greencode",
+    "sustainability",
+    "green software",
+    "optimization",
+    "energy",
+    "carbon",
+    "python"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onLanguage:python",
+    "onCommand:greencode.analyzeCurrentFile",
+    "onCommand:greencode.scanWorkspace",
+    "onCommand:greencode.scanFolder",
+    "onCommand:greencode.viewDiff",
+    "onCommand:greencode.acceptPatch",
+    "onCommand:greencode.rejectPatch",
+    "onCommand:greencode.clearDiagnostics"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "greencode.analyzeCurrentFile",
+        "title": "Analyze Current File",
+        "category": "GreenCode"
+      },
+      {
+        "command": "greencode.scanWorkspace",
+        "title": "Scan Entire Workspace",
+        "category": "GreenCode"
+      },
+      {
+        "command": "greencode.scanFolder",
+        "title": "Scan Selected Folder",
+        "category": "GreenCode"
+      },
+      {
+        "command": "greencode.viewDiff",
+        "title": "View Optimization Diff",
+        "category": "GreenCode"
+      },
+      {
+        "command": "greencode.acceptPatch",
+        "title": "Accept Optimization",
+        "category": "GreenCode"
+      },
+      {
+        "command": "greencode.rejectPatch",
+        "title": "Reject Optimization",
+        "category": "GreenCode"
+      },
+      {
+        "command": "greencode.clearDiagnostics",
+        "title": "Clear Diagnostics",
+        "category": "GreenCode"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "greencode.analyzeCurrentFile",
+          "when": "resourceExtname == .py || editorLangId == python",
+          "group": "greencode@1"
+        },
+        {
+          "command": "greencode.viewDiff",
+          "when": "greencode.hasActiveOptimization",
+          "group": "greencode@2"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "greencode.scanFolder",
+          "when": "explorerResourceIsFolder",
+          "group": "navigation@1"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "greencode.scanWorkspace",
+          "when": "view == workbench.explorer.fileView",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "greencode.analyzeCurrentFile"
+        },
+        {
+          "command": "greencode.scanWorkspace"
+        },
+        {
+          "command": "greencode.scanFolder"
+        },
+        {
+          "command": "greencode.viewDiff",
+          "when": "greencode.hasActiveOptimization"
+        },
+        {
+          "command": "greencode.acceptPatch",
+          "when": "greencode.hasActiveOptimization"
+        },
+        {
+          "command": "greencode.rejectPatch",
+          "when": "greencode.hasActiveOptimization"
+        },
+        {
+          "command": "greencode.clearDiagnostics"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "GreenCode AI",
+      "properties": {
+        "greencode.pythonPath": {
+          "type": "string",
+          "default": "python",
+          "description": "Path to Python executable used for GreenCode backend execution."
+        },
+        "greencode.enableDiagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable inline diagnostics for detected energy bottlenecks."
+        },
+        "greencode.enableCodeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show interactive CodeLens above functions with optimization opportunities."
+        },
+        "greencode.backendPath": {
+          "type": "string",
+          "default": "c:/Users/LENOVO -4HIN/OneDrive/Desktop/aiml/GreenCode-AI",
+          "description": "Path to GreenCode Python root repository."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile",
+    "lint": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.3"
+  }
+}

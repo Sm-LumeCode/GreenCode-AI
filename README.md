@@ -42,4 +42,5 @@ python -m greencode.cli.main --repo examples/python_sample --test-cmd "python -m
 - `greencode/energy`: SCI-aligned energy and carbon impact estimators.
 - `greencode/storage`: SQLite experiment feedback store.
 - `greencode/cli`: CLI orchestrator.
+- `extension`: VS Code extension (TypeScript) for inline diagnostics, CodeLens, Green Diff review, and feedback loop.
 - `docs/ARCHITECTURE.md`: Complete architecture and technical specification.
