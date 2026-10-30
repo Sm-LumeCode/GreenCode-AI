@@ -1,0 +1,126 @@
+"""Tests for the candidate ranker — three-gate pipeline."""
+from __future__ import annotations
+
+import pytest
+
+from app.config import Settings
+from app.schemas.models import CandidateRankInput, MetricValue
+from ranking.ranker import CandidateRanker
+
+
+def _settings() -> Settings:
+    return Settings(
+        GREENCODE_MODE="live",
+        RANKER_WEIGHT_RUNTIME=0.4,
+        RANKER_WEIGHT_MEMORY=0.2,
+        RANKER_WEIGHT_ENERGY=0.3,
+        RANKER_WEIGHT_QUALITY=0.1,
+    )
+
+
+def _measured(v: float) -> MetricValue:
+    return MetricValue(value=v, value_kind="measured")
+
+
+def _estimated(v: float) -> MetricValue:
+    return MetricValue(value=v, value_kind="estimated")
+
+
+class TestGate1SafetyVeto:
+    def test_vetoed_candidate_gets_no_rank(self):
+        ranker = CandidateRanker(_settings())
+        c = CandidateRankInput(
+            candidate_id="c1",
+            opportunity_id="o1",
+            safety_vetoed=True,
+            verification_passed=True,
+        )
+        resp = ranker.rank([c])
+        result = resp.ranked[0]
+        assert result.status == "vetoed"
+        assert result.rank is None
+        assert result.score is None
+
+
+class TestGate2VerificationGate:
+    def test_unverified_candidate_gets_no_rank(self):
+        ranker = CandidateRanker(_settings())
+        c = CandidateRankInput(
+            candidate_id="c2",
+            opportunity_id="o1",
+            safety_vetoed=False,
+            verification_passed=False,
+        )
+        resp = ranker.rank([c])
+        result = resp.ranked[0]
+        assert result.status == "unverified"
+        assert result.rank is None
+
+    def test_none_verification_treated_as_unverified(self):
+        ranker = CandidateRanker(_settings())
+        c = CandidateRankInput(
+            candidate_id="c3",
+            opportunity_id="o1",
+            safety_vetoed=False,
+            verification_passed=None,  # not yet verified
+        )
+        resp = ranker.rank([c])
+        assert resp.ranked[0].status == "unverified"
+
+
+class TestGate3Scoring:
+    def test_verified_candidate_gets_rank(self):
+        ranker = CandidateRanker(_settings())
+        c = CandidateRankInput(
+            candidate_id="c4",
+            opportunity_id="o1",
+            safety_vetoed=False,
+            verification_passed=True,
+            runtime_speedup=_measured(1.8),
+            memory_reduction=_estimated(0.12),
+            energy_saving=_estimated(0.09),
+            quality_delta=MetricValue(value=0.03, value_kind="predicted"),
+        )
+        resp = ranker.rank([c])
+        result = resp.ranked[0]
+        assert result.status == "verified"
+        assert result.rank == 1
+        assert result.score is not None
+        assert result.score.value > 0
+
+    def test_ranking_order_highest_score_first(self):
+        ranker = CandidateRanker(_settings())
+        low = CandidateRankInput(
+            candidate_id="low",
+            opportunity_id="o1",
+            safety_vetoed=False,
+            verification_passed=True,
+            runtime_speedup=_measured(0.1),
+        )
+        high = CandidateRankInput(
+            candidate_id="high",
+            opportunity_id="o1",
+            safety_vetoed=False,
+            verification_passed=True,
+            runtime_speedup=_measured(2.5),
+            energy_saving=_estimated(0.5),
+        )
+        resp = ranker.rank([low, high])
+        ranked_ids = [r.candidate_id for r in resp.ranked if r.rank]
+        assert ranked_ids[0] == "high"
+
+    def test_score_value_kind_is_weakest(self):
+        """Score value_kind should be the weakest kind among inputs."""
+        ranker = CandidateRanker(_settings())
+        c = CandidateRankInput(
+            candidate_id="c5",
+            opportunity_id="o1",
+            safety_vetoed=False,
+            verification_passed=True,
+            runtime_speedup=_measured(1.0),
+            energy_saving=_estimated(0.5),  # estimated is weaker than measured
+        )
+        resp = ranker.rank([c])
+        result = resp.ranked[0]
+        assert result.score is not None
+        assert result.score.value_kind == "estimated"

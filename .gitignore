@@ -34,7 +34,7 @@ MANIFEST
 pip-log.txt
 pip-delete-this-directory.txt
 
-# Unit test / coverage reports
+# Unit test / coverage reports / caches
 htmlcov/
 .tox/
 .nox/
@@ -47,21 +47,46 @@ coverage.xml
 *.py.cover
 .hypothesis/
 .pytest_cache/
+**/.pytest_cache/
+.mypy_cache/
+**/.mypy_cache/
+.ruff_cache/
+**/.ruff_cache/
 cover/
 
-# Environments
+# Environments & secrets (CRITICAL: never commit secrets)
 .env
+.env.*
+*.env
+**/.env
+**/.env.*
+!**/.env.example
 .venv
+.venv/
+**/venv/
+**/.venv/
 env/
 venv/
 ENV/
 env.bak/
 venv.bak/
 
+# Feedback store & ML artefacts (Hard rules: no raw user feedback or unverified model binaries in git)
+feedback.jsonl
+**/*.jsonl
+*.joblib
+**/*.joblib
+!services/ai-ml/ml_models/.gitkeep
+
 # Database & SQLite experiment logs
 *.db
 *.sqlite3
 greencode_experiments.db
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
 
 # IDEs
 .idea/
@@ -71,3 +96,4 @@ greencode_experiments.db
 
 # Node / Extension
 node_modules/
+
