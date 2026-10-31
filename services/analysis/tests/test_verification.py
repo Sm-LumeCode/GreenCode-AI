@@ -629,7 +629,7 @@ def test_secret_files_excluded_from_sandbox():
         with open(os.path.join(repo_dir, ".env.production"), "w", encoding="utf-8") as f:
             f.write("DB_PASS=secretpassword\n")
         with open(os.path.join(repo_dir, "server.key"), "w", encoding="utf-8") as f:
-            f.write("-----BEGIN PRIVATE KEY-----\nfake\n")
+            f.write("mock-key-content-not-a-real-private-key\n")
         with open(os.path.join(repo_dir, "id_rsa"), "w", encoding="utf-8") as f:
             f.write("fake_ssh_key\n")
         with open(os.path.join(repo_dir, "credentials.json"), "w", encoding="utf-8") as f:
@@ -663,7 +663,7 @@ def test_sensitive_env_vars_sanitized_from_subprocess():
     are stripped and not exposed to the test subprocess.
     """
     os.environ["AWS_SECRET_ACCESS_KEY"] = "supersecret_aws"
-    os.environ["GITHUB_TOKEN"] = "ghp_secrettoken999"
+    os.environ["GITHUB_TOKEN"] = "mock_dummy_token_placeholder_value"
     os.environ["DATABASE_PASSWORD"] = "dbpass123"
     os.environ["SAFE_UNCLASSIFIED_VAR"] = "safe_test_value"
 
