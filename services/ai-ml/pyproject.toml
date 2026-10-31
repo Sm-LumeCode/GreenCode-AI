@@ -49,4 +49,4 @@ disallow_untyped_decorators = false
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["api*", "app*", "detector*", "generation*", "ranking*", "feedback*", "evaluation*", "mock*"]
+include = ["api*", "app*", "detector*", "features*", "generation*", "ranking*", "feedback*", "evaluation*", "mock*"]
