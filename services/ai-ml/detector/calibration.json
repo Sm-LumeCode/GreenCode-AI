@@ -1,0 +1,22 @@
+{
+  "timestamp": "2026-10-31T02:39:37.550120+00:00",
+  "calibration_settings": {
+    "calibration_n": 1000,
+    "repeats": 11,
+    "timing_primitive": "time.perf_counter",
+    "aggregation": "median"
+  },
+  "machine_info": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python_version": "3.14.0",
+    "processor": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+    "machine": "AMD64",
+    "cpu_count": 18
+  },
+  "parameters": {
+    "c_l": 1.3424385996040654e-08,
+    "c_b": 1.563493594803731e-08,
+    "c_h": 7.95599989942275e-09,
+    "w": 2.146400001947768e-08
+  }
+}

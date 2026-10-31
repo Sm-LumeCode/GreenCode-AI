@@ -540,3 +540,4 @@ def test_to_dict_serialization() -> None:
     assert "loop_depth" in d
     assert "cyclomatic_complexity" in d
     assert d["loop_depth"] == 1
+
