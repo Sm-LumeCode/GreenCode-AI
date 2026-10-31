@@ -19,7 +19,7 @@ GreenCode AI is a developer tool that analyzes software repositories to detect c
 
 ## Architecture & API Data Models
 
-The service API models are implemented using **Pydantic v2** in [`api/models.py`](file:///d:/GreenCode-AI/api/models.py) (and mirrored in `services/ai-ml/api/models.py`):
+The service API models are implemented using **Pydantic v2** in [`services/ai-ml/api/models.py`](file:///d:/GreenCode-AI/services/ai-ml/api/models.py):
 
 | Schema / Model | Description |
 |---|---|
@@ -34,7 +34,7 @@ The service API models are implemented using **Pydantic v2** in [`api/models.py`
 
 ### Groq Structured Outputs (`strict_json_schema`)
 
-To guarantee 100% schema compliance with Groq and OpenAI JSON Schema modes, `api/models.py` provides `strict_json_schema(model)`:
+To guarantee 100% schema compliance with Groq and OpenAI JSON Schema modes, `services/ai-ml/api/models.py` provides `strict_json_schema(model)`:
 - Enforces `additionalProperties: false` on every object schema.
 - Ensures all defined properties are included in the `required` array.
 - Converts optional/nullable fields to union types like `type: [x, "null"]`.
@@ -78,8 +78,8 @@ python -m pytest services/ai-ml/tests/test_api_models.py -v
 
 ## Project Structure
 
-- `api/`: Canonical Pydantic v2 schemas and Groq `strict_json_schema` converter.
-- `services/ai-ml/`: AI/ML Intelligence Service (FastAPI, rule detector, Groq/Ollama generation, three-gate ranker).
+- `services/ai-ml/`: AI/ML Intelligence Service (FastAPI, canonical Pydantic v2 schemas in `api/models.py`, rule detector, Groq/Ollama generation, three-gate ranker).
+- `services/analysis/`: Code Analysis and Verification Service (AST adapters, verification runner, energy estimator, benchmarking).
 - `examples/`: Sample test repositories and code snippets.
 - `extension/`: VS Code extension for inline diagnostics, CodeLens, and Green Diff review.
 - `docs/`: System documentation, architecture diagrams, and API contract specifications.
