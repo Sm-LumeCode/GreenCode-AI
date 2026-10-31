@@ -11,7 +11,7 @@ Score formula (transparent, no ML):
         + w_energy   * energy_saving_ratio      (value_kind: estimated)
         + w_quality  * code_quality_delta       (value_kind: predicted)
 
-Weights are read from config; must sum to 1.0.
+Weights are read from config; must sum to approximately 1.0.
 All contributing metrics retain their individual value_kind tags.
 """
 from __future__ import annotations
@@ -32,6 +32,7 @@ _UNAVAILABLE = MetricValue(value=0.0, value_kind="unavailable")
 
 class CandidateRanker:
     def __init__(self, settings: Settings) -> None:
+        self._settings = settings
         self._w_runtime = settings.ranker_weight_runtime
         self._w_memory = settings.ranker_weight_memory
         self._w_energy = settings.ranker_weight_energy
@@ -55,7 +56,10 @@ class CandidateRanker:
             ranked_list.append(rc.model_copy(update={"rank": position}))
 
         ranked_list.extend(unrankable)
-        return RankResponse(service_version="0.1.0", ranked=ranked_list)
+        return RankResponse(
+            service_version=self._settings.service_version,
+            ranked=ranked_list,
+        )
 
     def _evaluate(self, c: CandidateRankInput) -> RankedCandidate:
         # ── Gate 1: Safety veto ──────────────────────────────
@@ -95,7 +99,7 @@ class CandidateRanker:
 
         present = [m for m in [c.runtime_speedup, c.memory_reduction, c.energy_saving, c.quality_delta] if m is not None]
         # Score value_kind is the "weakest" kind among contributors
-        score_kind = _weakest_kind(present) if present else "unavailable"
+        score_kind = _weakest_kind(present) if present else ValueKind.UNAVAILABLE
         tier = _evidence_tier(present) if present else "demo_only"
 
         return RankedCandidate(
@@ -117,7 +121,8 @@ _KIND_PRIORITY = {"measured": 0, "estimated": 1, "predicted": 2, "unavailable": 
 
 
 def _weakest_kind(metrics: list[MetricValue]) -> ValueKind:
-    return max(metrics, key=lambda m: _KIND_PRIORITY[m.value_kind]).value_kind
+    raw = max(metrics, key=lambda m: _KIND_PRIORITY[str(m.value_kind)]).value_kind
+    return ValueKind(raw)
 
 
 def _evidence_tier(metrics: list[MetricValue]) -> EvidenceTier:
@@ -127,4 +132,3 @@ def _evidence_tier(metrics: list[MetricValue]) -> EvidenceTier:
     if "estimated" in kinds:
         return "estimated"
     return "demo_only"
-

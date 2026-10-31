@@ -58,6 +58,6 @@ def _avg_cc(code: str) -> float:
         blocks = cc_visit(code)
         if not blocks:
             return 1.0
-        return sum(b.complexity for b in blocks) / len(blocks)
+        return float(sum(b.complexity for b in blocks) / len(blocks))
     except SyntaxError:
         return 0.0

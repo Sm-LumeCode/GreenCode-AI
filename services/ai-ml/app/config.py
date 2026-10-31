@@ -4,15 +4,19 @@ Configuration loaded from environment / .env file.
 """
 from __future__ import annotations
 
-from typing import Literal
+from pathlib import Path
+from typing import Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_SERVICE_DIR = Path(__file__).resolve().parent.parent
+_ENV_FILE = _SERVICE_DIR / ".env"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(_ENV_FILE, ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -22,6 +26,11 @@ class Settings(BaseSettings):
         default="mock", alias="GREENCODE_MODE"
     )
     service_version: str = Field(default="0.1.0", alias="SERVICE_VERSION")
+
+    # ── LLM Configuration ─────────────────────────────────────
+    llm_provider: Literal["demo", "groq", "ollama"] = Field(
+        default="groq", alias="LLM_PROVIDER"
+    )
 
     # ── Groq provider ─────────────────────────────────────────
     groq_api_key: str = Field(default="", alias="GROQ_API_KEY")
@@ -67,6 +76,26 @@ class Settings(BaseSettings):
     ml_model_path: str = Field(
         default="./ml_models/detector.joblib", alias="ML_MODEL_PATH"
     )
+
+    @model_validator(mode="after")
+    def validate_ranker_weights(self) -> Self:
+        weights = [
+            self.ranker_weight_runtime,
+            self.ranker_weight_memory,
+            self.ranker_weight_energy,
+            self.ranker_weight_quality,
+        ]
+        for w in weights:
+            if w < 0:
+                raise ValueError(f"Ranker weights must be non-negative, got {w}")
+        total = sum(weights)
+        if not (0.99 <= total <= 1.01):
+            raise ValueError(
+                f"Ranker weights must sum to approximately 1.0, got {total:.4f} "
+                f"(runtime={self.ranker_weight_runtime}, memory={self.ranker_weight_memory}, "
+                f"energy={self.ranker_weight_energy}, quality={self.ranker_weight_quality})"
+            )
+        return self
 
 
 # Singleton — import this everywhere

@@ -1,14 +1,17 @@
 """Tests for detector rules and pipeline."""
 from __future__ import annotations
 
+from typing import Any
 import pytest
 
+from app.config import Settings
 from app.schemas.models import CodeFeatureVector, SourceRange
+from detector.pipeline import DetectorPipeline
 from detector.rules import evaluate_rules
 
 
-def _make_features(**overrides) -> CodeFeatureVector:
-    defaults = dict(
+def _make_features(**overrides: Any) -> CodeFeatureVector:
+    defaults: dict[str, Any] = dict(
         file_path="test.py",
         symbol="fn",
         language="python",
@@ -100,3 +103,45 @@ class TestOpportunityRules:
         )
         result = evaluate_rules(f, loop_depth_threshold=2, complexity_threshold=10)
         assert result.pattern == "R-LOOP-NESTED"
+
+
+class TestDetectorPipelineFallbackAndThresholds:
+    def test_pipeline_fallback_when_model_file_does_not_exist(self):
+        """When ML_MODEL_PATH does not exist, pipeline falls back to rule-based detection safely."""
+        settings = Settings(
+            GREENCODE_MODE="live",
+            ML_MODEL_PATH="./ml_models/non_existent_detector.joblib",
+        )
+        pipeline = DetectorPipeline(settings=settings)
+        assert pipeline._ml_model.is_loaded is False
+
+        f = _make_features(loop_depth=2, has_nested_loops=True)
+        resp = pipeline.run(f)
+        assert resp.is_opportunity is True
+        assert resp.pattern == "R-LOOP-NESTED"
+        assert resp.confidence_kind == "rule_based"
+
+    def test_pipeline_uses_configured_thresholds(self):
+        """Detector thresholds from settings are honored in live mode."""
+        # Standard threshold is 10. With threshold=15, CC=12 should NOT fire.
+        custom_settings = Settings(
+            GREENCODE_MODE="live",
+            DETECTOR_COMPLEXITY_THRESHOLD=15,
+            DETECTOR_LOOP_DEPTH_THRESHOLD=5,
+        )
+        pipeline = DetectorPipeline(settings=custom_settings)
+        f = _make_features(cyclomatic_complexity=12, loop_depth=3, has_nested_loops=True)
+        resp = pipeline.run(f)
+        # Neither rule should fire because thresholds are 15 and 5
+        assert resp.is_opportunity is False
+
+        # Lower threshold to 11
+        lower_settings = Settings(
+            GREENCODE_MODE="live",
+            DETECTOR_COMPLEXITY_THRESHOLD=11,
+            DETECTOR_LOOP_DEPTH_THRESHOLD=5,
+        )
+        pipeline_lower = DetectorPipeline(settings=lower_settings)
+        resp_lower = pipeline_lower.run(f)
+        assert resp_lower.is_opportunity is True
+        assert resp_lower.pattern == "R-COMPLEXITY-HIGH"

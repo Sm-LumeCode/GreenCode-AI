@@ -41,7 +41,12 @@ python_version = "3.11"
 strict = true
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+module = "tests.*"
+check_untyped_defs = true
+disallow_untyped_defs = false
+disallow_untyped_decorators = false
+
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["app*", "features*", "detector*", "generation*", "ranking*", "feedback*", "evaluation*", "mock*"]
-
+include = ["api*", "app*", "features*", "detector*", "generation*", "ranking*", "feedback*", "evaluation*", "mock*"]

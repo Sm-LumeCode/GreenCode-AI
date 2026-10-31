@@ -1,6 +1,7 @@
 """Tests for the candidate ranker — three-gate pipeline."""
 from __future__ import annotations
 
+from typing import Any
 import pytest
 
 from app.config import Settings
@@ -8,14 +9,16 @@ from app.schemas.models import CandidateRankInput, MetricValue
 from ranking.ranker import CandidateRanker
 
 
-def _settings() -> Settings:
-    return Settings(
+def _settings(**overrides: Any) -> Settings:
+    defaults: dict[str, Any] = dict(
         GREENCODE_MODE="live",
         RANKER_WEIGHT_RUNTIME=0.4,
         RANKER_WEIGHT_MEMORY=0.2,
         RANKER_WEIGHT_ENERGY=0.3,
         RANKER_WEIGHT_QUALITY=0.1,
     )
+    defaults.update(overrides)
+    return Settings(**defaults)
 
 
 def _measured(v: float) -> MetricValue:
@@ -124,3 +127,47 @@ class TestGate3Scoring:
         result = resp.ranked[0]
         assert result.score is not None
         assert result.score.value_kind == "estimated"
+
+    def test_weights_from_settings_are_applied(self):
+        """Custom configured weights are actually used in score calculation."""
+        custom_settings = _settings(
+            RANKER_WEIGHT_RUNTIME=0.7,
+            RANKER_WEIGHT_MEMORY=0.1,
+            RANKER_WEIGHT_ENERGY=0.1,
+            RANKER_WEIGHT_QUALITY=0.1,
+        )
+        ranker = CandidateRanker(custom_settings)
+        c = CandidateRankInput(
+            candidate_id="c-weighted",
+            opportunity_id="o1",
+            safety_vetoed=False,
+            verification_passed=True,
+            runtime_speedup=_measured(2.0),
+            memory_reduction=_measured(1.0),
+            energy_saving=_measured(1.0),
+            quality_delta=_measured(1.0),
+        )
+        resp = ranker.rank([c])
+        # Expected score: 0.7*2.0 + 0.1*1.0 + 0.1*1.0 + 0.1*1.0 = 1.4 + 0.3 = 1.7
+        assert resp.ranked[0].score is not None
+        assert abs(resp.ranked[0].score.value - 1.7) < 1e-4
+
+
+class TestRankerWeightValidation:
+    def test_weights_not_summing_to_one_raises_error(self):
+        with pytest.raises(ValueError, match="must sum to approximately 1.0"):
+            Settings(
+                RANKER_WEIGHT_RUNTIME=0.5,
+                RANKER_WEIGHT_MEMORY=0.5,
+                RANKER_WEIGHT_ENERGY=0.5,
+                RANKER_WEIGHT_QUALITY=0.5,
+            )
+
+    def test_negative_weight_raises_error(self):
+        with pytest.raises(ValueError, match="must be non-negative"):
+            Settings(
+                RANKER_WEIGHT_RUNTIME=-0.1,
+                RANKER_WEIGHT_MEMORY=0.5,
+                RANKER_WEIGHT_ENERGY=0.3,
+                RANKER_WEIGHT_QUALITY=0.3,
+            )

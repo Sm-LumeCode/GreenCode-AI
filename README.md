@@ -8,39 +8,78 @@ GreenCode AI is a developer tool that analyzes software repositories to detect c
 
 - **Genuine ML Opportunity Detector**: Scikit-Learn supervised model trained on AST feature vectors (cyclomatic complexity, loop depth, function call frequency, memory allocation, repeated computations).
 - **Extensible Language Adapter Architecture**: Modular design supporting Python, JavaScript/TypeScript, SQL, Java, etc.
-- **Provider-Agnostic AI Engine**: Clean `AIProvider` interface supporting LLMs and local optimization engines.
+- **Provider-Agnostic AI Engine**: Clean `AIProvider` interface supporting LLMs (Groq, Ollama) and local template engines.
 - **Strict Sandbox Verification**: Candidates are built and tested in isolated temporary worktrees. Patches that break tests are **immediately discarded**.
 - **Empirical Benchmarking**: Real high-precision runtime measurements, CPU % utilization, and memory usage (MB) using `psutil`.
 - **Software Carbon Intensity (SCI) Energy Modeling**: Defensible TDP-scaled energy (Joules/kWh) and operational carbon ($gCO_2$) impact estimates.
 - **Interactive Green Diff**: Clean side-by-side diff with Accept/Reject workflow.
-- **Learning Loop**: Experiment store (`SQLite`) tracking metrics and developer choices for continuous ML retraining.
+- **Learning Loop**: Experiment store (`SQLite` / opt-in JSONL) tracking metrics and developer choices for continuous ML retraining.
 
 ---
 
-## Quick Start
+## Architecture & API Data Models
 
-### 1. Installation
-```bash
-pip install -r requirements.txt
-```
+The service API models are implemented using **Pydantic v2** in [`api/models.py`](file:///d:/GreenCode-AI/api/models.py) (and mirrored in `services/ai-ml/api/models.py`):
 
-### 2. Run GreenCode AI Pipeline
+| Schema / Model | Description |
+|---|---|
+| `ValueKind` (Enum) | Numeric measurement provenance: `measured`, `estimated`, `predicted`, `unavailable`. |
+| `Finding` | Detected code smell or optimization opportunity with line ranges, severity, and rule veto flags. |
+| `DetectRequest` / `DetectResponse` | Inefficiency opportunity detection payload and AST feature vector analysis. |
+| `GenerateRequest` | AI optimization request specifying opportunity ID, source snippet, language, and pattern. |
+| `Candidate` | Strict optimization patch contract including `candidate_code`, `transformation`, `explanation`, `preconditions`, `assumptions`, `expected_benefit`, `risks`, `required_verification`, `origin` (`demo_template` \| `llm`), `provider`, `model`, `status`. |
+| `RankRequest` / `RankResponse` | Candidate metric bundles ranked through a defensible three-gate pipeline (Safety Veto $\rightarrow$ Verification $\rightarrow$ Weighted Scoring). |
+| `FeedbackRecord` | Opt-in developer decision tracking (`accept` \| `reject`) with source hashing for privacy. |
+| `ErrorResponse` | Structured standard error reporting with error codes and diagnostics. |
+
+### Groq Structured Outputs (`strict_json_schema`)
+
+To guarantee 100% schema compliance with Groq and OpenAI JSON Schema modes, `api/models.py` provides `strict_json_schema(model)`:
+- Enforces `additionalProperties: false` on every object schema.
+- Ensures all defined properties are included in the `required` array.
+- Converts optional/nullable fields to union types like `type: [x, "null"]`.
+- Strips unsupported validation keywords (e.g., `default`, `pattern`, `minLength`, `minimum`, `maxItems`).
+
+---
+
+## Environment & Secrets Setup
+
+> [!IMPORTANT]
+> **Zero Secrets in Git**: Actual credentials and API keys must NEVER be committed to Git. All `.env` files are strictly excluded via `.gitignore`. Only `.env.example` templates with placeholders are stored in version control.
+
+### Setup Instructions
+
+1. Copy `.env.example` to `.env`:
+   ```bash
+   cp .env.example .env
+   ```
+2. Configure your execution mode in `.env`:
+   - **Mock Mode (`GREENCODE_MODE=mock`)**: Requires NO external keys or external network calls. Returns pre-configured, correctly shaped responses for testing and UI integration.
+   - **Live Mode (`GREENCODE_MODE=live`)**:
+     - **Groq Cloud LLM (`LLM_PROVIDER=groq`)**: Requires your free Groq API key set in `GROQ_API_KEY`.
+     - **Ollama Local LLM (`LLM_PROVIDER=ollama`)**: Runs completely locally; requires Ollama running (`ollama pull codellama`).
+     - **Demo Engine (`LLM_PROVIDER=demo`)**: Uses deterministic optimization templates without any external API calls.
+
+---
+
+## Running Tests
+
+Run the full automated test suite (including schema round-trip serialization, malformed payload rejection, and strict-schema invariant tests):
+
 ```bash
-python -m greencode.cli.main --repo examples/python_sample --test-cmd "python -m unittest test_calculator.py"
+# Run all tests from repository root
+python -m pytest
+
+# Run specifically the API models test suite
+python -m pytest services/ai-ml/tests/test_api_models.py -v
 ```
 
 ---
 
 ## Project Structure
 
-- `greencode/core`: Abstract interfaces, dataclasses, and repository scanner.
-- `greencode/adapters`: Language adapters (Python AST adapter implemented).
-- `greencode/ml`: Scikit-learn detector and candidate ranker.
-- `greencode/ai`: AI Code Optimization Engine.
-- `greencode/verification`: Temporary worktree sandbox and test runner.
-- `greencode/benchmarking`: High-precision measurement engine.
-- `greencode/energy`: SCI-aligned energy and carbon impact estimators.
-- `greencode/storage`: SQLite experiment feedback store.
-- `greencode/cli`: CLI orchestrator.
-- `extension`: VS Code extension (TypeScript) for inline diagnostics, CodeLens, Green Diff review, and feedback loop.
-- `docs/ARCHITECTURE.md`: Complete architecture and technical specification.
+- `api/`: Canonical Pydantic v2 schemas and Groq `strict_json_schema` converter.
+- `services/ai-ml/`: AI/ML Intelligence Service (FastAPI, rule detector, Groq/Ollama generation, three-gate ranker).
+- `examples/`: Sample test repositories and code snippets.
+- `extension/`: VS Code extension for inline diagnostics, CodeLens, and Green Diff review.
+- `docs/`: System documentation, architecture diagrams, and API contract specifications.
