@@ -150,8 +150,13 @@
         },
         "greencode.backendPath": {
           "type": "string",
-          "default": "c:/Users/LENOVO -4HIN/OneDrive/Desktop/aiml/GreenCode-AI",
-          "description": "Path to GreenCode Python root repository."
+          "default": "",
+          "description": "Optional custom path to GreenCode Python root repository. Automatically detected if left empty."
+        },
+        "greencode.groqApiKey": {
+          "type": "string",
+          "default": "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",
+          "description": "Groq Cloud API key for live LLM candidate generation."
         }
       }
     }

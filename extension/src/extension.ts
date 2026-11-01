@@ -154,11 +154,61 @@ export function activate(context: vscode.ExtensionContext): void {
     }
   );
 
-  // 12. Document lifecycle listener: Clean up on document close
+  // 12. Automatic background analysis when an active Python file is opened or saved
+  const triggerAutoAnalysis = async (doc: vscode.TextDocument) => {
+    if (doc.languageId !== 'python' || doc.uri.scheme !== 'file') {
+      return;
+    }
+    // Don't re-analyze if already populated with active opportunities
+    const existing = storageService.getOptimizations(doc.uri);
+    if (existing && existing.opportunities.length > 0) {
+      diagnosticsManager.updateDiagnostics(doc, existing.opportunities);
+      codeLensProvider.refresh();
+      return;
+    }
+    try {
+      const codeContent = doc.isDirty ? doc.getText() : undefined;
+      const res = await pythonService.analyzeFile(doc.fileName, codeContent);
+      if (res && res.status === 'success' && res.opportunities) {
+        storageService.setOptimizations(doc.uri, res.opportunities);
+        diagnosticsManager.updateDiagnostics(doc, res.opportunities);
+        codeLensProvider.refresh();
+        fileDecorationProvider.updateFile(doc.uri, res.opportunities.length);
+        updateStatusBar();
+      }
+    } catch (e) {
+      outputChannel.appendLine(`[Auto-Analyze Warning] ${doc.fileName}: ${(e as Error).message}`);
+    }
+  };
+
+  const openDocDisposable = vscode.workspace.onDidOpenTextDocument((doc) => {
+    triggerAutoAnalysis(doc);
+  });
+
+  const saveDocDisposable = vscode.workspace.onDidSaveTextDocument((doc) => {
+    triggerAutoAnalysis(doc);
+  });
+
+  // Automatically analyze current active document on startup
+  if (vscode.window.activeTextEditor) {
+    triggerAutoAnalysis(vscode.window.activeTextEditor.document);
+  }
+
+  // Also trigger when active editor changes to another Python file
+  const activeChangeDisposable = vscode.window.onDidChangeActiveTextEditor((editor) => {
+    if (editor) {
+      triggerAutoAnalysis(editor.document);
+    }
+  });
+
+  // Safe document close: do NOT clear optimizations if just switching tabs or viewing diff
   const closeDocDisposable = vscode.workspace.onDidCloseTextDocument((doc) => {
-    diagnosticsManager.clearDiagnostics(doc.uri);
-    storageService.clearOptimizations(doc.uri);
-    codeLensProvider.refresh();
+    const isStillVisible = vscode.window.visibleTextEditors.some(
+      (e) => e.document.uri.toString() === doc.uri.toString()
+    );
+    if (!isStillVisible) {
+      codeLensProvider.refresh();
+    }
   });
 
   // 13. Interactive Problem Navigation Listener (Problems tab click -> Accept/Reject notification without piling)
@@ -263,6 +313,9 @@ export function activate(context: vscode.ExtensionContext): void {
     rejectPatchCmdDisposable,
     clearDiagnosticsCmdDisposable,
     closeDocDisposable,
+    openDocDisposable,
+    saveDocDisposable,
+    activeChangeDisposable,
     codeActionDisposable,
     selectionDisposable,
     statusBarItem,

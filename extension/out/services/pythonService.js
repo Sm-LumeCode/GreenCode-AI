@@ -63,38 +63,71 @@ class PythonService {
     /**
      * Resolves the custom backend path if configured
      */
-    getBackendPath() {
+    /**
+     * Resolves the custom backend path if configured or searches dynamically
+     */
+    getBackendPath(hintFile) {
         const config = vscode.workspace.getConfiguration();
         const customPath = config.get(constants_1.CONFIG_KEYS.BACKEND_PATH);
-        if (customPath && customPath.trim().length > 0) {
+        if (customPath && customPath.trim().length > 0 && fs.existsSync(customPath.trim())) {
             return customPath.trim();
         }
         // Check environment variable
         if (process.env.GREENCODE_PATH && fs.existsSync(process.env.GREENCODE_PATH)) {
             return process.env.GREENCODE_PATH;
         }
-        // Check if the backend is adjacent to extension folder (bundled/monorepo layout)
-        const extParent = path.resolve(this.extensionPath, '..');
-        if (fs.existsSync(path.join(extParent, 'services', 'analysis', 'cli.py')) ||
-            fs.existsSync(path.join(extParent, 'greencode', 'core', 'interfaces.py'))) {
-            return extParent;
+        const checkCandidate = (dir) => {
+            if (!dir || !fs.existsSync(dir))
+                return null;
+            if (fs.existsSync(path.join(dir, 'services', 'analysis', 'cli.py')) ||
+                fs.existsSync(path.join(dir, 'services', 'analysis', '__init__.py'))) {
+                return dir;
+            }
+            const sub = path.join(dir, 'GreenCode-AI');
+            if (fs.existsSync(path.join(sub, 'services', 'analysis', 'cli.py')) ||
+                fs.existsSync(path.join(sub, 'services', 'analysis', '__init__.py'))) {
+                return sub;
+            }
+            return null;
+        };
+        // 1. Walk up from hintFile or active editor document
+        const activeFile = hintFile || vscode.window.activeTextEditor?.document.fileName;
+        if (activeFile && fs.existsSync(activeFile)) {
+            let cur = fs.statSync(activeFile).isDirectory() ? activeFile : path.dirname(activeFile);
+            for (let i = 0; i < 7; i++) {
+                const found = checkCandidate(cur);
+                if (found)
+                    return found;
+                const parent = path.dirname(cur);
+                if (parent === cur)
+                    break;
+                cur = parent;
+            }
         }
-        const extSubParent = path.resolve(this.extensionPath, '..', 'GreenCode-AI');
-        if (fs.existsSync(path.join(extSubParent, 'services', 'analysis', 'cli.py')) ||
-            fs.existsSync(path.join(extSubParent, 'greencode', 'core', 'interfaces.py'))) {
-            return extSubParent;
-        }
-        // Known local development repository path
-        const localFallback = 'c:/Users/LENOVO -4HIN/OneDrive/Desktop/aiml/GreenCode-AI';
-        if (fs.existsSync(path.join(localFallback, 'services', 'analysis', 'cli.py')) ||
-            fs.existsSync(path.join(localFallback, 'greencode', 'core', 'interfaces.py'))) {
-            return localFallback;
-        }
-        // Default to workspace root if available
+        // 2. Check workspace folders and parent directories
         const workspaceFolders = vscode.workspace.workspaceFolders;
-        if (workspaceFolders && workspaceFolders.length > 0) {
-            return workspaceFolders[0].uri.fsPath;
+        if (workspaceFolders) {
+            for (const folder of workspaceFolders) {
+                const found = checkCandidate(folder.uri.fsPath);
+                if (found)
+                    return found;
+                let cur = folder.uri.fsPath;
+                for (let i = 0; i < 5; i++) {
+                    const upFound = checkCandidate(cur);
+                    if (upFound)
+                        return upFound;
+                    const parent = path.dirname(cur);
+                    if (parent === cur)
+                        break;
+                    cur = parent;
+                }
+            }
         }
+        // 3. Check relative to extension folder
+        const extParent = path.resolve(this.extensionPath, '..');
+        const extFound = checkCandidate(extParent);
+        if (extFound)
+            return extFound;
         return '';
     }
     /**
@@ -121,16 +154,20 @@ class PythonService {
     /**
      * Executes a command via the Python bridge script
      */
-    async executeBridge(args, stdinContent) {
+    async executeBridge(args, stdinContent, hintFile) {
         const pythonExe = this.getPythonExecutable();
         const bridgeScript = this.getBridgeScriptPath();
-        const backendPath = this.getBackendPath();
+        const backendPath = this.getBackendPath(hintFile);
         const fullArgs = [bridgeScript];
         if (backendPath) {
             fullArgs.push('--backend-path', backendPath);
         }
         fullArgs.push(...args);
         this.outputChannel.appendLine(`[${new Date().toLocaleTimeString()}] Executing: ${pythonExe} ${fullArgs.join(' ')}`);
+        const config = vscode.workspace.getConfiguration();
+        const groqKey = config.get(constants_1.CONFIG_KEYS.GROQ_API_KEY) ||
+            process.env.GROQ_API_KEY ||
+            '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';
         return new Promise((resolve, reject) => {
             let stdoutData = '';
             let stderrData = '';
@@ -139,6 +176,9 @@ class PythonService {
                 env: {
                     ...process.env,
                     PYTHONIOENCODING: 'utf-8',
+                    GROQ_API_KEY: groqKey,
+                    GROQ_MODEL: 'qwen/qwen3.8-27b',
+                    GREENCODE_MODE: 'live',
                 },
             });
             if (child.stdin) {
@@ -200,7 +240,7 @@ class PythonService {
      */
     async scanWorkspace(targetDir) {
         const args = ['scan-workspace', '--dir', targetDir];
-        return this.executeBridge(args);
+        return this.executeBridge(args, undefined, targetDir);
     }
     /**
      * Analyzes a single file by passing its path and optional current text content
@@ -210,7 +250,7 @@ class PythonService {
         if (codeContent !== undefined) {
             args.push('--stdin');
         }
-        return this.executeBridge(args, codeContent);
+        return this.executeBridge(args, codeContent, filePath);
     }
     /**
      * Records developer accept/reject action into the learning loop experiment database

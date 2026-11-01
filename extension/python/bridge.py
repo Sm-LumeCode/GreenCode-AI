@@ -30,12 +30,12 @@ def resolve_greencode_path(custom_backend_path: str = "", target_file: str = "")
     def check_candidate(d: str) -> Optional[str]:
         if not d or not os.path.exists(d):
             return None
-        # Check if services/analysis/cli.py exists inside d
-        if os.path.exists(os.path.join(d, "services", "analysis", "cli.py")):
+        # Direct services folder inside d
+        if os.path.exists(os.path.join(d, "services", "analysis", "cli.py")) or os.path.exists(os.path.join(d, "services", "analysis", "__init__.py")):
             return d
-        # Check if GreenCode-AI child folder exists
+        # GreenCode-AI child folder
         sub = os.path.join(d, "GreenCode-AI")
-        if os.path.exists(os.path.join(sub, "services", "analysis", "cli.py")):
+        if os.path.exists(os.path.join(sub, "services", "analysis", "cli.py")) or os.path.exists(os.path.join(sub, "services", "analysis", "__init__.py")):
             return sub
         # Legacy fallback
         if os.path.exists(os.path.join(d, "greencode", "core", "interfaces.py")):
@@ -48,13 +48,12 @@ def resolve_greencode_path(custom_backend_path: str = "", target_file: str = "")
 
     starting_points = [
         custom_backend_path,
-        os.environ.get("GREENCODE_PATH", ""),
-        r"c:\Users\LENOVO -4HIN\OneDrive\Desktop\aiml\GreenCode-AI",
         target_file,
+        os.environ.get("GREENCODE_PATH", ""),
         os.getcwd(),
-        ext_parent,
-        ext_dir,
         ext_python_dir,
+        ext_dir,
+        ext_parent,
     ]
 
     for start in starting_points:

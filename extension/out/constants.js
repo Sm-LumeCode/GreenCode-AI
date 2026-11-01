@@ -26,5 +26,6 @@ exports.CONFIG_KEYS = {
     ENABLE_DIAGNOSTICS: 'greencode.enableDiagnostics',
     ENABLE_CODELENS: 'greencode.enableCodeLens',
     BACKEND_PATH: 'greencode.backendPath',
+    GROQ_API_KEY: 'greencode.groqApiKey',
 };
 //# sourceMappingURL=constants.js.map
