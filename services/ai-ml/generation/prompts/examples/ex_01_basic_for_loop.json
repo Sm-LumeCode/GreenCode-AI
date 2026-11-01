@@ -1,0 +1,36 @@
+{
+  "example_id": "ex_01_basic_for",
+  "pattern": "PY-MEM-001",
+  "category": "REPEATED_COMPUTATION",
+  "language": "python",
+  "loop_form": "for",
+  "element_type": "int",
+  "has_calls": false,
+  "before_code": "def check(queries):\n    targets = [1, 2, 3, 4, 5]\n    res = []\n    for q in queries:\n        if q in targets:\n            res.append(q)\n    return res",
+  "target_snippet": "for q in queries:\n        if q in targets:\n            res.append(q)",
+  "candidate_output": {
+    "candidate_code": "targets_set = set(targets)\n    for q in queries:\n        if q in targets_set:\n            res.append(q)",
+    "transformation": "list_to_set",
+    "explanation": "Converted repeated O(N) list scan into O(1) set lookup by constructing targets_set before the loop.",
+    "preconditions": [
+      "targets is not mutated within or during the loop",
+      "targets is already defined and in scope before the loop"
+    ],
+    "assumptions": [
+      "targets elements are hashable and follow standard equality semantics"
+    ],
+    "expected_benefit": "Reduces membership complexity from O(L*N) to O(N + L).",
+    "risks": [
+      "Additional one-time O(N) memory allocation for the set"
+    ],
+    "required_verification": [
+      "Run unit tests with empty queries, matching queries, and non-matching queries"
+    ],
+    "origin": "llm",
+    "provider": "groq",
+    "model": "llama3-8b-8192",
+    "status": "ok",
+    "refusal": null
+  }
+}
+

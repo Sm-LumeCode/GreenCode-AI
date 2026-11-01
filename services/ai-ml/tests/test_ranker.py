@@ -1,8 +1,14 @@
 """Tests for the candidate ranker — three-gate pipeline."""
 from __future__ import annotations
 
+import sys
+from pathlib import Path
 from typing import Any
 import pytest
+
+_SERVICE_DIR = Path(__file__).resolve().parent.parent
+if str(_SERVICE_DIR) not in sys.path:
+    sys.path.insert(0, str(_SERVICE_DIR))
 
 from app.config import Settings
 from app.schemas.models import CandidateRankInput, MetricValue

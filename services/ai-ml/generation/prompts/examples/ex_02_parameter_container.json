@@ -1,0 +1,36 @@
+{
+  "example_id": "ex_02_parameter_container",
+  "pattern": "PY-MEM-001",
+  "category": "REPEATED_COMPUTATION",
+  "language": "python",
+  "loop_form": "for",
+  "element_type": "str",
+  "has_calls": false,
+  "before_code": "def filter_tags(documents, valid_tags):\n    matched = []\n    for doc in documents:\n        if doc.tag in valid_tags:\n            matched.append(doc)\n    return matched",
+  "target_snippet": "for doc in documents:\n        if doc.tag in valid_tags:\n            matched.append(doc)",
+  "candidate_output": {
+    "candidate_code": "valid_tags_set = set(valid_tags)\n    for doc in documents:\n        if doc.tag in valid_tags_set:\n            matched.append(doc)",
+    "transformation": "list_to_set",
+    "explanation": "Constructed valid_tags_set prior to loop to eliminate repetitive linear scans on parameter valid_tags.",
+    "preconditions": [
+      "valid_tags is invariant throughout loop execution",
+      "valid_tags contains only hashable string items"
+    ],
+    "assumptions": [
+      "Standard string hash and equality semantics apply"
+    ],
+    "expected_benefit": "Loop lookup speedup from O(len(valid_tags)) to O(1) per document.",
+    "risks": [
+      "Memory overhead proportional to unique items in valid_tags"
+    ],
+    "required_verification": [
+      "Verify behavior with valid_tags containing duplicate strings"
+    ],
+    "origin": "llm",
+    "provider": "groq",
+    "model": "llama3-8b-8192",
+    "status": "ok",
+    "refusal": null
+  }
+}
+

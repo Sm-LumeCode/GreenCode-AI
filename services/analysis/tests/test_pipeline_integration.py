@@ -17,6 +17,7 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
+from typing import Any
 import pytest
 
 from services.analysis.benchmarking.engine import BenchmarkEngine
@@ -163,6 +164,8 @@ def test_full_pipeline_end_to_end_success():
         # Verify Energy comparison
         assert comparison.energy_comparison is not None
         assert comparison.energy_comparison.is_valid_comparison is True
+        assert comparison.original.energy is not None
+        assert comparison.optimized.energy is not None
         assert comparison.original.energy.status == "estimated"
         assert comparison.optimized.energy.status == "estimated"
         assert comparison.energy_comparison.energy_savings_joules is not None
@@ -170,6 +173,8 @@ def test_full_pipeline_end_to_end_success():
         # Verify Carbon comparison
         assert comparison.carbon_comparison is not None
         assert comparison.carbon_comparison.is_valid_comparison is True
+        assert comparison.original.carbon is not None
+        assert comparison.optimized.carbon is not None
         assert comparison.original.carbon.status == "estimated"
         assert comparison.optimized.carbon.status == "estimated"
         assert comparison.carbon_comparison.carbon_savings_gco2e is not None
@@ -182,7 +187,7 @@ def test_full_pipeline_end_to_end_success():
     gate2_verification_passed = v_result.verification_passed
     assert gate2_verification_passed is True
     # Member 1 Gate 3: metrics
-    rank_metrics = {
+    rank_metrics: dict[str, Any] = {
         "candidate_id": candidate.candidate_id,
         "opportunity_id": candidate.opportunity_id,
         "safety_vetoed": gate1_safety_vetoed,

@@ -1,0 +1,44 @@
+{
+  "timestamp": "2026-11-01T04:46:39Z",
+  "total_seeded_cases": 30,
+  "providers": {
+    "demo": {
+      "tested": 30,
+      "json_validity_rate": 1.0,
+      "guard_pass_rate": 0.7,
+      "test_pass_rate": 0.6666666666666666,
+      "median_latency_ms": 0.4988000000594184,
+      "median_speedup": 1.4,
+      "failure_counts": {
+        "generation_refusal_or_empty": 9,
+        "execution_error_TypeError": 1
+      }
+    },
+    "groq": {
+      "status": "TESTED",
+      "reason": null,
+      "tested": 30,
+      "json_validity_rate": 0.0,
+      "guard_pass_rate": 0.0,
+      "test_pass_rate": 0.0,
+      "median_latency_ms": 0.0,
+      "median_speedup": 1.0,
+      "failure_counts": {
+        "provider_error_ProviderError": 30
+      }
+    },
+    "ollama": {
+      "status": "TESTED",
+      "reason": null,
+      "tested": 30,
+      "json_validity_rate": 0.0,
+      "guard_pass_rate": 0.0,
+      "test_pass_rate": 0.0,
+      "median_latency_ms": 0.0,
+      "median_speedup": 1.0,
+      "failure_counts": {
+        "provider_error_ProviderError": 30
+      }
+    }
+  }
+}

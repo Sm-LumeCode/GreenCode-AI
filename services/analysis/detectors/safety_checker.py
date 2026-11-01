@@ -427,9 +427,9 @@ class SafetyChecker:
         """
         elements: List[ast.AST] = []
         if isinstance(def_node, ast.Assign) and isinstance(def_node.value, ast.List):
-            elements = def_node.value.elts
+            elements = list(def_node.value.elts)
         elif isinstance(def_node, ast.List):
-            elements = def_node.elts
+            elements = list(def_node.elts)
         else:
             return "unknown", "Collection is not a simple literal list"
 

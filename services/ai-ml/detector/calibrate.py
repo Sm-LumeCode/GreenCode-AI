@@ -8,6 +8,7 @@ Measures hardware-specific coefficients:
 - w  : bare loop iteration overhead
 
 All measurements use time.perf_counter(), with at least 9 repeats taking the median.
+Also records and reports measurement dispersion (IQR, standard deviation, and CV%).
 Never hard-codes constants. Saves machine info and timestamp to calibration.json.
 """
 from __future__ import annotations
@@ -20,10 +21,57 @@ import platform
 import statistics
 import time
 from pathlib import Path
-from typing import Any, Optional, Union
+from typing import Any, Literal, Optional, Union, overload
 
 
-def measure_bare_loop_overhead(repeats: int = 11, inner_iters: int = 200_000) -> float:
+def _compute_stats(samples: list[float]) -> dict[str, float]:
+    """Compute distribution statistics for benchmark repetitions."""
+    if not samples:
+        return {}
+    med = statistics.median(samples)
+    mean = statistics.mean(samples)
+    mn = min(samples)
+    mx = max(samples)
+    sd = statistics.stdev(samples) if len(samples) > 1 else 0.0
+    cv = (sd / mean * 100.0) if mean > 0.0 else 0.0
+    if len(samples) >= 4:
+        q1, _, q3 = statistics.quantiles(samples, n=4)
+        iqr = q3 - q1
+    else:
+        iqr = mx - mn
+
+    return {
+        "median": med,
+        "mean": mean,
+        "stdev": sd,
+        "min": mn,
+        "max": mx,
+        "iqr": iqr,
+        "cv_percent": cv,
+    }
+
+
+@overload
+def measure_bare_loop_overhead(
+    repeats: int = 11,
+    inner_iters: int = 200_000,
+    return_stats: Literal[False] = False,
+) -> float: ...
+
+
+@overload
+def measure_bare_loop_overhead(
+    repeats: int = 11,
+    inner_iters: int = 200_000,
+    return_stats: Literal[True] = ...,
+) -> tuple[float, dict[str, float]]: ...
+
+
+def measure_bare_loop_overhead(
+    repeats: int = 11,
+    inner_iters: int = 200_000,
+    return_stats: bool = False,
+) -> Union[float, tuple[float, dict[str, float]]]:
     """
     Measure w: bare loop iteration overhead.
     """
@@ -39,7 +87,30 @@ def measure_bare_loop_overhead(repeats: int = 11, inner_iters: int = 200_000) ->
         t1 = time.perf_counter()
         samples.append((t1 - t0) / inner_iters)
 
-    return statistics.median(samples)
+    med = statistics.median(samples)
+    if return_stats:
+        return med, _compute_stats(samples)
+    return med
+
+
+@overload
+def measure_linear_scan_cost(
+    n: int = 1000,
+    w: float = 0.0,
+    repeats: int = 11,
+    inner_iters: int = 2_000,
+    return_stats: Literal[False] = False,
+) -> float: ...
+
+
+@overload
+def measure_linear_scan_cost(
+    n: int = 1000,
+    w: float = 0.0,
+    repeats: int = 11,
+    inner_iters: int = 2_000,
+    return_stats: Literal[True] = ...,
+) -> tuple[float, dict[str, float]]: ...
 
 
 def measure_linear_scan_cost(
@@ -47,7 +118,8 @@ def measure_linear_scan_cost(
     w: float = 0.0,
     repeats: int = 11,
     inner_iters: int = 2_000,
-) -> float:
+    return_stats: bool = False,
+) -> Union[float, tuple[float, dict[str, float]]]:
     """
     Measure c_l: per-element linear scan cost for a missing item in a list of size n.
     Because target is absent, each search visits all n elements.
@@ -70,7 +142,30 @@ def measure_linear_scan_cost(
         c_l = max(1e-12, (time_per_scan - w) / n)
         samples.append(c_l)
 
-    return statistics.median(samples)
+    med = statistics.median(samples)
+    if return_stats:
+        return med, _compute_stats(samples)
+    return med
+
+
+@overload
+def measure_set_build_cost(
+    n: int = 1000,
+    w: float = 0.0,
+    repeats: int = 11,
+    inner_iters: int = 500,
+    return_stats: Literal[False] = False,
+) -> float: ...
+
+
+@overload
+def measure_set_build_cost(
+    n: int = 1000,
+    w: float = 0.0,
+    repeats: int = 11,
+    inner_iters: int = 500,
+    return_stats: Literal[True] = ...,
+) -> tuple[float, dict[str, float]]: ...
 
 
 def measure_set_build_cost(
@@ -78,7 +173,8 @@ def measure_set_build_cost(
     w: float = 0.0,
     repeats: int = 11,
     inner_iters: int = 500,
-) -> float:
+    return_stats: bool = False,
+) -> Union[float, tuple[float, dict[str, float]]]:
     """
     Measure c_b: per-element set construction cost from a list of size n.
     """
@@ -99,7 +195,30 @@ def measure_set_build_cost(
         c_b = max(1e-12, (time_per_build - w) / n)
         samples.append(c_b)
 
-    return statistics.median(samples)
+    med = statistics.median(samples)
+    if return_stats:
+        return med, _compute_stats(samples)
+    return med
+
+
+@overload
+def measure_set_lookup_cost(
+    n: int = 1000,
+    w: float = 0.0,
+    repeats: int = 11,
+    inner_iters: int = 100_000,
+    return_stats: Literal[False] = False,
+) -> float: ...
+
+
+@overload
+def measure_set_lookup_cost(
+    n: int = 1000,
+    w: float = 0.0,
+    repeats: int = 11,
+    inner_iters: int = 100_000,
+    return_stats: Literal[True] = ...,
+) -> tuple[float, dict[str, float]]: ...
 
 
 def measure_set_lookup_cost(
@@ -107,7 +226,8 @@ def measure_set_lookup_cost(
     w: float = 0.0,
     repeats: int = 11,
     inner_iters: int = 100_000,
-) -> float:
+    return_stats: bool = False,
+) -> Union[float, tuple[float, dict[str, float]]]:
     """
     Measure c_h: net set hash lookup cost.
     """
@@ -128,7 +248,10 @@ def measure_set_lookup_cost(
         c_h = max(1e-12, time_per_lookup - w)
         samples.append(c_h)
 
-    return statistics.median(samples)
+    med = statistics.median(samples)
+    if return_stats:
+        return med, _compute_stats(samples)
+    return med
 
 
 def get_machine_info() -> dict[str, Any]:
@@ -158,22 +281,22 @@ def run_calibration(
         output_path: Where to save calibration.json (defaults to detector/calibration.json).
 
     Returns:
-        Dictionary containing parameters, machine info, and timestamp.
+        Dictionary containing parameters, variability stats, machine info, and timestamp.
     """
     if repeats < 9:
         repeats = 9
 
     # 1. Bare loop iteration overhead
-    w = measure_bare_loop_overhead(repeats=repeats)
+    w, w_stats = measure_bare_loop_overhead(repeats=repeats, return_stats=True)
 
     # 2. Linear scan per-element cost
-    c_l = measure_linear_scan_cost(n=n, w=w, repeats=repeats)
+    c_l, cl_stats = measure_linear_scan_cost(n=n, w=w, repeats=repeats, return_stats=True)
 
     # 3. Set construction per-element cost
-    c_b = measure_set_build_cost(n=n, w=w, repeats=repeats)
+    c_b, cb_stats = measure_set_build_cost(n=n, w=w, repeats=repeats, return_stats=True)
 
     # 4. Set lookup net cost
-    c_h = measure_set_lookup_cost(n=n, w=w, repeats=repeats)
+    c_h, ch_stats = measure_set_lookup_cost(n=n, w=w, repeats=repeats, return_stats=True)
 
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     machine_info = get_machine_info()
@@ -192,6 +315,12 @@ def run_calibration(
             "c_b": c_b,
             "c_h": c_h,
             "w": w,
+        },
+        "variability": {
+            "w": w_stats,
+            "c_l": cl_stats,
+            "c_b": cb_stats,
+            "c_h": ch_stats,
         },
     }
 
@@ -217,12 +346,13 @@ def main() -> None:
     print(f"Running calibration (n={args.n}, repeats={args.repeats})...")
     result = run_calibration(n=args.n, repeats=args.repeats, output_path=args.out)
     params = result["parameters"]
-    print("\nCalibration Results:")
-    print(f"  w   (bare loop)       : {params['w'] * 1e9:8.3f} ns / iter")
-    print(f"  c_l (linear scan)     : {params['c_l'] * 1e9:8.3f} ns / elem")
-    print(f"  c_b (set build)       : {params['c_b'] * 1e9:8.3f} ns / elem")
-    print(f"  c_h (set lookup)      : {params['c_h'] * 1e9:8.3f} ns / lookup")
-    print(f"\nSaved calibration to JSON.")
+    var = result["variability"]
+    print("\nCalibration Results (Median ± Variability):")
+    print(f"  w   (bare loop)   : {params['w'] * 1e9:7.3f} ns/iter (IQR: {var['w']['iqr']*1e9:5.3f} ns, CV: {var['w']['cv_percent']:4.1f}%)")
+    print(f"  c_l (linear scan) : {params['c_l'] * 1e9:7.3f} ns/elem (IQR: {var['c_l']['iqr']*1e9:5.3f} ns, CV: {var['c_l']['cv_percent']:4.1f}%)")
+    print(f"  c_b (set build)   : {params['c_b'] * 1e9:7.3f} ns/elem (IQR: {var['c_b']['iqr']*1e9:5.3f} ns, CV: {var['c_b']['cv_percent']:4.1f}%)")
+    print(f"  c_h (set lookup)  : {params['c_h'] * 1e9:7.3f} ns/look (IQR: {var['c_h']['iqr']*1e9:5.3f} ns, CV: {var['c_h']['cv_percent']:4.1f}%)")
+    print("\nSaved calibration with variability metrics to JSON.")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,36 @@
+{
+  "example_id": "ex_04_list_comprehension",
+  "pattern": "PY-MEM-001",
+  "category": "REPEATED_COMPUTATION",
+  "language": "python",
+  "loop_form": "comprehension",
+  "element_type": "str",
+  "has_calls": false,
+  "before_code": "def select_valid(tokens, disallowed):\n    return [t for t in tokens if t not in disallowed]",
+  "target_snippet": "return [t for t in tokens if t not in disallowed]",
+  "candidate_output": {
+    "candidate_code": "disallowed_set = set(disallowed)\n    return [t for t in tokens if t not in disallowed_set]",
+    "transformation": "list_to_set",
+    "explanation": "Constructed disallowed_set before the list comprehension to prevent repeated O(N) scans per token.",
+    "preconditions": [
+      "disallowed is fully evaluated before comprehension execution",
+      "tokens evaluation is not affected by set construction"
+    ],
+    "assumptions": [
+      "tokens and disallowed elements are hashable strings"
+    ],
+    "expected_benefit": "List comprehension execution time reduced from O(len(tokens) * len(disallowed)) to linear.",
+    "risks": [
+      "Set creation overhead when tokens is empty"
+    ],
+    "required_verification": [
+      "Test with empty tokens and empty disallowed"
+    ],
+    "origin": "llm",
+    "provider": "groq",
+    "model": "llama3-8b-8192",
+    "status": "ok",
+    "refusal": null
+  }
+}
+

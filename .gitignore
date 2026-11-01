@@ -97,3 +97,7 @@ desktop.ini
 # Node / Extension
 node_modules/
 
+
+# Temporary test output directories
+.tmp/
+*.tmp

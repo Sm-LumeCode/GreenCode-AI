@@ -1,0 +1,29 @@
+{
+  "example_id": "ex_07_refusal_mutated",
+  "pattern": "PY-MEM-001",
+  "category": "REPEATED_COMPUTATION",
+  "language": "python",
+  "loop_form": "for",
+  "element_type": "int",
+  "has_calls": true,
+  "before_code": "def process_and_accumulate(events, pool):\n    results = []\n    for e in events:\n        if e in pool:\n            results.append(e)\n            pool.append(e * 2)\n    return results",
+  "target_snippet": "for e in events:\n        if e in pool:\n            results.append(e)\n            pool.append(e * 2)",
+  "candidate_output": {
+    "candidate_code": "",
+    "transformation": "refusal",
+    "explanation": "Refusal: The target container 'pool' is mutated inside the loop via 'pool.append(e * 2)'. Converting pool to a static set outside the loop would decouple it from runtime mutations, altering subsequent loop membership evaluations and breaking program semantics.",
+    "preconditions": [],
+    "assumptions": [],
+    "expected_benefit": "None (optimization unsafe)",
+    "risks": [
+      "Semantic breakage if rewritten"
+    ],
+    "required_verification": [],
+    "origin": "llm",
+    "provider": "groq",
+    "model": "llama3-8b-8192",
+    "status": "rejected",
+    "refusal": "Container 'pool' is mutated via .append() inside loop; static set caching would violate runtime membership dynamics."
+  }
+}
+

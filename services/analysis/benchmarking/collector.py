@@ -20,7 +20,7 @@ import subprocess
 import sys
 import threading
 import time
-from typing import Callable, List, Optional, Tuple
+from typing import Any, Callable, List, Optional, Tuple
 
 try:
     import psutil
@@ -196,7 +196,7 @@ class StreamLimitReader(threading.Thread):
 
     def __init__(
         self,
-        stream,
+        stream: Any,
         max_bytes: int,
         on_limit_exceeded: Optional[Callable[[], None]] = None,
         chunk_size: int = 512,
@@ -314,20 +314,22 @@ class ProcessResourceMonitor(threading.Thread):
         Strictly returns None and 'unavailable' if reliable samples were not collected.
         """
         # Memory evaluation
+        mem_status: ValueKind
         if self.memory_samples_mb:
             peak_mem = round(max(self.memory_samples_mb), 3)
-            mem_status: ValueKind = "measured"
+            mem_status = "measured"
         else:
             peak_mem = None
-            mem_status: ValueKind = "unavailable"
+            mem_status = "unavailable"
 
         # CPU evaluation: require at least 1 valid reading with activity
+        cpu_status: ValueKind
         if self.cpu_samples_pct:
             avg_cpu = round(sum(self.cpu_samples_pct) / len(self.cpu_samples_pct), 2)
-            cpu_status: ValueKind = "measured"
+            cpu_status = "measured"
         else:
             avg_cpu = None
-            cpu_status: ValueKind = "unavailable"
+            cpu_status = "unavailable"
 
         return ResourceUsageStats(
             peak_memory_mb=peak_mem,

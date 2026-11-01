@@ -1,0 +1,21 @@
+{
+  "include": [
+    "services/ai-ml",
+    "services/analysis"
+  ],
+  "extraPaths": [
+    "./services/ai-ml",
+    "./services/analysis"
+  ],
+  "executionEnvironments": [
+    {
+      "root": "services/ai-ml",
+      "extraPaths": ["services/ai-ml", "services/analysis"]
+    },
+    {
+      "root": "services/analysis",
+      "extraPaths": ["services/ai-ml", "services/analysis"]
+    }
+  ]
+}
+

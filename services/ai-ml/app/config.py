@@ -28,8 +28,11 @@ class Settings(BaseSettings):
     service_version: str = Field(default="0.1.0", alias="SERVICE_VERSION")
 
     # ── LLM Configuration ─────────────────────────────────────
-    llm_provider: Literal["demo", "groq", "ollama"] = Field(
-        default="groq", alias="LLM_PROVIDER"
+    llm_provider: Literal["demo", "groq", "ollama", "chain"] = Field(
+        default="chain", alias="LLM_PROVIDER"
+    )
+    provider_chain: str = Field(
+        default="groq,ollama,demo", alias="GREENCODE_PROVIDER_CHAIN"
     )
 
     # ── Groq provider ─────────────────────────────────────────
@@ -38,6 +41,7 @@ class Settings(BaseSettings):
     groq_base_url: str = Field(
         default="https://api.groq.com/openai/v1", alias="GROQ_BASE_URL"
     )
+    groq_tpm: int = Field(default=8000, alias="GROQ_TPM")
 
     # ── Ollama provider ───────────────────────────────────────
     ollama_base_url: str = Field(

@@ -18,12 +18,18 @@ from generation.providers.ollama import OllamaProvider
 class TestDemoProvider:
     @pytest.mark.asyncio
     async def test_returns_candidate_response(self):
+        """For PY-MEM-001 pattern with a valid membership test, returns non-empty optimized_code."""
         provider = DemoProvider()
         req = GenerateRequest(
             opportunity_id="test-opp-001",
-            original_code="def fn(items):\n  result = []\n  for i in items:\n    result.append(i)\n  return result",
+            original_code=(
+                "allowed = [1, 2, 3]\n"
+                "for i in items:\n"
+                "    if i in allowed:\n"
+                "        result.append(i)\n"
+            ),
             language="python",
-            pattern="R-LOOP-NESTED",
+            pattern="PY-MEM-001",
             provider="demo",
         )
         response = await provider.generate(req)
@@ -32,32 +38,48 @@ class TestDemoProvider:
         assert response.explanation != ""
 
     @pytest.mark.asyncio
-    async def test_origin_is_always_demo(self):
-        """origin and provider must be set by our code, never from model output."""
+    async def test_origin_is_always_demo_template(self):
+        """origin must be 'demo_template' and provider must be 'demo', set by our code."""
         provider = DemoProvider()
         req = GenerateRequest(
             opportunity_id="opp-002",
-            original_code="x = 1",
+            original_code="allowed = [1, 2]\nfor x in items:\n    if x in allowed:\n        pass\n",
             language="python",
-            pattern="R-COMPLEXITY-HIGH",
+            pattern="PY-MEM-001",
             provider="demo",
         )
         response = await provider.generate(req)
-        assert response.origin == "demo"
+        assert response.origin == "demo_template"
         assert response.provider == "demo"
 
     @pytest.mark.asyncio
-    async def test_label_is_demo_candidate(self):
+    async def test_label_is_demo_candidate_on_success(self):
+        """On successful rewrite, label must be 'Demo Candidate'."""
         provider = DemoProvider()
         req = GenerateRequest(
             opportunity_id="opp-003",
+            original_code="allowed = [1, 2, 3]\nfor x in items:\n    if x in allowed:\n        pass\n",
+            language="python",
+            pattern="PY-MEM-001",
+            provider="demo",
+        )
+        response = await provider.generate(req)
+        assert response.label == "Demo Candidate"
+
+    @pytest.mark.asyncio
+    async def test_unsupported_pattern_returns_precondition_failed(self):
+        """Non-PY-MEM-001 patterns return label 'Demo Candidate — Precondition Failed'."""
+        provider = DemoProvider()
+        req = GenerateRequest(
+            opportunity_id="opp-003b",
             original_code="x = 1",
             language="python",
             pattern="R-REPEATED-CALL",
             provider="demo",
         )
         response = await provider.generate(req)
-        assert response.label == "Demo Candidate"
+        assert "Precondition Failed" in (response.label or "")
+        assert response.optimized_code == ""
 
     @pytest.mark.asyncio
     async def test_value_kind_is_unavailable(self):

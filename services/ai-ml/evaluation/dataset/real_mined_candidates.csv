@@ -1,0 +1,4035 @@
+file_path,start_line,end_line,loop_form,comparator_expr,container_name,target_code,surrounding_pre,surrounding_post,annotator_1_safe,annotator_1_worth,annotator_1_notes,annotator_2_safe,annotator_2_worth,annotator_2_notes,adjudicated_label
+api\models.py,355,391,for,prop_name not in orig_required,orig_required,"            for prop_name, prop_schema in list(props.items()):
+                is_optional = (prop_name not in orig_required)
+                transformed_prop = _transform(prop_schema)
+
+                # Collapse anyOf with single concrete type + null into [type, 'null']
+                if ""anyOf"" in transformed_prop and isinstance(transformed_prop[""anyOf""], list):
+                    branches = transformed_prop[""anyOf""]
+                    concrete_types = [
+                        b[""type""] for b in branches
+                        if isinstance(b, dict) and ""type"" in b and b[""type""] != ""null""
+                    ]
+                    has_null = any(
+                        isinstance(b, dict) and b.get(""type"") == ""null""
+                        for b in branches
+                    )
+                    other_branches = [
+                        b for b in branches
+                        if not (isinstance(b, dict) and ""type"" in b)
+                    ]
+
+                    if has_null and len(concrete_types) == 1 and not other_branches:
+                        transformed_prop.pop(""anyOf"")
+                        transformed_prop[""type""] = [concrete_types[0], ""null""]
+                    elif is_optional and not has_null:
+                        transformed_prop[""anyOf""].append({""type"": ""null""})
+
+                elif is_optional:
+                    t = transformed_prop.get(""type"")
+                    if isinstance(t, str) and t != ""null"":
+                        transformed_prop[""type""] = [t, ""null""]
+                    elif isinstance(t, list) and ""null"" not in t:
+                        transformed_prop[""type""] = t + [""null""]
+                    elif ""$ref"" in transformed_prop:
+                        ref = transformed_prop.pop(""$ref"")
+                        transformed_prop[""anyOf""] = [{""$ref"": ref}, {""type"": ""null""}]
+
+                props[prop_name] = transformed_prop","
+        # Strip unsupported keywords
+        for kw in UNSUPPORTED_KEYWORDS:
+            node.pop(kw, None)
+
+        # Process object schemas
+        if node.get(""type"") == ""object"" or ""properties"" in node:
+            node[""type""] = ""object""
+            node[""additionalProperties""] = False
+
+            props = node.get(""properties"", {})
+            orig_required = set(node.get(""required"", []))
+            # In strict mode, EVERY property in properties must be in required
+            node[""required""] = list(props.keys())
+","
+        # Process array items
+        if ""items"" in node:
+            if isinstance(node[""items""], dict):
+                node[""items""] = _transform(node[""items""])
+            elif isinstance(node[""items""], list):
+                node[""items""] = [_transform(it) for it in node[""items""]]
+
+        # Process definitions / $defs
+        for def_key in (""$defs"", ""definitions""):
+            if def_key in node and isinstance(node[def_key], dict):
+                for def_name, def_schema in node[def_key].items():
+                    node[def_key][def_name] = _transform(def_schema)
+
+        # Process combinators (anyOf, allOf, oneOf)",,,,,,,
+api\models.py,362,365,comprehension,'type' in b,b,"                    concrete_types = [
+                        b[""type""] for b in branches
+                        if isinstance(b, dict) and ""type"" in b and b[""type""] != ""null""
+                    ]","            node[""type""] = ""object""
+            node[""additionalProperties""] = False
+
+            props = node.get(""properties"", {})
+            orig_required = set(node.get(""required"", []))
+            # In strict mode, EVERY property in properties must be in required
+            node[""required""] = list(props.keys())
+
+            for prop_name, prop_schema in list(props.items()):
+                is_optional = (prop_name not in orig_required)
+                transformed_prop = _transform(prop_schema)
+
+                # Collapse anyOf with single concrete type + null into [type, 'null']
+                if ""anyOf"" in transformed_prop and isinstance(transformed_prop[""anyOf""], list):
+                    branches = transformed_prop[""anyOf""]","                    has_null = any(
+                        isinstance(b, dict) and b.get(""type"") == ""null""
+                        for b in branches
+                    )
+                    other_branches = [
+                        b for b in branches
+                        if not (isinstance(b, dict) and ""type"" in b)
+                    ]
+
+                    if has_null and len(concrete_types) == 1 and not other_branches:
+                        transformed_prop.pop(""anyOf"")
+                        transformed_prop[""type""] = [concrete_types[0], ""null""]
+                    elif is_optional and not has_null:
+                        transformed_prop[""anyOf""].append({""type"": ""null""})
+",,,,,,,
+api\models.py,370,373,comprehension,'type' in b,b,"                    other_branches = [
+                        b for b in branches
+                        if not (isinstance(b, dict) and ""type"" in b)
+                    ]","            for prop_name, prop_schema in list(props.items()):
+                is_optional = (prop_name not in orig_required)
+                transformed_prop = _transform(prop_schema)
+
+                # Collapse anyOf with single concrete type + null into [type, 'null']
+                if ""anyOf"" in transformed_prop and isinstance(transformed_prop[""anyOf""], list):
+                    branches = transformed_prop[""anyOf""]
+                    concrete_types = [
+                        b[""type""] for b in branches
+                        if isinstance(b, dict) and ""type"" in b and b[""type""] != ""null""
+                    ]
+                    has_null = any(
+                        isinstance(b, dict) and b.get(""type"") == ""null""
+                        for b in branches
+                    )","
+                    if has_null and len(concrete_types) == 1 and not other_branches:
+                        transformed_prop.pop(""anyOf"")
+                        transformed_prop[""type""] = [concrete_types[0], ""null""]
+                    elif is_optional and not has_null:
+                        transformed_prop[""anyOf""].append({""type"": ""null""})
+
+                elif is_optional:
+                    t = transformed_prop.get(""type"")
+                    if isinstance(t, str) and t != ""null"":
+                        transformed_prop[""type""] = [t, ""null""]
+                    elif isinstance(t, list) and ""null"" not in t:
+                        transformed_prop[""type""] = t + [""null""]
+                    elif ""$ref"" in transformed_prop:
+                        ref = transformed_prop.pop(""$ref"")",,,,,,,
+api\models.py,401,404,for,def_key in node,node,"        for def_key in (""$defs"", ""definitions""):
+            if def_key in node and isinstance(node[def_key], dict):
+                for def_name, def_schema in node[def_key].items():
+                    node[def_key][def_name] = _transform(def_schema)","                        transformed_prop[""type""] = t + [""null""]
+                    elif ""$ref"" in transformed_prop:
+                        ref = transformed_prop.pop(""$ref"")
+                        transformed_prop[""anyOf""] = [{""$ref"": ref}, {""type"": ""null""}]
+
+                props[prop_name] = transformed_prop
+
+        # Process array items
+        if ""items"" in node:
+            if isinstance(node[""items""], dict):
+                node[""items""] = _transform(node[""items""])
+            elif isinstance(node[""items""], list):
+                node[""items""] = [_transform(it) for it in node[""items""]]
+
+        # Process definitions / $defs","
+        # Process combinators (anyOf, allOf, oneOf)
+        for combinator in (""anyOf"", ""allOf"", ""oneOf""):
+            if combinator in node and isinstance(node[combinator], list):
+                node[combinator] = [_transform(branch) for branch in node[combinator]]
+
+        return node
+
+    result = _transform(copy.deepcopy(raw_schema))
+    if not isinstance(result, dict):
+        raise TypeError(""Transformed schema must be a dictionary"")
+    return result",,,,,,,
+api\models.py,407,409,for,combinator in node,node,"        for combinator in (""anyOf"", ""allOf"", ""oneOf""):
+            if combinator in node and isinstance(node[combinator], list):
+                node[combinator] = [_transform(branch) for branch in node[combinator]]","
+        # Process array items
+        if ""items"" in node:
+            if isinstance(node[""items""], dict):
+                node[""items""] = _transform(node[""items""])
+            elif isinstance(node[""items""], list):
+                node[""items""] = [_transform(it) for it in node[""items""]]
+
+        # Process definitions / $defs
+        for def_key in (""$defs"", ""definitions""):
+            if def_key in node and isinstance(node[def_key], dict):
+                for def_name, def_schema in node[def_key].items():
+                    node[def_key][def_name] = _transform(def_schema)
+
+        # Process combinators (anyOf, allOf, oneOf)","
+        return node
+
+    result = _transform(copy.deepcopy(raw_schema))
+    if not isinstance(result, dict):
+        raise TypeError(""Transformed schema must be a dictionary"")
+    return result",,,,,,,
+detector\calibrate.py,131,132,for,target in lst,lst,"    for _ in range(inner_iters // 4):
+        _ = target in lst","def measure_linear_scan_cost(
+    n: int = 1000,
+    w: float = 0.0,
+    repeats: int = 11,
+    inner_iters: int = 2_000,
+    return_stats: bool = False,
+) -> Union[float, tuple[float, dict[str, float]]]:
+    """"""
+    Measure c_l: per-element linear scan cost for a missing item in a list of size n.
+    Because target is absent, each search visits all n elements.
+    """"""
+    lst = list(range(n))
+    target = -1  # Guaranteed missing
+
+    # Warmup","
+    samples: list[float] = []
+    for _ in range(repeats):
+        t0 = time.perf_counter()
+        for _ in range(inner_iters):
+            _ = target in lst
+        t1 = time.perf_counter()
+        time_per_scan = (t1 - t0) / inner_iters
+        # Time per scan is c_l * n + w
+        c_l = max(1e-12, (time_per_scan - w) / n)
+        samples.append(c_l)
+
+    med = statistics.median(samples)
+    if return_stats:
+        return med, _compute_stats(samples)",,,,,,,
+detector\calibrate.py,135,143,for,target in lst,lst,"    for _ in range(repeats):
+        t0 = time.perf_counter()
+        for _ in range(inner_iters):
+            _ = target in lst
+        t1 = time.perf_counter()
+        time_per_scan = (t1 - t0) / inner_iters
+        # Time per scan is c_l * n + w
+        c_l = max(1e-12, (time_per_scan - w) / n)
+        samples.append(c_l)","    inner_iters: int = 2_000,
+    return_stats: bool = False,
+) -> Union[float, tuple[float, dict[str, float]]]:
+    """"""
+    Measure c_l: per-element linear scan cost for a missing item in a list of size n.
+    Because target is absent, each search visits all n elements.
+    """"""
+    lst = list(range(n))
+    target = -1  # Guaranteed missing
+
+    # Warmup
+    for _ in range(inner_iters // 4):
+        _ = target in lst
+
+    samples: list[float] = []","
+    med = statistics.median(samples)
+    if return_stats:
+        return med, _compute_stats(samples)
+    return med
+
+
+@overload
+def measure_set_build_cost(
+    n: int = 1000,
+    w: float = 0.0,
+    repeats: int = 11,
+    inner_iters: int = 500,
+    return_stats: Literal[False] = False,
+) -> float: ...",,,,,,,
+detector\calibrate.py,137,138,for,target in lst,lst,"        for _ in range(inner_iters):
+            _ = target in lst",") -> Union[float, tuple[float, dict[str, float]]]:
+    """"""
+    Measure c_l: per-element linear scan cost for a missing item in a list of size n.
+    Because target is absent, each search visits all n elements.
+    """"""
+    lst = list(range(n))
+    target = -1  # Guaranteed missing
+
+    # Warmup
+    for _ in range(inner_iters // 4):
+        _ = target in lst
+
+    samples: list[float] = []
+    for _ in range(repeats):
+        t0 = time.perf_counter()","        t1 = time.perf_counter()
+        time_per_scan = (t1 - t0) / inner_iters
+        # Time per scan is c_l * n + w
+        c_l = max(1e-12, (time_per_scan - w) / n)
+        samples.append(c_l)
+
+    med = statistics.median(samples)
+    if return_stats:
+        return med, _compute_stats(samples)
+    return med
+
+
+@overload
+def measure_set_build_cost(
+    n: int = 1000,",,,,,,,
+detector\calibrate.py,238,239,for,target in st,st,"    for _ in range(inner_iters // 4):
+        _ = target in st","
+def measure_set_lookup_cost(
+    n: int = 1000,
+    w: float = 0.0,
+    repeats: int = 11,
+    inner_iters: int = 100_000,
+    return_stats: bool = False,
+) -> Union[float, tuple[float, dict[str, float]]]:
+    """"""
+    Measure c_h: net set hash lookup cost.
+    """"""
+    st = set(range(n))
+    target = -1  # Hash lookup is O(1)
+
+    # Warmup","
+    samples: list[float] = []
+    for _ in range(repeats):
+        t0 = time.perf_counter()
+        for _ in range(inner_iters):
+            _ = target in st
+        t1 = time.perf_counter()
+        time_per_lookup = (t1 - t0) / inner_iters
+        c_h = max(1e-12, time_per_lookup - w)
+        samples.append(c_h)
+
+    med = statistics.median(samples)
+    if return_stats:
+        return med, _compute_stats(samples)
+    return med",,,,,,,
+detector\calibrate.py,242,249,for,target in st,st,"    for _ in range(repeats):
+        t0 = time.perf_counter()
+        for _ in range(inner_iters):
+            _ = target in st
+        t1 = time.perf_counter()
+        time_per_lookup = (t1 - t0) / inner_iters
+        c_h = max(1e-12, time_per_lookup - w)
+        samples.append(c_h)","    repeats: int = 11,
+    inner_iters: int = 100_000,
+    return_stats: bool = False,
+) -> Union[float, tuple[float, dict[str, float]]]:
+    """"""
+    Measure c_h: net set hash lookup cost.
+    """"""
+    st = set(range(n))
+    target = -1  # Hash lookup is O(1)
+
+    # Warmup
+    for _ in range(inner_iters // 4):
+        _ = target in st
+
+    samples: list[float] = []","
+    med = statistics.median(samples)
+    if return_stats:
+        return med, _compute_stats(samples)
+    return med
+
+
+def get_machine_info() -> dict[str, Any]:
+    """"""
+    Capture system hardware and runtime platform details.
+    """"""
+    return {
+        ""platform"": platform.platform(),
+        ""python_version"": platform.python_version(),
+        ""processor"": platform.processor() or ""unknown"",",,,,,,,
+detector\calibrate.py,244,245,for,target in st,st,"        for _ in range(inner_iters):
+            _ = target in st","    return_stats: bool = False,
+) -> Union[float, tuple[float, dict[str, float]]]:
+    """"""
+    Measure c_h: net set hash lookup cost.
+    """"""
+    st = set(range(n))
+    target = -1  # Hash lookup is O(1)
+
+    # Warmup
+    for _ in range(inner_iters // 4):
+        _ = target in st
+
+    samples: list[float] = []
+    for _ in range(repeats):
+        t0 = time.perf_counter()","        t1 = time.perf_counter()
+        time_per_lookup = (t1 - t0) / inner_iters
+        c_h = max(1e-12, time_per_lookup - w)
+        samples.append(c_h)
+
+    med = statistics.median(samples)
+    if return_stats:
+        return med, _compute_stats(samples)
+    return med
+
+
+def get_machine_info() -> dict[str, Any]:
+    """"""
+    Capture system hardware and runtime platform details.
+    """"""",,,,,,,
+evaluation\audit_diagnostic.py,39,43,for,-1 in lst_10,lst_10,"    for _ in range(20):
+        t_start = time.perf_counter()
+        _ = -1 in lst_10
+        t_end = time.perf_counter()
+        unbatched_times.append((t_end - t_start) * 1e9)","    # 1. Timer Resolution & Overhead Analysis
+    # -------------------------------------------------------------
+    print(""\n--- 1. TIMER OVERHEAD & SUB-MICROSECOND MEASUREMENT ---"")
+    trials = 200_000
+    t0 = time.perf_counter()
+    for _ in range(trials):
+        _ = time.perf_counter()
+    t1 = time.perf_counter()
+    timer_overhead_ns = ((t1 - t0) / trials) * 1e9
+    print(f""Single time.perf_counter() call overhead: {timer_overhead_ns:.2f} ns"")
+
+    # Now let's compare unbatched vs batched measurement for small cell: n=10, L=1
+    lst_10 = list(range(10))
+    # Unbatched (current approach in benchmark_cell: timing 1 iteration)
+    unbatched_times = []","    
+    # Batched (timing 10,000 iterations to amortize timer overhead)
+    batch_iters = 10_000
+    batched_times = []
+    for _ in range(20):
+        t_start = time.perf_counter()
+        for _ in range(batch_iters):
+            _ = -1 in lst_10
+        t_end = time.perf_counter()
+        batched_times.append(((t_end - t_start) / batch_iters) * 1e9)
+
+    print(f""n=10, L=1 Unbatched raw time: median={statistics.median(unbatched_times):.1f} ns, ""
+          f""min={min(unbatched_times):.1f} ns, max={max(unbatched_times):.1f} ns, ""
+          f""stdev={statistics.stdev(unbatched_times):.1f} ns"")
+    print(f""n=10, L=1 Batched (10k) time: median={statistics.median(batched_times):.1f} ns, """,,,,,,,
+evaluation\audit_diagnostic.py,48,53,for,-1 in lst_10,lst_10,"    for _ in range(20):
+        t_start = time.perf_counter()
+        for _ in range(batch_iters):
+            _ = -1 in lst_10
+        t_end = time.perf_counter()
+        batched_times.append(((t_end - t_start) / batch_iters) * 1e9)","    print(f""Single time.perf_counter() call overhead: {timer_overhead_ns:.2f} ns"")
+
+    # Now let's compare unbatched vs batched measurement for small cell: n=10, L=1
+    lst_10 = list(range(10))
+    # Unbatched (current approach in benchmark_cell: timing 1 iteration)
+    unbatched_times = []
+    for _ in range(20):
+        t_start = time.perf_counter()
+        _ = -1 in lst_10
+        t_end = time.perf_counter()
+        unbatched_times.append((t_end - t_start) * 1e9)
+    
+    # Batched (timing 10,000 iterations to amortize timer overhead)
+    batch_iters = 10_000
+    batched_times = []","
+    print(f""n=10, L=1 Unbatched raw time: median={statistics.median(unbatched_times):.1f} ns, ""
+          f""min={min(unbatched_times):.1f} ns, max={max(unbatched_times):.1f} ns, ""
+          f""stdev={statistics.stdev(unbatched_times):.1f} ns"")
+    print(f""n=10, L=1 Batched (10k) time: median={statistics.median(batched_times):.1f} ns, ""
+          f""min={min(batched_times):.1f} ns, max={max(batched_times):.1f} ns, ""
+          f""stdev={statistics.stdev(batched_times):.1f} ns"")
+    print(f""Timer overhead percentage of unbatched measurement: ""
+          f""{(timer_overhead_ns * 2 / statistics.median(unbatched_times)) * 100:.1f}%"")
+
+    # -------------------------------------------------------------
+    # 2. Calibration Generalization Across n
+    # -------------------------------------------------------------
+    print(""\n--- 2. CALIBRATION GENERALIZATION ACROSS n ---"")
+    w = measure_bare_loop_overhead(repeats=11)",,,,,,,
+evaluation\audit_diagnostic.py,50,51,for,-1 in lst_10,lst_10,"        for _ in range(batch_iters):
+            _ = -1 in lst_10","    # Now let's compare unbatched vs batched measurement for small cell: n=10, L=1
+    lst_10 = list(range(10))
+    # Unbatched (current approach in benchmark_cell: timing 1 iteration)
+    unbatched_times = []
+    for _ in range(20):
+        t_start = time.perf_counter()
+        _ = -1 in lst_10
+        t_end = time.perf_counter()
+        unbatched_times.append((t_end - t_start) * 1e9)
+    
+    # Batched (timing 10,000 iterations to amortize timer overhead)
+    batch_iters = 10_000
+    batched_times = []
+    for _ in range(20):
+        t_start = time.perf_counter()","        t_end = time.perf_counter()
+        batched_times.append(((t_end - t_start) / batch_iters) * 1e9)
+
+    print(f""n=10, L=1 Unbatched raw time: median={statistics.median(unbatched_times):.1f} ns, ""
+          f""min={min(unbatched_times):.1f} ns, max={max(unbatched_times):.1f} ns, ""
+          f""stdev={statistics.stdev(unbatched_times):.1f} ns"")
+    print(f""n=10, L=1 Batched (10k) time: median={statistics.median(batched_times):.1f} ns, ""
+          f""min={min(batched_times):.1f} ns, max={max(batched_times):.1f} ns, ""
+          f""stdev={statistics.stdev(batched_times):.1f} ns"")
+    print(f""Timer overhead percentage of unbatched measurement: ""
+          f""{(timer_overhead_ns * 2 / statistics.median(unbatched_times)) * 100:.1f}%"")
+
+    # -------------------------------------------------------------
+    # 2. Calibration Generalization Across n
+    # -------------------------------------------------------------",,,,,,,
+evaluation\audit_diagnostic.py,74,123,for,target_absent in lst,lst,"    for n in n_test_values:
+        lst = list(range(n))
+        target_absent = -1
+
+        # c_l measurement (linear scan)
+        inner_l = max(500, 2_000_000 // n)
+        c_l_samples = []
+        for _ in range(9):
+            t0 = time.perf_counter()
+            for _ in range(inner_l):
+                _ = target_absent in lst
+            t1 = time.perf_counter()
+            c_l_samples.append(max(1e-12, ((t1 - t0) / inner_l - w) / n))
+        c_l_med = statistics.median(c_l_samples)
+        c_l_iqr = statistics.quantiles(c_l_samples, n=4)[2] - statistics.quantiles(c_l_samples, n=4)[0]
+
+        # c_b measurement (set construction)
+        inner_b = max(100, 500_000 // n)
+        c_b_samples = []
+        for _ in range(9):
+            t0 = time.perf_counter()
+            for _ in range(inner_b):
+                _ = set(lst)
+            t1 = time.perf_counter()
+            c_b_samples.append(max(1e-12, ((t1 - t0) / inner_b - w) / n))
+        c_b_med = statistics.median(c_b_samples)
+        c_b_iqr = statistics.quantiles(c_b_samples, n=4)[2] - statistics.quantiles(c_b_samples, n=4)[0]
+
+        # c_h measurement (set lookup)
+        st = set(lst)
+        inner_h = 100_000
+        c_h_samples = []
+        for _ in range(9):
+            t0 = time.perf_counter()
+            for _ in range(inner_h):
+                _ = target_absent in st
+            t1 = time.perf_counter()
+            c_h_samples.append(max(1e-12, ((t1 - t0) / inner_h - w)))
+        c_h_med = statistics.median(c_h_samples)
+
+        calib_by_n[n] = {
+            ""c_l_ns"": c_l_med * 1e9,
+            ""c_l_iqr_ns"": c_l_iqr * 1e9,
+            ""c_b_ns"": c_b_med * 1e9,
+            ""c_b_iqr_ns"": c_b_iqr * 1e9,
+            ""c_h_ns"": c_h_med * 1e9,
+        }
+        print(f""n={n:5d}: c_l = {c_l_med*1e9:6.3f} ns/elem (IQR {c_l_iqr*1e9:.3f}), ""
+              f""c_b = {c_b_med*1e9:6.3f} ns/elem (IQR {c_b_iqr*1e9:.3f}), ""
+              f""c_h = {c_h_med*1e9:6.3f} ns/lookup"")","          f""min={min(batched_times):.1f} ns, max={max(batched_times):.1f} ns, ""
+          f""stdev={statistics.stdev(batched_times):.1f} ns"")
+    print(f""Timer overhead percentage of unbatched measurement: ""
+          f""{(timer_overhead_ns * 2 / statistics.median(unbatched_times)) * 100:.1f}%"")
+
+    # -------------------------------------------------------------
+    # 2. Calibration Generalization Across n
+    # -------------------------------------------------------------
+    print(""\n--- 2. CALIBRATION GENERALIZATION ACROSS n ---"")
+    w = measure_bare_loop_overhead(repeats=11)
+    print(f""Bare loop overhead w = {w * 1e9:.3f} ns"")
+
+    n_test_values = [10, 100, 1000, 5000, 10000]
+    calib_by_n = {}
+","
+    # -------------------------------------------------------------
+    # 3. Decision Agreement Audit & Confusion Matrix
+    # -------------------------------------------------------------
+    print(""\n--- 3. DECISION AGREEMENT & CONFUSION MATRIX AUDIT ---"")
+    model = CostModel.default_calibrated()
+    grid_n = [10, 100, 1000, 10000]
+    grid_L = [1, 10, 100, 1000]
+    grid_h = [0.0, 1.0]
+
+    tp = tn = fp = fn = 0
+    records = []
+
+    for n in grid_n:
+        for L in grid_L:",,,,,,,
+evaluation\audit_diagnostic.py,81,86,for,target_absent in lst,lst,"        for _ in range(9):
+            t0 = time.perf_counter()
+            for _ in range(inner_l):
+                _ = target_absent in lst
+            t1 = time.perf_counter()
+            c_l_samples.append(max(1e-12, ((t1 - t0) / inner_l - w) / n))","    # -------------------------------------------------------------
+    print(""\n--- 2. CALIBRATION GENERALIZATION ACROSS n ---"")
+    w = measure_bare_loop_overhead(repeats=11)
+    print(f""Bare loop overhead w = {w * 1e9:.3f} ns"")
+
+    n_test_values = [10, 100, 1000, 5000, 10000]
+    calib_by_n = {}
+
+    for n in n_test_values:
+        lst = list(range(n))
+        target_absent = -1
+
+        # c_l measurement (linear scan)
+        inner_l = max(500, 2_000_000 // n)
+        c_l_samples = []","        c_l_med = statistics.median(c_l_samples)
+        c_l_iqr = statistics.quantiles(c_l_samples, n=4)[2] - statistics.quantiles(c_l_samples, n=4)[0]
+
+        # c_b measurement (set construction)
+        inner_b = max(100, 500_000 // n)
+        c_b_samples = []
+        for _ in range(9):
+            t0 = time.perf_counter()
+            for _ in range(inner_b):
+                _ = set(lst)
+            t1 = time.perf_counter()
+            c_b_samples.append(max(1e-12, ((t1 - t0) / inner_b - w) / n))
+        c_b_med = statistics.median(c_b_samples)
+        c_b_iqr = statistics.quantiles(c_b_samples, n=4)[2] - statistics.quantiles(c_b_samples, n=4)[0]
+",,,,,,,
+evaluation\audit_diagnostic.py,83,84,for,target_absent in lst,lst,"            for _ in range(inner_l):
+                _ = target_absent in lst","    w = measure_bare_loop_overhead(repeats=11)
+    print(f""Bare loop overhead w = {w * 1e9:.3f} ns"")
+
+    n_test_values = [10, 100, 1000, 5000, 10000]
+    calib_by_n = {}
+
+    for n in n_test_values:
+        lst = list(range(n))
+        target_absent = -1
+
+        # c_l measurement (linear scan)
+        inner_l = max(500, 2_000_000 // n)
+        c_l_samples = []
+        for _ in range(9):
+            t0 = time.perf_counter()","            t1 = time.perf_counter()
+            c_l_samples.append(max(1e-12, ((t1 - t0) / inner_l - w) / n))
+        c_l_med = statistics.median(c_l_samples)
+        c_l_iqr = statistics.quantiles(c_l_samples, n=4)[2] - statistics.quantiles(c_l_samples, n=4)[0]
+
+        # c_b measurement (set construction)
+        inner_b = max(100, 500_000 // n)
+        c_b_samples = []
+        for _ in range(9):
+            t0 = time.perf_counter()
+            for _ in range(inner_b):
+                _ = set(lst)
+            t1 = time.perf_counter()
+            c_b_samples.append(max(1e-12, ((t1 - t0) / inner_b - w) / n))
+        c_b_med = statistics.median(c_b_samples)",,,,,,,
+evaluation\audit_diagnostic.py,106,111,for,target_absent in st,st,"        for _ in range(9):
+            t0 = time.perf_counter()
+            for _ in range(inner_h):
+                _ = target_absent in st
+            t1 = time.perf_counter()
+            c_h_samples.append(max(1e-12, ((t1 - t0) / inner_h - w)))","        inner_b = max(100, 500_000 // n)
+        c_b_samples = []
+        for _ in range(9):
+            t0 = time.perf_counter()
+            for _ in range(inner_b):
+                _ = set(lst)
+            t1 = time.perf_counter()
+            c_b_samples.append(max(1e-12, ((t1 - t0) / inner_b - w) / n))
+        c_b_med = statistics.median(c_b_samples)
+        c_b_iqr = statistics.quantiles(c_b_samples, n=4)[2] - statistics.quantiles(c_b_samples, n=4)[0]
+
+        # c_h measurement (set lookup)
+        st = set(lst)
+        inner_h = 100_000
+        c_h_samples = []","        c_h_med = statistics.median(c_h_samples)
+
+        calib_by_n[n] = {
+            ""c_l_ns"": c_l_med * 1e9,
+            ""c_l_iqr_ns"": c_l_iqr * 1e9,
+            ""c_b_ns"": c_b_med * 1e9,
+            ""c_b_iqr_ns"": c_b_iqr * 1e9,
+            ""c_h_ns"": c_h_med * 1e9,
+        }
+        print(f""n={n:5d}: c_l = {c_l_med*1e9:6.3f} ns/elem (IQR {c_l_iqr*1e9:.3f}), ""
+              f""c_b = {c_b_med*1e9:6.3f} ns/elem (IQR {c_b_iqr*1e9:.3f}), ""
+              f""c_h = {c_h_med*1e9:6.3f} ns/lookup"")
+
+    # -------------------------------------------------------------
+    # 3. Decision Agreement Audit & Confusion Matrix",,,,,,,
+evaluation\audit_diagnostic.py,108,109,for,target_absent in st,st,"            for _ in range(inner_h):
+                _ = target_absent in st","        for _ in range(9):
+            t0 = time.perf_counter()
+            for _ in range(inner_b):
+                _ = set(lst)
+            t1 = time.perf_counter()
+            c_b_samples.append(max(1e-12, ((t1 - t0) / inner_b - w) / n))
+        c_b_med = statistics.median(c_b_samples)
+        c_b_iqr = statistics.quantiles(c_b_samples, n=4)[2] - statistics.quantiles(c_b_samples, n=4)[0]
+
+        # c_h measurement (set lookup)
+        st = set(lst)
+        inner_h = 100_000
+        c_h_samples = []
+        for _ in range(9):
+            t0 = time.perf_counter()","            t1 = time.perf_counter()
+            c_h_samples.append(max(1e-12, ((t1 - t0) / inner_h - w)))
+        c_h_med = statistics.median(c_h_samples)
+
+        calib_by_n[n] = {
+            ""c_l_ns"": c_l_med * 1e9,
+            ""c_l_iqr_ns"": c_l_iqr * 1e9,
+            ""c_b_ns"": c_b_med * 1e9,
+            ""c_b_iqr_ns"": c_b_iqr * 1e9,
+            ""c_h_ns"": c_h_med * 1e9,
+        }
+        print(f""n={n:5d}: c_l = {c_l_med*1e9:6.3f} ns/elem (IQR {c_l_iqr*1e9:.3f}), ""
+              f""c_b = {c_b_med*1e9:6.3f} ns/elem (IQR {c_b_iqr*1e9:.3f}), ""
+              f""c_h = {c_h_med*1e9:6.3f} ns/lookup"")
+",,,,,,,
+evaluation\audit_diagnostic.py,137,205,for,query in lst,lst,"    for n in grid_n:
+        for L in grid_L:
+            for h in grid_h:
+                lst = list(range(n))
+                query = (n // 2) if h == 1.0 else -1
+
+                # Benchmark with sufficient inner batching to keep timing > 0.5ms
+                workload = n * L
+                batch = max(1, int(100_000 / max(workload, 10)))
+                # Cap batch to avoid excessive wait
+                if n >= 10000 and L >= 1000:
+                    batch = 1
+                elif n >= 1000 and L >= 1000:
+                    batch = 2
+                else:
+                    batch = min(batch, 500)
+
+                # Original
+                orig_runs = []
+                for _ in range(5):
+                    t0 = time.perf_counter()
+                    for _ in range(batch):
+                        for _ in range(L):
+                            _ = query in lst
+                    t1 = time.perf_counter()
+                    orig_runs.append((t1 - t0) / batch)
+                t_orig = statistics.median(orig_runs)
+
+                # Candidate
+                cand_runs = []
+                for _ in range(5):
+                    t0 = time.perf_counter()
+                    for _ in range(batch):
+                        st_cand = set(lst)
+                        for _ in range(L):
+                            _ = query in st_cand
+                    t1 = time.perf_counter()
+                    cand_runs.append((t1 - t0) / batch)
+                t_cand = statistics.median(cand_runs)
+
+                s_meas = t_orig / t_cand
+                pred = model.evaluate(n, L, h)
+                s_pred = pred.speedup
+
+                dec_meas = s_meas >= 1.1
+                dec_pred = s_pred >= 1.1
+
+                if dec_meas and dec_pred:
+                    tp += 1
+                    status = ""TP""
+                elif (not dec_meas) and (not dec_pred):
+                    tn += 1
+                    status = ""TN""
+                elif (not dec_meas) and dec_pred:
+                    fp += 1
+                    status = ""FP""
+                else:
+                    fn += 1
+                    status = ""FN""
+
+                records.append({
+                    ""n"": n, ""L"": L, ""h"": h,
+                    ""t_orig_ms"": t_orig * 1000, ""t_cand_ms"": t_cand * 1000,
+                    ""s_meas"": s_meas, ""s_pred"": s_pred,
+                    ""dec_meas"": ""OPTIMIZE"" if dec_meas else ""KEEP"",
+                    ""dec_pred"": ""OPTIMIZE"" if dec_pred else ""KEEP"",
+                    ""status"": status,
+                    ""ratio"": max(s_meas/s_pred, s_pred/s_meas)
+                })","              f""c_b = {c_b_med*1e9:6.3f} ns/elem (IQR {c_b_iqr*1e9:.3f}), ""
+              f""c_h = {c_h_med*1e9:6.3f} ns/lookup"")
+
+    # -------------------------------------------------------------
+    # 3. Decision Agreement Audit & Confusion Matrix
+    # -------------------------------------------------------------
+    print(""\n--- 3. DECISION AGREEMENT & CONFUSION MATRIX AUDIT ---"")
+    model = CostModel.default_calibrated()
+    grid_n = [10, 100, 1000, 10000]
+    grid_L = [1, 10, 100, 1000]
+    grid_h = [0.0, 1.0]
+
+    tp = tn = fp = fn = 0
+    records = []
+","
+    print(f""Total Points: {len(records)}"")
+    print(f""Confusion Matrix (Decision Threshold = 1.1x speedup):"")
+    print(f""                  Measured: OPTIMIZE (S >= 1.1) | Measured: KEEP (S < 1.1)"")
+    print(f""Predicted: OPT   TP = {tp:2d}                             | FP = {fp:2d}"")
+    print(f""Predicted: KEEP  FN = {fn:2d}                             | TN = {tn:2d}"")
+    print(f""Decision Accuracy: {((tp + tn) / len(records)) * 100:.2f}%"")
+    precision = tp / (tp + fp) if (tp + fp) > 0 else 1.0
+    recall = tp / (tp + fn) if (tp + fn) > 0 else 1.0
+    specificity = tn / (tn + fp) if (tn + fp) > 0 else 1.0
+    print(f""Precision: {precision:.3f}, Recall: {recall:.3f}, Specificity: {specificity:.3f}"")
+
+    if fp > 0 or fn > 0:
+        print(""\nDisagreement Cases:"")
+        for r in records:",,,,,,,
+evaluation\audit_diagnostic.py,138,205,for,query in lst,lst,"        for L in grid_L:
+            for h in grid_h:
+                lst = list(range(n))
+                query = (n // 2) if h == 1.0 else -1
+
+                # Benchmark with sufficient inner batching to keep timing > 0.5ms
+                workload = n * L
+                batch = max(1, int(100_000 / max(workload, 10)))
+                # Cap batch to avoid excessive wait
+                if n >= 10000 and L >= 1000:
+                    batch = 1
+                elif n >= 1000 and L >= 1000:
+                    batch = 2
+                else:
+                    batch = min(batch, 500)
+
+                # Original
+                orig_runs = []
+                for _ in range(5):
+                    t0 = time.perf_counter()
+                    for _ in range(batch):
+                        for _ in range(L):
+                            _ = query in lst
+                    t1 = time.perf_counter()
+                    orig_runs.append((t1 - t0) / batch)
+                t_orig = statistics.median(orig_runs)
+
+                # Candidate
+                cand_runs = []
+                for _ in range(5):
+                    t0 = time.perf_counter()
+                    for _ in range(batch):
+                        st_cand = set(lst)
+                        for _ in range(L):
+                            _ = query in st_cand
+                    t1 = time.perf_counter()
+                    cand_runs.append((t1 - t0) / batch)
+                t_cand = statistics.median(cand_runs)
+
+                s_meas = t_orig / t_cand
+                pred = model.evaluate(n, L, h)
+                s_pred = pred.speedup
+
+                dec_meas = s_meas >= 1.1
+                dec_pred = s_pred >= 1.1
+
+                if dec_meas and dec_pred:
+                    tp += 1
+                    status = ""TP""
+                elif (not dec_meas) and (not dec_pred):
+                    tn += 1
+                    status = ""TN""
+                elif (not dec_meas) and dec_pred:
+                    fp += 1
+                    status = ""FP""
+                else:
+                    fn += 1
+                    status = ""FN""
+
+                records.append({
+                    ""n"": n, ""L"": L, ""h"": h,
+                    ""t_orig_ms"": t_orig * 1000, ""t_cand_ms"": t_cand * 1000,
+                    ""s_meas"": s_meas, ""s_pred"": s_pred,
+                    ""dec_meas"": ""OPTIMIZE"" if dec_meas else ""KEEP"",
+                    ""dec_pred"": ""OPTIMIZE"" if dec_pred else ""KEEP"",
+                    ""status"": status,
+                    ""ratio"": max(s_meas/s_pred, s_pred/s_meas)
+                })","              f""c_h = {c_h_med*1e9:6.3f} ns/lookup"")
+
+    # -------------------------------------------------------------
+    # 3. Decision Agreement Audit & Confusion Matrix
+    # -------------------------------------------------------------
+    print(""\n--- 3. DECISION AGREEMENT & CONFUSION MATRIX AUDIT ---"")
+    model = CostModel.default_calibrated()
+    grid_n = [10, 100, 1000, 10000]
+    grid_L = [1, 10, 100, 1000]
+    grid_h = [0.0, 1.0]
+
+    tp = tn = fp = fn = 0
+    records = []
+
+    for n in grid_n:","
+    print(f""Total Points: {len(records)}"")
+    print(f""Confusion Matrix (Decision Threshold = 1.1x speedup):"")
+    print(f""                  Measured: OPTIMIZE (S >= 1.1) | Measured: KEEP (S < 1.1)"")
+    print(f""Predicted: OPT   TP = {tp:2d}                             | FP = {fp:2d}"")
+    print(f""Predicted: KEEP  FN = {fn:2d}                             | TN = {tn:2d}"")
+    print(f""Decision Accuracy: {((tp + tn) / len(records)) * 100:.2f}%"")
+    precision = tp / (tp + fp) if (tp + fp) > 0 else 1.0
+    recall = tp / (tp + fn) if (tp + fn) > 0 else 1.0
+    specificity = tn / (tn + fp) if (tn + fp) > 0 else 1.0
+    print(f""Precision: {precision:.3f}, Recall: {recall:.3f}, Specificity: {specificity:.3f}"")
+
+    if fp > 0 or fn > 0:
+        print(""\nDisagreement Cases:"")
+        for r in records:",,,,,,,
+evaluation\audit_diagnostic.py,139,205,for,query in lst,lst,"            for h in grid_h:
+                lst = list(range(n))
+                query = (n // 2) if h == 1.0 else -1
+
+                # Benchmark with sufficient inner batching to keep timing > 0.5ms
+                workload = n * L
+                batch = max(1, int(100_000 / max(workload, 10)))
+                # Cap batch to avoid excessive wait
+                if n >= 10000 and L >= 1000:
+                    batch = 1
+                elif n >= 1000 and L >= 1000:
+                    batch = 2
+                else:
+                    batch = min(batch, 500)
+
+                # Original
+                orig_runs = []
+                for _ in range(5):
+                    t0 = time.perf_counter()
+                    for _ in range(batch):
+                        for _ in range(L):
+                            _ = query in lst
+                    t1 = time.perf_counter()
+                    orig_runs.append((t1 - t0) / batch)
+                t_orig = statistics.median(orig_runs)
+
+                # Candidate
+                cand_runs = []
+                for _ in range(5):
+                    t0 = time.perf_counter()
+                    for _ in range(batch):
+                        st_cand = set(lst)
+                        for _ in range(L):
+                            _ = query in st_cand
+                    t1 = time.perf_counter()
+                    cand_runs.append((t1 - t0) / batch)
+                t_cand = statistics.median(cand_runs)
+
+                s_meas = t_orig / t_cand
+                pred = model.evaluate(n, L, h)
+                s_pred = pred.speedup
+
+                dec_meas = s_meas >= 1.1
+                dec_pred = s_pred >= 1.1
+
+                if dec_meas and dec_pred:
+                    tp += 1
+                    status = ""TP""
+                elif (not dec_meas) and (not dec_pred):
+                    tn += 1
+                    status = ""TN""
+                elif (not dec_meas) and dec_pred:
+                    fp += 1
+                    status = ""FP""
+                else:
+                    fn += 1
+                    status = ""FN""
+
+                records.append({
+                    ""n"": n, ""L"": L, ""h"": h,
+                    ""t_orig_ms"": t_orig * 1000, ""t_cand_ms"": t_cand * 1000,
+                    ""s_meas"": s_meas, ""s_pred"": s_pred,
+                    ""dec_meas"": ""OPTIMIZE"" if dec_meas else ""KEEP"",
+                    ""dec_pred"": ""OPTIMIZE"" if dec_pred else ""KEEP"",
+                    ""status"": status,
+                    ""ratio"": max(s_meas/s_pred, s_pred/s_meas)
+                })","
+    # -------------------------------------------------------------
+    # 3. Decision Agreement Audit & Confusion Matrix
+    # -------------------------------------------------------------
+    print(""\n--- 3. DECISION AGREEMENT & CONFUSION MATRIX AUDIT ---"")
+    model = CostModel.default_calibrated()
+    grid_n = [10, 100, 1000, 10000]
+    grid_L = [1, 10, 100, 1000]
+    grid_h = [0.0, 1.0]
+
+    tp = tn = fp = fn = 0
+    records = []
+
+    for n in grid_n:
+        for L in grid_L:","
+    print(f""Total Points: {len(records)}"")
+    print(f""Confusion Matrix (Decision Threshold = 1.1x speedup):"")
+    print(f""                  Measured: OPTIMIZE (S >= 1.1) | Measured: KEEP (S < 1.1)"")
+    print(f""Predicted: OPT   TP = {tp:2d}                             | FP = {fp:2d}"")
+    print(f""Predicted: KEEP  FN = {fn:2d}                             | TN = {tn:2d}"")
+    print(f""Decision Accuracy: {((tp + tn) / len(records)) * 100:.2f}%"")
+    precision = tp / (tp + fp) if (tp + fp) > 0 else 1.0
+    recall = tp / (tp + fn) if (tp + fn) > 0 else 1.0
+    specificity = tn / (tn + fp) if (tn + fp) > 0 else 1.0
+    print(f""Precision: {precision:.3f}, Recall: {recall:.3f}, Specificity: {specificity:.3f}"")
+
+    if fp > 0 or fn > 0:
+        print(""\nDisagreement Cases:"")
+        for r in records:",,,,,,,
+evaluation\audit_diagnostic.py,156,162,for,query in lst,lst,"                for _ in range(5):
+                    t0 = time.perf_counter()
+                    for _ in range(batch):
+                        for _ in range(L):
+                            _ = query in lst
+                    t1 = time.perf_counter()
+                    orig_runs.append((t1 - t0) / batch)","                query = (n // 2) if h == 1.0 else -1
+
+                # Benchmark with sufficient inner batching to keep timing > 0.5ms
+                workload = n * L
+                batch = max(1, int(100_000 / max(workload, 10)))
+                # Cap batch to avoid excessive wait
+                if n >= 10000 and L >= 1000:
+                    batch = 1
+                elif n >= 1000 and L >= 1000:
+                    batch = 2
+                else:
+                    batch = min(batch, 500)
+
+                # Original
+                orig_runs = []","                t_orig = statistics.median(orig_runs)
+
+                # Candidate
+                cand_runs = []
+                for _ in range(5):
+                    t0 = time.perf_counter()
+                    for _ in range(batch):
+                        st_cand = set(lst)
+                        for _ in range(L):
+                            _ = query in st_cand
+                    t1 = time.perf_counter()
+                    cand_runs.append((t1 - t0) / batch)
+                t_cand = statistics.median(cand_runs)
+
+                s_meas = t_orig / t_cand",,,,,,,
+evaluation\audit_diagnostic.py,158,160,for,query in lst,lst,"                    for _ in range(batch):
+                        for _ in range(L):
+                            _ = query in lst","                # Benchmark with sufficient inner batching to keep timing > 0.5ms
+                workload = n * L
+                batch = max(1, int(100_000 / max(workload, 10)))
+                # Cap batch to avoid excessive wait
+                if n >= 10000 and L >= 1000:
+                    batch = 1
+                elif n >= 1000 and L >= 1000:
+                    batch = 2
+                else:
+                    batch = min(batch, 500)
+
+                # Original
+                orig_runs = []
+                for _ in range(5):
+                    t0 = time.perf_counter()","                    t1 = time.perf_counter()
+                    orig_runs.append((t1 - t0) / batch)
+                t_orig = statistics.median(orig_runs)
+
+                # Candidate
+                cand_runs = []
+                for _ in range(5):
+                    t0 = time.perf_counter()
+                    for _ in range(batch):
+                        st_cand = set(lst)
+                        for _ in range(L):
+                            _ = query in st_cand
+                    t1 = time.perf_counter()
+                    cand_runs.append((t1 - t0) / batch)
+                t_cand = statistics.median(cand_runs)",,,,,,,
+evaluation\audit_diagnostic.py,159,160,for,query in lst,lst,"                        for _ in range(L):
+                            _ = query in lst","                workload = n * L
+                batch = max(1, int(100_000 / max(workload, 10)))
+                # Cap batch to avoid excessive wait
+                if n >= 10000 and L >= 1000:
+                    batch = 1
+                elif n >= 1000 and L >= 1000:
+                    batch = 2
+                else:
+                    batch = min(batch, 500)
+
+                # Original
+                orig_runs = []
+                for _ in range(5):
+                    t0 = time.perf_counter()
+                    for _ in range(batch):","                    t1 = time.perf_counter()
+                    orig_runs.append((t1 - t0) / batch)
+                t_orig = statistics.median(orig_runs)
+
+                # Candidate
+                cand_runs = []
+                for _ in range(5):
+                    t0 = time.perf_counter()
+                    for _ in range(batch):
+                        st_cand = set(lst)
+                        for _ in range(L):
+                            _ = query in st_cand
+                    t1 = time.perf_counter()
+                    cand_runs.append((t1 - t0) / batch)
+                t_cand = statistics.median(cand_runs)",,,,,,,
+evaluation\audit_diagnostic.py,167,174,for,query in st_cand,st_cand,"                for _ in range(5):
+                    t0 = time.perf_counter()
+                    for _ in range(batch):
+                        st_cand = set(lst)
+                        for _ in range(L):
+                            _ = query in st_cand
+                    t1 = time.perf_counter()
+                    cand_runs.append((t1 - t0) / batch)","                    batch = min(batch, 500)
+
+                # Original
+                orig_runs = []
+                for _ in range(5):
+                    t0 = time.perf_counter()
+                    for _ in range(batch):
+                        for _ in range(L):
+                            _ = query in lst
+                    t1 = time.perf_counter()
+                    orig_runs.append((t1 - t0) / batch)
+                t_orig = statistics.median(orig_runs)
+
+                # Candidate
+                cand_runs = []","                t_cand = statistics.median(cand_runs)
+
+                s_meas = t_orig / t_cand
+                pred = model.evaluate(n, L, h)
+                s_pred = pred.speedup
+
+                dec_meas = s_meas >= 1.1
+                dec_pred = s_pred >= 1.1
+
+                if dec_meas and dec_pred:
+                    tp += 1
+                    status = ""TP""
+                elif (not dec_meas) and (not dec_pred):
+                    tn += 1
+                    status = ""TN""",,,,,,,
+evaluation\audit_diagnostic.py,169,172,for,query in st_cand,st_cand,"                    for _ in range(batch):
+                        st_cand = set(lst)
+                        for _ in range(L):
+                            _ = query in st_cand","                # Original
+                orig_runs = []
+                for _ in range(5):
+                    t0 = time.perf_counter()
+                    for _ in range(batch):
+                        for _ in range(L):
+                            _ = query in lst
+                    t1 = time.perf_counter()
+                    orig_runs.append((t1 - t0) / batch)
+                t_orig = statistics.median(orig_runs)
+
+                # Candidate
+                cand_runs = []
+                for _ in range(5):
+                    t0 = time.perf_counter()","                    t1 = time.perf_counter()
+                    cand_runs.append((t1 - t0) / batch)
+                t_cand = statistics.median(cand_runs)
+
+                s_meas = t_orig / t_cand
+                pred = model.evaluate(n, L, h)
+                s_pred = pred.speedup
+
+                dec_meas = s_meas >= 1.1
+                dec_pred = s_pred >= 1.1
+
+                if dec_meas and dec_pred:
+                    tp += 1
+                    status = ""TP""
+                elif (not dec_meas) and (not dec_pred):",,,,,,,
+evaluation\audit_diagnostic.py,171,172,for,query in st_cand,st_cand,"                        for _ in range(L):
+                            _ = query in st_cand","                for _ in range(5):
+                    t0 = time.perf_counter()
+                    for _ in range(batch):
+                        for _ in range(L):
+                            _ = query in lst
+                    t1 = time.perf_counter()
+                    orig_runs.append((t1 - t0) / batch)
+                t_orig = statistics.median(orig_runs)
+
+                # Candidate
+                cand_runs = []
+                for _ in range(5):
+                    t0 = time.perf_counter()
+                    for _ in range(batch):
+                        st_cand = set(lst)","                    t1 = time.perf_counter()
+                    cand_runs.append((t1 - t0) / batch)
+                t_cand = statistics.median(cand_runs)
+
+                s_meas = t_orig / t_cand
+                pred = model.evaluate(n, L, h)
+                s_pred = pred.speedup
+
+                dec_meas = s_meas >= 1.1
+                dec_pred = s_pred >= 1.1
+
+                if dec_meas and dec_pred:
+                    tp += 1
+                    status = ""TP""
+                elif (not dec_meas) and (not dec_pred):",,,,,,,
+evaluation\audit_diagnostic.py,220,223,for,"r['status'] in ('FP', 'FN')","('FP', 'FN')","        for r in records:
+            if r[""status""] in (""FP"", ""FN""):
+                print(f""  n={r['n']}, L={r['L']}, h={r['h']}: S_meas={r['s_meas']:.3f} ({r['dec_meas']}), ""
+                      f""S_pred={r['s_pred']:.3f} ({r['dec_pred']}) -> {r['status']}"")","                })
+
+    print(f""Total Points: {len(records)}"")
+    print(f""Confusion Matrix (Decision Threshold = 1.1x speedup):"")
+    print(f""                  Measured: OPTIMIZE (S >= 1.1) | Measured: KEEP (S < 1.1)"")
+    print(f""Predicted: OPT   TP = {tp:2d}                             | FP = {fp:2d}"")
+    print(f""Predicted: KEEP  FN = {fn:2d}                             | TN = {tn:2d}"")
+    print(f""Decision Accuracy: {((tp + tn) / len(records)) * 100:.2f}%"")
+    precision = tp / (tp + fp) if (tp + fp) > 0 else 1.0
+    recall = tp / (tp + fn) if (tp + fn) > 0 else 1.0
+    specificity = tn / (tn + fp) if (tn + fp) > 0 else 1.0
+    print(f""Precision: {precision:.3f}, Recall: {recall:.3f}, Specificity: {specificity:.3f}"")
+
+    if fp > 0 or fn > 0:
+        print(""\nDisagreement Cases:"")","
+    # -------------------------------------------------------------
+    # 4. Break-Even Empirical Validation
+    # -------------------------------------------------------------
+    print(""\n--- 4. BREAK-EVEN (L*) EMPIRICAL VALIDATION ---"")
+    # For various n and h, calculate predicted L* and find empirical break-even L_cross
+    for n in [10, 50, 100, 500, 1000, 5000, 10000]:
+        for h in [0.0, 1.0]:
+            pred = model.evaluate(n=n, L=10, h=h)
+            l_star = pred.l_star
+            
+            # Binary search or scan for empirical break-even where S_meas >= 1.0
+            # Search around L in [1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30]
+            lst = list(range(n))
+            query = (n // 2) if h == 1.0 else -1",,,,,,,
+evaluation\audit_diagnostic.py,230,269,for,query in lst,lst,"    for n in [10, 50, 100, 500, 1000, 5000, 10000]:
+        for h in [0.0, 1.0]:
+            pred = model.evaluate(n=n, L=10, h=h)
+            l_star = pred.l_star
+            
+            # Binary search or scan for empirical break-even where S_meas >= 1.0
+            # Search around L in [1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30]
+            lst = list(range(n))
+            query = (n // 2) if h == 1.0 else -1
+            
+            # Test small grid around predicted L*
+            test_L_list = sorted(list(set([1, 2, 3, 4, 5, int(l_star * 0.5), int(l_star), int(l_star * 1.5), int(l_star * 2), 10, 20])))
+            test_L_list = [l for l in test_L_list if l >= 1]
+            
+            s_map = {}
+            for l_cand in test_L_list:
+                # Run quick measurement
+                batch = max(5, min(200, int(50_000 / max(n * l_cand, 1))))
+                
+                # Orig
+                t0 = time.perf_counter()
+                for _ in range(batch):
+                    for _ in range(l_cand):
+                        _ = query in lst
+                t_orig = (time.perf_counter() - t0) / batch
+
+                # Cand
+                t0 = time.perf_counter()
+                for _ in range(batch):
+                    st_c = set(lst)
+                    for _ in range(l_cand):
+                        _ = query in st_c
+                t_cand = (time.perf_counter() - t0) / batch
+                s_map[l_cand] = t_orig / t_cand
+
+            # Find empirical crossover L where S >= 1.0
+            l_emp = next((l for l in test_L_list if s_map[l] >= 1.0), None)
+            print(f""n={n:5d}, h={h:.1f}: Predicted L* = {l_star:5.2f} | ""
+                  f""Empirical crossover L (S>=1.0): {l_emp} | ""
+                  f""Samples: {', '.join(f'L={k}:S={v:.2f}' for k, v in list(s_map.items())[:5])}"")","    specificity = tn / (tn + fp) if (tn + fp) > 0 else 1.0
+    print(f""Precision: {precision:.3f}, Recall: {recall:.3f}, Specificity: {specificity:.3f}"")
+
+    if fp > 0 or fn > 0:
+        print(""\nDisagreement Cases:"")
+        for r in records:
+            if r[""status""] in (""FP"", ""FN""):
+                print(f""  n={r['n']}, L={r['L']}, h={r['h']}: S_meas={r['s_meas']:.3f} ({r['dec_meas']}), ""
+                      f""S_pred={r['s_pred']:.3f} ({r['dec_pred']}) -> {r['status']}"")
+
+    # -------------------------------------------------------------
+    # 4. Break-Even Empirical Validation
+    # -------------------------------------------------------------
+    print(""\n--- 4. BREAK-EVEN (L*) EMPIRICAL VALIDATION ---"")
+    # For various n and h, calculate predicted L* and find empirical break-even L_cross","
+if __name__ == ""__main__"":
+    run_diagnostics()",,,,,,,
+evaluation\audit_diagnostic.py,231,269,for,query in lst,lst,"        for h in [0.0, 1.0]:
+            pred = model.evaluate(n=n, L=10, h=h)
+            l_star = pred.l_star
+            
+            # Binary search or scan for empirical break-even where S_meas >= 1.0
+            # Search around L in [1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30]
+            lst = list(range(n))
+            query = (n // 2) if h == 1.0 else -1
+            
+            # Test small grid around predicted L*
+            test_L_list = sorted(list(set([1, 2, 3, 4, 5, int(l_star * 0.5), int(l_star), int(l_star * 1.5), int(l_star * 2), 10, 20])))
+            test_L_list = [l for l in test_L_list if l >= 1]
+            
+            s_map = {}
+            for l_cand in test_L_list:
+                # Run quick measurement
+                batch = max(5, min(200, int(50_000 / max(n * l_cand, 1))))
+                
+                # Orig
+                t0 = time.perf_counter()
+                for _ in range(batch):
+                    for _ in range(l_cand):
+                        _ = query in lst
+                t_orig = (time.perf_counter() - t0) / batch
+
+                # Cand
+                t0 = time.perf_counter()
+                for _ in range(batch):
+                    st_c = set(lst)
+                    for _ in range(l_cand):
+                        _ = query in st_c
+                t_cand = (time.perf_counter() - t0) / batch
+                s_map[l_cand] = t_orig / t_cand
+
+            # Find empirical crossover L where S >= 1.0
+            l_emp = next((l for l in test_L_list if s_map[l] >= 1.0), None)
+            print(f""n={n:5d}, h={h:.1f}: Predicted L* = {l_star:5.2f} | ""
+                  f""Empirical crossover L (S>=1.0): {l_emp} | ""
+                  f""Samples: {', '.join(f'L={k}:S={v:.2f}' for k, v in list(s_map.items())[:5])}"")","    print(f""Precision: {precision:.3f}, Recall: {recall:.3f}, Specificity: {specificity:.3f}"")
+
+    if fp > 0 or fn > 0:
+        print(""\nDisagreement Cases:"")
+        for r in records:
+            if r[""status""] in (""FP"", ""FN""):
+                print(f""  n={r['n']}, L={r['L']}, h={r['h']}: S_meas={r['s_meas']:.3f} ({r['dec_meas']}), ""
+                      f""S_pred={r['s_pred']:.3f} ({r['dec_pred']}) -> {r['status']}"")
+
+    # -------------------------------------------------------------
+    # 4. Break-Even Empirical Validation
+    # -------------------------------------------------------------
+    print(""\n--- 4. BREAK-EVEN (L*) EMPIRICAL VALIDATION ---"")
+    # For various n and h, calculate predicted L* and find empirical break-even L_cross
+    for n in [10, 50, 100, 500, 1000, 5000, 10000]:","
+if __name__ == ""__main__"":
+    run_diagnostics()",,,,,,,
+evaluation\audit_diagnostic.py,245,263,for,query in lst,lst,"            for l_cand in test_L_list:
+                # Run quick measurement
+                batch = max(5, min(200, int(50_000 / max(n * l_cand, 1))))
+                
+                # Orig
+                t0 = time.perf_counter()
+                for _ in range(batch):
+                    for _ in range(l_cand):
+                        _ = query in lst
+                t_orig = (time.perf_counter() - t0) / batch
+
+                # Cand
+                t0 = time.perf_counter()
+                for _ in range(batch):
+                    st_c = set(lst)
+                    for _ in range(l_cand):
+                        _ = query in st_c
+                t_cand = (time.perf_counter() - t0) / batch
+                s_map[l_cand] = t_orig / t_cand","    for n in [10, 50, 100, 500, 1000, 5000, 10000]:
+        for h in [0.0, 1.0]:
+            pred = model.evaluate(n=n, L=10, h=h)
+            l_star = pred.l_star
+            
+            # Binary search or scan for empirical break-even where S_meas >= 1.0
+            # Search around L in [1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30]
+            lst = list(range(n))
+            query = (n // 2) if h == 1.0 else -1
+            
+            # Test small grid around predicted L*
+            test_L_list = sorted(list(set([1, 2, 3, 4, 5, int(l_star * 0.5), int(l_star), int(l_star * 1.5), int(l_star * 2), 10, 20])))
+            test_L_list = [l for l in test_L_list if l >= 1]
+            
+            s_map = {}","
+            # Find empirical crossover L where S >= 1.0
+            l_emp = next((l for l in test_L_list if s_map[l] >= 1.0), None)
+            print(f""n={n:5d}, h={h:.1f}: Predicted L* = {l_star:5.2f} | ""
+                  f""Empirical crossover L (S>=1.0): {l_emp} | ""
+                  f""Samples: {', '.join(f'L={k}:S={v:.2f}' for k, v in list(s_map.items())[:5])}"")
+
+if __name__ == ""__main__"":
+    run_diagnostics()",,,,,,,
+evaluation\audit_diagnostic.py,251,253,for,query in lst,lst,"                for _ in range(batch):
+                    for _ in range(l_cand):
+                        _ = query in lst","            # Search around L in [1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30]
+            lst = list(range(n))
+            query = (n // 2) if h == 1.0 else -1
+            
+            # Test small grid around predicted L*
+            test_L_list = sorted(list(set([1, 2, 3, 4, 5, int(l_star * 0.5), int(l_star), int(l_star * 1.5), int(l_star * 2), 10, 20])))
+            test_L_list = [l for l in test_L_list if l >= 1]
+            
+            s_map = {}
+            for l_cand in test_L_list:
+                # Run quick measurement
+                batch = max(5, min(200, int(50_000 / max(n * l_cand, 1))))
+                
+                # Orig
+                t0 = time.perf_counter()","                t_orig = (time.perf_counter() - t0) / batch
+
+                # Cand
+                t0 = time.perf_counter()
+                for _ in range(batch):
+                    st_c = set(lst)
+                    for _ in range(l_cand):
+                        _ = query in st_c
+                t_cand = (time.perf_counter() - t0) / batch
+                s_map[l_cand] = t_orig / t_cand
+
+            # Find empirical crossover L where S >= 1.0
+            l_emp = next((l for l in test_L_list if s_map[l] >= 1.0), None)
+            print(f""n={n:5d}, h={h:.1f}: Predicted L* = {l_star:5.2f} | ""
+                  f""Empirical crossover L (S>=1.0): {l_emp} | """,,,,,,,
+evaluation\audit_diagnostic.py,252,253,for,query in lst,lst,"                    for _ in range(l_cand):
+                        _ = query in lst","            lst = list(range(n))
+            query = (n // 2) if h == 1.0 else -1
+            
+            # Test small grid around predicted L*
+            test_L_list = sorted(list(set([1, 2, 3, 4, 5, int(l_star * 0.5), int(l_star), int(l_star * 1.5), int(l_star * 2), 10, 20])))
+            test_L_list = [l for l in test_L_list if l >= 1]
+            
+            s_map = {}
+            for l_cand in test_L_list:
+                # Run quick measurement
+                batch = max(5, min(200, int(50_000 / max(n * l_cand, 1))))
+                
+                # Orig
+                t0 = time.perf_counter()
+                for _ in range(batch):","                t_orig = (time.perf_counter() - t0) / batch
+
+                # Cand
+                t0 = time.perf_counter()
+                for _ in range(batch):
+                    st_c = set(lst)
+                    for _ in range(l_cand):
+                        _ = query in st_c
+                t_cand = (time.perf_counter() - t0) / batch
+                s_map[l_cand] = t_orig / t_cand
+
+            # Find empirical crossover L where S >= 1.0
+            l_emp = next((l for l in test_L_list if s_map[l] >= 1.0), None)
+            print(f""n={n:5d}, h={h:.1f}: Predicted L* = {l_star:5.2f} | ""
+                  f""Empirical crossover L (S>=1.0): {l_emp} | """,,,,,,,
+evaluation\audit_diagnostic.py,258,261,for,query in st_c,st_c,"                for _ in range(batch):
+                    st_c = set(lst)
+                    for _ in range(l_cand):
+                        _ = query in st_c","            
+            s_map = {}
+            for l_cand in test_L_list:
+                # Run quick measurement
+                batch = max(5, min(200, int(50_000 / max(n * l_cand, 1))))
+                
+                # Orig
+                t0 = time.perf_counter()
+                for _ in range(batch):
+                    for _ in range(l_cand):
+                        _ = query in lst
+                t_orig = (time.perf_counter() - t0) / batch
+
+                # Cand
+                t0 = time.perf_counter()","                t_cand = (time.perf_counter() - t0) / batch
+                s_map[l_cand] = t_orig / t_cand
+
+            # Find empirical crossover L where S >= 1.0
+            l_emp = next((l for l in test_L_list if s_map[l] >= 1.0), None)
+            print(f""n={n:5d}, h={h:.1f}: Predicted L* = {l_star:5.2f} | ""
+                  f""Empirical crossover L (S>=1.0): {l_emp} | ""
+                  f""Samples: {', '.join(f'L={k}:S={v:.2f}' for k, v in list(s_map.items())[:5])}"")
+
+if __name__ == ""__main__"":
+    run_diagnostics()",,,,,,,
+evaluation\audit_diagnostic.py,260,261,for,query in st_c,st_c,"                    for _ in range(l_cand):
+                        _ = query in st_c","            for l_cand in test_L_list:
+                # Run quick measurement
+                batch = max(5, min(200, int(50_000 / max(n * l_cand, 1))))
+                
+                # Orig
+                t0 = time.perf_counter()
+                for _ in range(batch):
+                    for _ in range(l_cand):
+                        _ = query in lst
+                t_orig = (time.perf_counter() - t0) / batch
+
+                # Cand
+                t0 = time.perf_counter()
+                for _ in range(batch):
+                    st_c = set(lst)","                t_cand = (time.perf_counter() - t0) / batch
+                s_map[l_cand] = t_orig / t_cand
+
+            # Find empirical crossover L where S >= 1.0
+            l_emp = next((l for l in test_L_list if s_map[l] >= 1.0), None)
+            print(f""n={n:5d}, h={h:.1f}: Predicted L* = {l_star:5.2f} | ""
+                  f""Empirical crossover L (S>=1.0): {l_emp} | ""
+                  f""Samples: {', '.join(f'L={k}:S={v:.2f}' for k, v in list(s_map.items())[:5])}"")
+
+if __name__ == ""__main__"":
+    run_diagnostics()",,,,,,,
+evaluation\validate_cost_model.py,149,151,for,query_item in lst,lst,"    for _ in range(min(5, max(1, batch // 10))):
+        for _ in range(L):
+            _ = query_item in lst","    else:
+        actual_repeats = repeats
+
+    # Calculate batch multiplier to avoid sub-microsecond timer quantization noise
+    if mitigate_timer_overhead and workload < 100_000:
+        # Target at least 0.5 ms per sample for reliable perf_counter resolution
+        target_sample_sec = 0.0005
+        rough_time_sec = max(1e-7, (1.5e-8 * n * (1.0 if h == 0.0 else 0.5) + 1.5e-8) * L)
+        batch = max(1, min(10_000, int(target_sample_sec / rough_time_sec)))
+    else:
+        batch = 1
+
+    # 1. Benchmark Original: L linear scans of lst
+    orig_samples: list[float] = []
+    # Warmup","
+    for _ in range(actual_repeats):
+        t0 = time.perf_counter()
+        for _ in range(batch):
+            for _ in range(L):
+                _ = query_item in lst
+        t1 = time.perf_counter()
+        orig_samples.append((t1 - t0) / batch)
+    t_orig = statistics.median(orig_samples)
+    t_orig_cv = _calc_cv(orig_samples)
+
+    # 2. Benchmark Candidate: set(lst) + L hash lookups
+    cand_samples: list[float] = []
+    # Warmup
+    st_warm = set(lst)",,,,,,,
+evaluation\validate_cost_model.py,150,151,for,query_item in lst,lst,"        for _ in range(L):
+            _ = query_item in lst","        actual_repeats = repeats
+
+    # Calculate batch multiplier to avoid sub-microsecond timer quantization noise
+    if mitigate_timer_overhead and workload < 100_000:
+        # Target at least 0.5 ms per sample for reliable perf_counter resolution
+        target_sample_sec = 0.0005
+        rough_time_sec = max(1e-7, (1.5e-8 * n * (1.0 if h == 0.0 else 0.5) + 1.5e-8) * L)
+        batch = max(1, min(10_000, int(target_sample_sec / rough_time_sec)))
+    else:
+        batch = 1
+
+    # 1. Benchmark Original: L linear scans of lst
+    orig_samples: list[float] = []
+    # Warmup
+    for _ in range(min(5, max(1, batch // 10))):","
+    for _ in range(actual_repeats):
+        t0 = time.perf_counter()
+        for _ in range(batch):
+            for _ in range(L):
+                _ = query_item in lst
+        t1 = time.perf_counter()
+        orig_samples.append((t1 - t0) / batch)
+    t_orig = statistics.median(orig_samples)
+    t_orig_cv = _calc_cv(orig_samples)
+
+    # 2. Benchmark Candidate: set(lst) + L hash lookups
+    cand_samples: list[float] = []
+    # Warmup
+    st_warm = set(lst)",,,,,,,
+evaluation\validate_cost_model.py,153,159,for,query_item in lst,lst,"    for _ in range(actual_repeats):
+        t0 = time.perf_counter()
+        for _ in range(batch):
+            for _ in range(L):
+                _ = query_item in lst
+        t1 = time.perf_counter()
+        orig_samples.append((t1 - t0) / batch)","    if mitigate_timer_overhead and workload < 100_000:
+        # Target at least 0.5 ms per sample for reliable perf_counter resolution
+        target_sample_sec = 0.0005
+        rough_time_sec = max(1e-7, (1.5e-8 * n * (1.0 if h == 0.0 else 0.5) + 1.5e-8) * L)
+        batch = max(1, min(10_000, int(target_sample_sec / rough_time_sec)))
+    else:
+        batch = 1
+
+    # 1. Benchmark Original: L linear scans of lst
+    orig_samples: list[float] = []
+    # Warmup
+    for _ in range(min(5, max(1, batch // 10))):
+        for _ in range(L):
+            _ = query_item in lst
+","    t_orig = statistics.median(orig_samples)
+    t_orig_cv = _calc_cv(orig_samples)
+
+    # 2. Benchmark Candidate: set(lst) + L hash lookups
+    cand_samples: list[float] = []
+    # Warmup
+    st_warm = set(lst)
+    for _ in range(min(5, max(1, batch // 10))):
+        for _ in range(L):
+            _ = query_item in st_warm
+
+    for _ in range(actual_repeats):
+        t0 = time.perf_counter()
+        for _ in range(batch):
+            st_cand = set(lst)",,,,,,,
+evaluation\validate_cost_model.py,155,157,for,query_item in lst,lst,"        for _ in range(batch):
+            for _ in range(L):
+                _ = query_item in lst","        target_sample_sec = 0.0005
+        rough_time_sec = max(1e-7, (1.5e-8 * n * (1.0 if h == 0.0 else 0.5) + 1.5e-8) * L)
+        batch = max(1, min(10_000, int(target_sample_sec / rough_time_sec)))
+    else:
+        batch = 1
+
+    # 1. Benchmark Original: L linear scans of lst
+    orig_samples: list[float] = []
+    # Warmup
+    for _ in range(min(5, max(1, batch // 10))):
+        for _ in range(L):
+            _ = query_item in lst
+
+    for _ in range(actual_repeats):
+        t0 = time.perf_counter()","        t1 = time.perf_counter()
+        orig_samples.append((t1 - t0) / batch)
+    t_orig = statistics.median(orig_samples)
+    t_orig_cv = _calc_cv(orig_samples)
+
+    # 2. Benchmark Candidate: set(lst) + L hash lookups
+    cand_samples: list[float] = []
+    # Warmup
+    st_warm = set(lst)
+    for _ in range(min(5, max(1, batch // 10))):
+        for _ in range(L):
+            _ = query_item in st_warm
+
+    for _ in range(actual_repeats):
+        t0 = time.perf_counter()",,,,,,,
+evaluation\validate_cost_model.py,156,157,for,query_item in lst,lst,"            for _ in range(L):
+                _ = query_item in lst","        rough_time_sec = max(1e-7, (1.5e-8 * n * (1.0 if h == 0.0 else 0.5) + 1.5e-8) * L)
+        batch = max(1, min(10_000, int(target_sample_sec / rough_time_sec)))
+    else:
+        batch = 1
+
+    # 1. Benchmark Original: L linear scans of lst
+    orig_samples: list[float] = []
+    # Warmup
+    for _ in range(min(5, max(1, batch // 10))):
+        for _ in range(L):
+            _ = query_item in lst
+
+    for _ in range(actual_repeats):
+        t0 = time.perf_counter()
+        for _ in range(batch):","        t1 = time.perf_counter()
+        orig_samples.append((t1 - t0) / batch)
+    t_orig = statistics.median(orig_samples)
+    t_orig_cv = _calc_cv(orig_samples)
+
+    # 2. Benchmark Candidate: set(lst) + L hash lookups
+    cand_samples: list[float] = []
+    # Warmup
+    st_warm = set(lst)
+    for _ in range(min(5, max(1, batch // 10))):
+        for _ in range(L):
+            _ = query_item in st_warm
+
+    for _ in range(actual_repeats):
+        t0 = time.perf_counter()",,,,,,,
+evaluation\validate_cost_model.py,167,169,for,query_item in st_warm,st_warm,"    for _ in range(min(5, max(1, batch // 10))):
+        for _ in range(L):
+            _ = query_item in st_warm","
+    for _ in range(actual_repeats):
+        t0 = time.perf_counter()
+        for _ in range(batch):
+            for _ in range(L):
+                _ = query_item in lst
+        t1 = time.perf_counter()
+        orig_samples.append((t1 - t0) / batch)
+    t_orig = statistics.median(orig_samples)
+    t_orig_cv = _calc_cv(orig_samples)
+
+    # 2. Benchmark Candidate: set(lst) + L hash lookups
+    cand_samples: list[float] = []
+    # Warmup
+    st_warm = set(lst)","
+    for _ in range(actual_repeats):
+        t0 = time.perf_counter()
+        for _ in range(batch):
+            st_cand = set(lst)
+            for _ in range(L):
+                _ = query_item in st_cand
+        t1 = time.perf_counter()
+        cand_samples.append((t1 - t0) / batch)
+    t_cand = statistics.median(cand_samples)
+    t_cand_cv = _calc_cv(cand_samples)
+
+    return BenchmarkCellResult(
+        t_orig=t_orig,
+        t_cand=t_cand,",,,,,,,
+evaluation\validate_cost_model.py,168,169,for,query_item in st_warm,st_warm,"        for _ in range(L):
+            _ = query_item in st_warm","    for _ in range(actual_repeats):
+        t0 = time.perf_counter()
+        for _ in range(batch):
+            for _ in range(L):
+                _ = query_item in lst
+        t1 = time.perf_counter()
+        orig_samples.append((t1 - t0) / batch)
+    t_orig = statistics.median(orig_samples)
+    t_orig_cv = _calc_cv(orig_samples)
+
+    # 2. Benchmark Candidate: set(lst) + L hash lookups
+    cand_samples: list[float] = []
+    # Warmup
+    st_warm = set(lst)
+    for _ in range(min(5, max(1, batch // 10))):","
+    for _ in range(actual_repeats):
+        t0 = time.perf_counter()
+        for _ in range(batch):
+            st_cand = set(lst)
+            for _ in range(L):
+                _ = query_item in st_cand
+        t1 = time.perf_counter()
+        cand_samples.append((t1 - t0) / batch)
+    t_cand = statistics.median(cand_samples)
+    t_cand_cv = _calc_cv(cand_samples)
+
+    return BenchmarkCellResult(
+        t_orig=t_orig,
+        t_cand=t_cand,",,,,,,,
+evaluation\validate_cost_model.py,171,178,for,query_item in st_cand,st_cand,"    for _ in range(actual_repeats):
+        t0 = time.perf_counter()
+        for _ in range(batch):
+            st_cand = set(lst)
+            for _ in range(L):
+                _ = query_item in st_cand
+        t1 = time.perf_counter()
+        cand_samples.append((t1 - t0) / batch)","            for _ in range(L):
+                _ = query_item in lst
+        t1 = time.perf_counter()
+        orig_samples.append((t1 - t0) / batch)
+    t_orig = statistics.median(orig_samples)
+    t_orig_cv = _calc_cv(orig_samples)
+
+    # 2. Benchmark Candidate: set(lst) + L hash lookups
+    cand_samples: list[float] = []
+    # Warmup
+    st_warm = set(lst)
+    for _ in range(min(5, max(1, batch // 10))):
+        for _ in range(L):
+            _ = query_item in st_warm
+","    t_cand = statistics.median(cand_samples)
+    t_cand_cv = _calc_cv(cand_samples)
+
+    return BenchmarkCellResult(
+        t_orig=t_orig,
+        t_cand=t_cand,
+        t_orig_cv=t_orig_cv,
+        t_cand_cv=t_cand_cv,
+        batch_multiplier=batch,
+    )
+
+
+def run_grid_validation(
+    cost_model: Optional[CostModel] = None,
+    n_values: Sequence[int] = (10, 100, 1000, 10000),",,,,,,,
+evaluation\validate_cost_model.py,173,176,for,query_item in st_cand,st_cand,"        for _ in range(batch):
+            st_cand = set(lst)
+            for _ in range(L):
+                _ = query_item in st_cand","        t1 = time.perf_counter()
+        orig_samples.append((t1 - t0) / batch)
+    t_orig = statistics.median(orig_samples)
+    t_orig_cv = _calc_cv(orig_samples)
+
+    # 2. Benchmark Candidate: set(lst) + L hash lookups
+    cand_samples: list[float] = []
+    # Warmup
+    st_warm = set(lst)
+    for _ in range(min(5, max(1, batch // 10))):
+        for _ in range(L):
+            _ = query_item in st_warm
+
+    for _ in range(actual_repeats):
+        t0 = time.perf_counter()","        t1 = time.perf_counter()
+        cand_samples.append((t1 - t0) / batch)
+    t_cand = statistics.median(cand_samples)
+    t_cand_cv = _calc_cv(cand_samples)
+
+    return BenchmarkCellResult(
+        t_orig=t_orig,
+        t_cand=t_cand,
+        t_orig_cv=t_orig_cv,
+        t_cand_cv=t_cand_cv,
+        batch_multiplier=batch,
+    )
+
+
+def run_grid_validation(",,,,,,,
+evaluation\validate_cost_model.py,175,176,for,query_item in st_cand,st_cand,"            for _ in range(L):
+                _ = query_item in st_cand","    t_orig = statistics.median(orig_samples)
+    t_orig_cv = _calc_cv(orig_samples)
+
+    # 2. Benchmark Candidate: set(lst) + L hash lookups
+    cand_samples: list[float] = []
+    # Warmup
+    st_warm = set(lst)
+    for _ in range(min(5, max(1, batch // 10))):
+        for _ in range(L):
+            _ = query_item in st_warm
+
+    for _ in range(actual_repeats):
+        t0 = time.perf_counter()
+        for _ in range(batch):
+            st_cand = set(lst)","        t1 = time.perf_counter()
+        cand_samples.append((t1 - t0) / batch)
+    t_cand = statistics.median(cand_samples)
+    t_cand_cv = _calc_cv(cand_samples)
+
+    return BenchmarkCellResult(
+        t_orig=t_orig,
+        t_cand=t_cand,
+        t_orig_cv=t_orig_cv,
+        t_cand_cv=t_cand_cv,
+        batch_multiplier=batch,
+    )
+
+
+def run_grid_validation(",,,,,,,
+features\extractor.py,415,425,for,'list' in ann_str,ann_str,"                    for a in scope.args.args + scope.args.posonlyargs + scope.args.kwonlyargs:
+                        if a.arg == name and a.annotation:
+                            ann_str = ast.unparse(a.annotation).lower() if hasattr(ast, ""unparse"") else """"
+                            if ""list"" in ann_str:
+                                info[""container_kind""] = ""list""
+                            elif ""set"" in ann_str:
+                                info[""container_kind""] = ""set""
+                            elif ""dict"" in ann_str:
+                                info[""container_kind""] = ""dict""
+                            elif ""str"" in ann_str:
+                                info[""container_kind""] = ""str""","        # Name container (e.g. my_list)
+        if isinstance(expr, ast.Name):
+            name = expr.id
+
+            # Check if parameter
+            if isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                all_args = [a.arg for a in scope.args.args + scope.args.posonlyargs + scope.args.kwonlyargs]
+                if scope.args.vararg:
+                    all_args.append(scope.args.vararg.arg)
+                if scope.args.kwarg:
+                    all_args.append(scope.args.kwarg.arg)
+
+                if name in all_args:
+                    info[""is_param""] = True
+                    # Check type annotation if present","
+            # Check if global
+            for n in ast.walk(scope):
+                if isinstance(n, ast.Global) and name in n.names:
+                    info[""is_global""] = True
+
+            # Trace assignments in scope
+            assigned_val = self._find_assignment_in_scope(name, scope)
+            if assigned_val is not None:
+                val_info = self._inspect_container_value(assigned_val)
+                info.update(val_info)
+                if scope is self.tree:
+                    info[""is_global""] = True
+            else:
+                # Check top-level module assignments if not assigned in local scope",,,,,,,
+features\extractor.py,428,430,for,name in n.names,n.names,"            for n in ast.walk(scope):
+                if isinstance(n, ast.Global) and name in n.names:
+                    info[""is_global""] = True","                    info[""is_param""] = True
+                    # Check type annotation if present
+                    for a in scope.args.args + scope.args.posonlyargs + scope.args.kwonlyargs:
+                        if a.arg == name and a.annotation:
+                            ann_str = ast.unparse(a.annotation).lower() if hasattr(ast, ""unparse"") else """"
+                            if ""list"" in ann_str:
+                                info[""container_kind""] = ""list""
+                            elif ""set"" in ann_str:
+                                info[""container_kind""] = ""set""
+                            elif ""dict"" in ann_str:
+                                info[""container_kind""] = ""dict""
+                            elif ""str"" in ann_str:
+                                info[""container_kind""] = ""str""
+
+            # Check if global","
+            # Trace assignments in scope
+            assigned_val = self._find_assignment_in_scope(name, scope)
+            if assigned_val is not None:
+                val_info = self._inspect_container_value(assigned_val)
+                info.update(val_info)
+                if scope is self.tree:
+                    info[""is_global""] = True
+            else:
+                # Check top-level module assignments if not assigned in local scope
+                mod_assigned = self._find_module_level_assignment(name)
+                if mod_assigned is not None:
+                    info[""is_global""] = True
+                    val_info = self._inspect_container_value(mod_assigned)
+                    info.update(val_info)",,,,,,,
+features\extractor.py,636,674,for,child.func.attr in MUTATION_METHODS,MUTATION_METHODS,"        for child in body_nodes:
+            # 1. Method call mutation (append, extend, insert, remove, pop, clear, sort, reverse)
+            if isinstance(child, ast.Call) and isinstance(child.func, ast.Attribute):
+                if child.func.attr in MUTATION_METHODS:
+                    target_repr = ast.unparse(child.func.value) if hasattr(ast, ""unparse"") else getattr(child.func.value, ""id"", """")
+                    if target_repr == container_name:
+                        return True
+
+            # 2. del statement
+            elif isinstance(child, ast.Delete):
+                for target in child.targets:
+                    if self._matches_container(target, container_name):
+                        return True
+
+            # 3. Subscript assignment: container[i] = val
+            elif isinstance(child, ast.Assign):
+                for target in child.targets:
+                    if isinstance(target, ast.Subscript):
+                        if self._matches_container(target.value, container_name):
+                            return True
+                    elif isinstance(target, (ast.Name, ast.Attribute)):
+                        # Rebinding inside loop: container = ...
+                        if self._matches_container(target, container_name):
+                            return True
+
+            # 4. Augmented assignment: container += ... or container[i] += ...
+            elif isinstance(child, ast.AugAssign):
+                if self._matches_container(child.target, container_name):
+                    return True
+                if isinstance(child.target, ast.Subscript) and self._matches_container(child.target.value, container_name):
+                    return True
+
+            # 5. Annotated assignment / Walrus rebinding
+            elif isinstance(child, ast.AnnAssign):
+                if self._matches_container(child.target, container_name):
+                    return True
+            elif isinstance(child, ast.NamedExpr):
+                if self._matches_container(child.target, container_name):
+                    return True","        if node is None or not container_name:
+            return False
+
+        # Gather target statements/expressions inside the loop body
+        body_nodes: list[ast.AST] = []
+        if hasattr(node, ""body""):
+            body_stmts = getattr(node, ""body"", [])
+            for stmt in body_stmts:
+                body_nodes.extend(ast.walk(stmt))
+        if hasattr(node, ""orelse""):
+            for stmt in getattr(node, ""orelse"", []):
+                body_nodes.extend(ast.walk(stmt))
+
+        is_attr_container = ""."" in container_name
+","
+        return False
+
+    def _matches_container(self, target: ast.AST, container_name: str) -> bool:
+        if isinstance(target, ast.Name):
+            return target.id == container_name
+        if isinstance(target, ast.Attribute):
+            name = ast.unparse(target) if hasattr(ast, ""unparse"") else f""{getattr(target.value, 'id', '')}.{target.attr}""
+            return name == container_name
+        if isinstance(target, ast.Subscript):
+            return self._matches_container(target.value, container_name)
+        return False
+
+    def _check_shared_container(
+        self,",,,,,,,
+features\extractor.py,752,764,for,func.id not in SAFE_BUILTIN_FUNCS,SAFE_BUILTIN_FUNCS,"        for child in ast.walk(node):
+            if isinstance(child, ast.Call):
+                func = child.func
+                if isinstance(func, ast.Name):
+                    if func.id not in SAFE_BUILTIN_FUNCS:
+                        return True
+                elif isinstance(func, ast.Attribute):
+                    attr = func.attr
+                    target_name = ast.unparse(func.value) if hasattr(ast, ""unparse"") else getattr(func.value, ""id"", """")
+                    if attr in MUTATION_METHODS and target_name == container_name:
+                        continue
+                    if attr not in SAFE_METHOD_NAMES and attr not in MUTATION_METHODS:
+                        return True","            if assigned is not None:
+                info = self._inspect_container_value(assigned)
+                if info.get(""container_len_known""):
+                    return True, info.get(""container_len"")
+
+        return False, None
+
+    def _detect_unknown_calls(
+        self,
+        node: Optional[ast.AST],
+        container_name: Optional[str],
+    ) -> bool:
+        if node is None:
+            return False
+","        return False
+
+    def _evaluate_simple_stmts(self, node: Optional[ast.AST]) -> bool:
+        if node is None:
+            return True
+        if not hasattr(node, ""body""):
+            return True
+
+        body = getattr(node, ""body"", [])
+        if len(body) > 15:
+            return False
+
+        for child in ast.walk(node):
+            if child is node:
+                continue",,,,,,,
+features\extractor.py,856,868,for,"alias.name in ('pytest', 'unittest')","('pytest', 'unittest')","        for n in ast.walk(self.tree):
+            if isinstance(n, ast.Assert):
+                return True
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and (
+                n.name.startswith(""test_"") or n.name.endswith(""_test"")
+            ):
+                return True
+            if isinstance(n, ast.ClassDef) and (n.name.startswith(""Test"") or n.name.endswith(""Test"")):
+                return True
+            if isinstance(n, (ast.Import, ast.ImportFrom)):
+                for alias in n.names:
+                    if alias.name in (""pytest"", ""unittest""):
+                        return True","            elif isinstance(child, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+                cc += len(child.generators)
+        return cc
+
+    def _calculate_loc(self, scope: ast.AST) -> int:
+        if isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            s = getattr(scope, ""lineno"", 1)
+            e = getattr(scope, ""end_lineno"", s)
+            return max(1, e - s + 1)
+        return max(1, len(self.lines))
+
+    def _detect_tests_nearby(self, scope: ast.AST) -> bool:
+        if self.file_path and (""test"" in self.file_path.lower() or ""spec"" in self.file_path.lower()):
+            return True
+        assert self.tree is not None","        return False
+
+
+def extract_features(
+    source: str,
+    target_lines: Optional[Union[tuple[int, int], Sequence[int], range, int]] = None,
+    start_line: Optional[int] = None,
+    end_line: Optional[int] = None,
+    file_path: Optional[str] = None,
+) -> FeatureVector:
+    """"""
+    Public API: Statically extract a typed FeatureVector from Python source.
+
+    Args:
+        source: Python source code string.",,,,,,,
+features\extractor.py,866,868,for,"alias.name in ('pytest', 'unittest')","('pytest', 'unittest')","                for alias in n.names:
+                    if alias.name in (""pytest"", ""unittest""):
+                        return True","
+    def _detect_tests_nearby(self, scope: ast.AST) -> bool:
+        if self.file_path and (""test"" in self.file_path.lower() or ""spec"" in self.file_path.lower()):
+            return True
+        assert self.tree is not None
+        for n in ast.walk(self.tree):
+            if isinstance(n, ast.Assert):
+                return True
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and (
+                n.name.startswith(""test_"") or n.name.endswith(""_test"")
+            ):
+                return True
+            if isinstance(n, ast.ClassDef) and (n.name.startswith(""Test"") or n.name.endswith(""Test"")):
+                return True
+            if isinstance(n, (ast.Import, ast.ImportFrom)):","        return False
+
+
+def extract_features(
+    source: str,
+    target_lines: Optional[Union[tuple[int, int], Sequence[int], range, int]] = None,
+    start_line: Optional[int] = None,
+    end_line: Optional[int] = None,
+    file_path: Optional[str] = None,
+) -> FeatureVector:
+    """"""
+    Public API: Statically extract a typed FeatureVector from Python source.
+
+    Args:
+        source: Python source code string.",,,,,,,
+generation\validators.py,152,165,for,key not in parsed,parsed,"    for key, expected_type in required_keys.items():
+        if key not in parsed:
+            return _invalid(
+                ValidationReasonCode.SCHEMA_VIOLATION,
+                f""Missing mandatory schema key: '{key}'"",
+                {""missing_key"": key},
+            )
+        val = parsed[key]
+        if not isinstance(val, expected_type):
+            return _invalid(
+                ValidationReasonCode.SCHEMA_VIOLATION,
+                f""Field '{key}' must be of type {expected_type.__name__}, got {type(val).__name__}"",
+                {""field"": key, ""expected"": expected_type.__name__, ""actual"": type(val).__name__},
+            )","            )
+    elif isinstance(raw_payload, dict):
+        parsed = raw_payload
+    else:
+        return _invalid(
+            ValidationReasonCode.SCHEMA_VIOLATION,
+            f""Expected JSON object or dict, got {type(raw_payload).__name__}"",
+        )
+
+    if not isinstance(parsed, dict):
+        return _invalid(
+            ValidationReasonCode.SCHEMA_VIOLATION,
+            f""Expected top-level JSON object (dict), got {type(parsed).__name__}"",
+        )
+","
+    return _valid()
+
+
+# ---------------------------------------------------------------------------
+# Guard 2: Non-empty replacement and single target range
+# ---------------------------------------------------------------------------
+
+def validate_replacement_and_range(
+    replacement: str,
+    start_line: int,
+    end_line: int,
+) -> ValidationResult:
+    """"""
+    Validate that replacement code is non-empty and line range is a valid single span.",,,,,,,
+generation\validators.py,261,261,generator,c in mode,mode,    return any(c in mode for c in _WRITE_MODE_CHARS),"def _extract_imported_modules(tree: ast.AST) -> Set[str]:
+    """"""Collect top-level module names imported in an AST tree.""""""
+    modules: Set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                modules.add(alias.name.split(""."")[0])
+        elif isinstance(node, ast.ImportFrom):
+            if node.module:
+                modules.add(node.module.split(""."")[0])
+    return modules
+
+
+def _is_write_mode(mode: str) -> bool:
+    """"""Check if file open mode string allows writing or modifying.""""""","
+
+def validate_ast_denylist(
+    patched_source: str,
+    original_source: str = """",
+) -> ValidationResult:
+    """"""
+    Check patched source against safety denylist:
+    - Disallows newly introduced imports not present in original_source.
+    - Disallows exec, eval, compile, __import__.
+    - Disallows os.system, subprocess, socket, requests/urllib/http.
+    - Disallows open() in write modes (w, a, x, +) or dynamic unproven modes.
+    - Tracks import aliases (e.g. import os as operating_system, from os import system as sys_call).
+    - Detects variable aliasing of dangerous builtins (e.g. my_exec = exec).
+    """"""",,,,,,,
+generation\validators.py,322,524,for,node.value.id in _FORBIDDEN_CALL_NAMES,_FORBIDDEN_CALL_NAMES,"    for node in ast.walk(patched_tree):
+        # Detect variable aliasing: my_exec = exec, my_eval = eval
+        if isinstance(node, ast.Assign):
+            if isinstance(node.value, ast.Name) and node.value.id in _FORBIDDEN_CALL_NAMES:
+                fn_name = node.value.id
+                code_map = {
+                    ""exec"": ValidationReasonCode.FORBIDDEN_EXEC,
+                    ""eval"": ValidationReasonCode.FORBIDDEN_EVAL,
+                    ""compile"": ValidationReasonCode.FORBIDDEN_COMPILE,
+                    ""__import__"": ValidationReasonCode.FORBIDDEN_DUNDER_IMPORT,
+                }
+                return _invalid(
+                    code_map[fn_name],
+                    f""Forbidden aliasing of {fn_name}() detected at line {node.lineno}"",
+                    {""lineno"": node.lineno, ""target"": fn_name},
+                )
+
+        if isinstance(node, ast.Call):
+            # Plain function calls: eval(), exec(), compile(), __import__(), or aliased calls
+            if isinstance(node.func, ast.Name):
+                fid = node.func.id
+
+                # Check if this name is an alias from an import
+                if fid in func_aliases:
+                    mod, orig_func = func_aliases[fid]
+                    if mod == ""os"" and orig_func in (""system"", ""popen""):
+                        return _invalid(
+                            ValidationReasonCode.FORBIDDEN_OS_SYSTEM,
+                            f""Forbidden call to aliased os.{orig_func}() detected via '{fid}' at line {node.lineno}"",
+                            {""lineno"": node.lineno, ""alias"": fid, ""target"": f""os.{orig_func}""},
+                        )
+                    if mod == ""subprocess"":
+                        return _invalid(
+                            ValidationReasonCode.FORBIDDEN_SUBPROCESS,
+                            f""Forbidden call to subprocess.{orig_func}() detected via '{fid}' at line {node.lineno}"",
+                            {""lineno"": node.lineno, ""alias"": fid, ""target"": f""subprocess.{orig_func}""},
+                        )
+                    if mod == ""socket"":
+                        return _invalid(
+                            ValidationReasonCode.FORBIDDEN_SOCKET,
+                            f""Forbidden call to socket.{orig_func}() detected via '{fid}' at line {node.lineno}"",
+                            {""lineno"": node.lineno, ""alias"": fid, ""target"": f""socket.{orig_func}""},
+                        )
+                    if mod in _NETWORK_MODULES:
+                        return _invalid(
+                            ValidationReasonCode.FORBIDDEN_NETWORK,
+                            f""Forbidden network call to {mod}.{orig_func}() detected via '{fid}' at line {node.lineno}"",
+                            {""lineno"": node.lineno, ""alias"": fid, ""target"": f""{mod}.{orig_func}""},
+                        )
+                    if mod in (""builtins"", ""__builtins__""):
+                        if orig_func == ""exec"":
+                            return _invalid(ValidationReasonCode.FORBIDDEN_EXEC, f""Forbidden call to exec() via alias '{fid}' at line {node.lineno}"", {""lineno"": node.lineno})
+                        if orig_func == ""eval"":
+                            return _invalid(ValidationReasonCode.FORBIDDEN_EVAL, f""Forbidden call to eval() via alias '{fid}' at line {node.lineno}"", {""lineno"": node.lineno})
+                        if orig_func == ""compile"":
+                            return _invalid(ValidationReasonCode.FORBIDDEN_COMPILE, f""Forbidden call to compile() via alias '{fid}' at line {node.lineno}"", {""lineno"": node.lineno})
+                        if orig_func == ""__import__"":
+                            return _invalid(ValidationReasonCode.FORBIDDEN_DUNDER_IMPORT, f""Forbidden call to __import__() via alias '{fid}' at line {node.lineno}"", {""lineno"": node.lineno})
+
+                # Direct built-in names
+                if fid == ""exec"":
+                    return _invalid(
+                        ValidationReasonCode.FORBIDDEN_EXEC,
+                        f""Forbidden call to exec() detected at line {node.lineno}"",
+                        {""lineno"": node.lineno},
+                    )
+                if fid == ""eval"":
+                    return _invalid(
+                        ValidationReasonCode.FORBIDDEN_EVAL,
+                        f""Forbidden call to eval() detected at line {node.lineno}"",
+                        {""lineno"": node.lineno},
+                    )
+                if fid == ""compile"":
+                    return _invalid(
+                        ValidationReasonCode.FORBIDDEN_COMPILE,
+                        f""Forbidden call to compile() detected at line {node.lineno}"",
+                        {""lineno"": node.lineno},
+                    )
+                if fid == ""__import__"":
+                    return _invalid(
+                        ValidationReasonCode.FORBIDDEN_DUNDER_IMPORT,
+                        f""Forbidden call to __import__() detected at line {node.lineno}"",
+                        {""lineno"": node.lineno},
+                    )
+                if fid in (""system"", ""popen""):
+                    return _invalid(
+                        ValidationReasonCode.FORBIDDEN_OS_SYSTEM,
+                        f""Forbidden call to {fid}() detected at line {node.lineno}"",
+                        {""lineno"": node.lineno},
+                    )
+                if fid == ""open"":
+                    # Check write mode in open()
+                    mode_node: Optional[ast.AST] = None
+                    if len(node.args) >= 2:
+                        mode_node = node.args[1]
+                    for kw in node.keywords:
+                        if kw.arg == ""mode"":
+                            mode_node = kw.value
+
+                    if mode_node is not None:
+                        if isinstance(mode_node, ast.Constant) and isinstance(mode_node.value, str):
+                            if _is_write_mode(mode_node.value):
+                                return _invalid(
+                                    ValidationReasonCode.FORBIDDEN_OPEN_WRITE,
+                                    f""Forbidden open() with write mode '{mode_node.value}' at line {node.lineno}"",
+                                    {""lineno"": node.lineno, ""mode"": mode_node.value},
+                                )
+                        else:
+                            # Dynamic or compound mode (e.g. BinOp ""w"" + ""b"", variable, or function call)
+                            for subnode in ast.walk(mode_node):
+                                if isinstance(subnode, ast.Constant) and isinstance(subnode.value, str):
+                                    if _is_write_mode(subnode.value):
+                                        return _invalid(
+                                            ValidationReasonCode.FORBIDDEN_OPEN_WRITE,
+                                            f""Forbidden open() with write mode character in mode expression at line {node.lineno}"",
+                                            {""lineno"": node.lineno},
+                                        )
+                            return _invalid(
+                                ValidationReasonCode.FORBIDDEN_OPEN_WRITE,
+                                f""Forbidden open() with dynamic mode expression at line {node.lineno}; mode cannot be statically verified as read-only."",
+                                {""lineno"": node.lineno},
+                            )
+
+            # Attribute calls: os.system(), subprocess.*, socket.*, requests.*, builtins.exec(), etc.
+            elif isinstance(node.func, ast.Attribute):
+                caller = node.func.value
+                caller_name = """"
+                if isinstance(caller, ast.Name):
+                    caller_name = caller.id
+                elif isinstance(caller, ast.Attribute) and isinstance(caller.value, ast.Name):
+                    caller_name = caller.value.id
+
+                canonical_mod = module_aliases.get(caller_name, caller_name)
+                method = node.func.attr
+
+                if canonical_mod == ""os"" and method in (""system"", ""popen""):
+                    return _invalid(
+                        ValidationReasonCode.FORBIDDEN_OS_SYSTEM,
+                        f""Forbidden call to os.{method}() detected at line {node.lineno}"",
+                        {""lineno"": node.lineno},
+                    )
+                if canonical_mod == ""subprocess"":
+                    return _invalid(
+                        ValidationReasonCode.FORBIDDEN_SUBPROCESS,
+                        f""Forbidden call to subprocess.{method}() detected at line {node.lineno}"",
+                        {""lineno"": node.lineno},
+                    )
+                if canonical_mod == ""socket"":
+                    return _invalid(
+                        ValidationReasonCode.FORBIDDEN_SOCKET,
+                        f""Forbidden call to socket.{method}() detected at line {node.lineno}"",
+                        {""lineno"": node.lineno},
+                    )
+                if canonical_mod in _NETWORK_MODULES:
+                    return _invalid(
+                        ValidationReasonCode.FORBIDDEN_NETWORK,
+                        f""Forbidden network call to {canonical_mod}.{method}() detected at line {node.lineno}"",
+                        {""lineno"": node.lineno},
+                    )
+                if canonical_mod in (""builtins"", ""__builtins__""):
+                    if method == ""exec"":
+                        return _invalid(ValidationReasonCode.FORBIDDEN_EXEC, f""Forbidden call to builtins.exec() at line {node.lineno}"", {""lineno"": node.lineno})
+                    if method == ""eval"":
+                        return _invalid(ValidationReasonCode.FORBIDDEN_EVAL, f""Forbidden call to builtins.eval() at line {node.lineno}"", {""lineno"": node.lineno})
+                    if method == ""compile"":
+                        return _invalid(ValidationReasonCode.FORBIDDEN_COMPILE, f""Forbidden call to builtins.compile() at line {node.lineno}"", {""lineno"": node.lineno})
+                    if method == ""__import__"":
+                        return _invalid(ValidationReasonCode.FORBIDDEN_DUNDER_IMPORT, f""Forbidden call to builtins.__import__() at line {node.lineno}"", {""lineno"": node.lineno})
+
+        # Attribute access / import usage without direct call
+        elif isinstance(node, ast.Attribute):
+            if isinstance(node.value, ast.Name):
+                val_id = module_aliases.get(node.value.id, node.value.id)
+                if val_id == ""subprocess"":
+                    return _invalid(
+                        ValidationReasonCode.FORBIDDEN_SUBPROCESS,
+                        f""Forbidden usage of subprocess attribute at line {node.lineno}"",
+                        {""lineno"": node.lineno},
+                    )
+                if val_id == ""socket"":
+                    return _invalid(
+                        ValidationReasonCode.FORBIDDEN_SOCKET,
+                        f""Forbidden usage of socket attribute at line {node.lineno}"",
+                        {""lineno"": node.lineno},
+                    )
+                if val_id in _NETWORK_MODULES:
+                    return _invalid(
+                        ValidationReasonCode.FORBIDDEN_NETWORK,
+                        f""Forbidden network module attribute access '{val_id}.{node.attr}' at line {node.lineno}"",
+                        {""lineno"": node.lineno},
+                    )
+                if val_id in (""builtins"", ""__builtins__"") and node.attr in _FORBIDDEN_CALL_NAMES:
+                    code_map = {
+                        ""exec"": ValidationReasonCode.FORBIDDEN_EXEC,
+                        ""eval"": ValidationReasonCode.FORBIDDEN_EVAL,
+                        ""compile"": ValidationReasonCode.FORBIDDEN_COMPILE,
+                        ""__import__"": ValidationReasonCode.FORBIDDEN_DUNDER_IMPORT,
+                    }
+                    return _invalid(
+                        code_map[node.attr],
+                        f""Forbidden access to builtins.{node.attr} at line {node.lineno}"",
+                        {""lineno"": node.lineno},
+                    )","    func_aliases: dict[str, tuple[str, str]] = {}
+    for node in ast.walk(patched_tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                root_name = alias.name.split(""."")[0]
+                bound_name = alias.asname or alias.name
+                module_aliases[bound_name] = root_name
+        elif isinstance(node, ast.ImportFrom):
+            if node.module:
+                root_name = node.module.split(""."")[0]
+                for alias in node.names:
+                    bound_name = alias.asname or alias.name
+                    func_aliases[bound_name] = (root_name, alias.name)
+
+    # 3. Walk AST to detect forbidden calls, attributes, aliasing, and write modes","
+    return _valid()
+
+
+# ---------------------------------------------------------------------------
+# Guard 5: Diff check that only the intended range changed
+# ---------------------------------------------------------------------------
+
+def validate_diff_range(
+    original_source: str,
+    patched_source: str,
+    start_line: int,
+    end_line: int,
+    replacement: Optional[str] = None,
+) -> ValidationResult:",,,,,,,
+tests\test_api_models.py,325,328,for,def_key in schema,schema,"        for def_key in (""$defs"", ""definitions""):
+            if def_key in schema and isinstance(schema[def_key], dict):
+                for def_name, def_schema in schema[def_key].items():
+                    self._assert_strict_schema_invariants(def_schema)","            props = schema.get(""properties"", {})
+            required = schema.get(""required"", [])
+            assert set(required) == set(props.keys()), (
+                f""required {required} does not exactly match properties {list(props.keys())}""
+            )
+
+            # Check each property schema recursively
+            for prop_name, prop_schema in props.items():
+                self._assert_strict_schema_invariants(prop_schema)
+
+        # 3. If array, check items
+        if ""items"" in schema and isinstance(schema[""items""], dict):
+            self._assert_strict_schema_invariants(schema[""items""])
+
+        # 4. Check definitions / $defs","
+        # 5. Check combinators
+        for comb in (""anyOf"", ""allOf"", ""oneOf""):
+            if comb in schema and isinstance(schema[comb], list):
+                for branch in schema[comb]:
+                    self._assert_strict_schema_invariants(branch)
+
+    def test_candidate_strict_schema(self) -> None:
+        schema = strict_json_schema(Candidate)
+        self._assert_strict_schema_invariants(schema)
+
+        # Check properties are all present and required
+        props = schema[""properties""]
+        assert ""candidate_code"" in props
+        assert ""transformation"" in props",,,,,,,
+tests\test_api_models.py,331,334,for,comb in schema,schema,"        for comb in (""anyOf"", ""allOf"", ""oneOf""):
+            if comb in schema and isinstance(schema[comb], list):
+                for branch in schema[comb]:
+                    self._assert_strict_schema_invariants(branch)","            # Check each property schema recursively
+            for prop_name, prop_schema in props.items():
+                self._assert_strict_schema_invariants(prop_schema)
+
+        # 3. If array, check items
+        if ""items"" in schema and isinstance(schema[""items""], dict):
+            self._assert_strict_schema_invariants(schema[""items""])
+
+        # 4. Check definitions / $defs
+        for def_key in (""$defs"", ""definitions""):
+            if def_key in schema and isinstance(schema[def_key], dict):
+                for def_name, def_schema in schema[def_key].items():
+                    self._assert_strict_schema_invariants(def_schema)
+
+        # 5. Check combinators","
+    def test_candidate_strict_schema(self) -> None:
+        schema = strict_json_schema(Candidate)
+        self._assert_strict_schema_invariants(schema)
+
+        # Check properties are all present and required
+        props = schema[""properties""]
+        assert ""candidate_code"" in props
+        assert ""transformation"" in props
+        assert ""explanation"" in props
+        assert ""preconditions"" in props
+        assert ""assumptions"" in props
+        assert ""expected_benefit"" in props
+        assert ""risks"" in props
+        assert ""required_verification"" in props",,,,,,,
+tests\test_demo_provider.py,360,362,for,'allowed_set = set(allowed)' in line,line,"        for line in optimized.splitlines():
+            if ""allowed_set = set(allowed)"" in line:
+                assert line.startswith(""        ""), repr(line)","        # This should raise _RewriteError (no actionable pattern)
+        with pytest.raises(_RewriteError):
+            _detect_and_rewrite(src, ""PY-MEM-001"")
+
+    def test_set_insertion_indentation_preserved(self):
+        """"""The set assignment must match the indentation of the for loop.""""""
+        src = textwrap.dedent(""""""\
+            def outer():
+                def inner(items, allowed):
+                    for item in items:
+                        if item in allowed:
+                            pass
+        """""")
+        optimized, _ = _detect_and_rewrite(src, ""PY-MEM-001"")
+        # The for-loop is at 8 spaces indent, set assignment must be too","        assert ast.parse(optimized)
+
+    def test_del_target_mutation_rejected(self):
+        src = textwrap.dedent(""""""\
+            def check(items, data):
+                for item in items:
+                    if item in data:
+                        del data[0]
+        """""")
+        with pytest.raises(_RewriteError, match=""mutated""):
+            _detect_and_rewrite(src, ""PY-MEM-001"")
+
+    def test_augassign_mutation_rejected(self):
+        src = textwrap.dedent(""""""\
+            def check(items, data):",,,,,,,
+tests\test_demo_provider.py,1062,1062,generator,'targets_set = set(targets)' in l,l,"        set_idx = next(i for i, l in enumerate(lines) if ""targets_set = set(targets)"" in l)","            _detect_and_rewrite(src, ""PY-MEM-001"")
+
+    # --- 3. Nested loops and scope hoisting ---
+
+    def test_nested_loops_hoists_to_outermost_invariant_loop(self):
+        src = textwrap.dedent(""""""\
+            targets = [1, 2, 3]
+            for row in matrix:
+                for val in row:
+                    if val in targets:
+                        print(val)
+        """""")
+        opt, _ = _detect_and_rewrite(src, ""PY-MEM-001"")
+        lines = opt.splitlines()
+        # targets_set must appear BEFORE 'for row in matrix:'","        outer_for_idx = next(i for i, l in enumerate(lines) if ""for row in matrix:"" in l)
+        assert set_idx < outer_for_idx, ""targets_set should be hoisted before the outermost loop""
+
+    def test_nested_loops_rebinding_in_outer_loop_rejected(self):
+        """"""When container is defined/rebound inside an outer loop, it is flagged as rebinding mutation.""""""
+        src = textwrap.dedent(""""""\
+            for row in matrix:
+                targets = [1, 2, 3]
+                for val in row:
+                    if val in targets:
+                        print(val)
+        """""")
+        with pytest.raises(_RewriteError, match=""mutated""):
+            _detect_and_rewrite(src, ""PY-MEM-001"")
+",,,,,,,
+tests\test_demo_provider.py,1063,1063,generator,'for row in matrix:' in l,l,"        outer_for_idx = next(i for i, l in enumerate(lines) if ""for row in matrix:"" in l)","
+    # --- 3. Nested loops and scope hoisting ---
+
+    def test_nested_loops_hoists_to_outermost_invariant_loop(self):
+        src = textwrap.dedent(""""""\
+            targets = [1, 2, 3]
+            for row in matrix:
+                for val in row:
+                    if val in targets:
+                        print(val)
+        """""")
+        opt, _ = _detect_and_rewrite(src, ""PY-MEM-001"")
+        lines = opt.splitlines()
+        # targets_set must appear BEFORE 'for row in matrix:'
+        set_idx = next(i for i, l in enumerate(lines) if ""targets_set = set(targets)"" in l)","        assert set_idx < outer_for_idx, ""targets_set should be hoisted before the outermost loop""
+
+    def test_nested_loops_rebinding_in_outer_loop_rejected(self):
+        """"""When container is defined/rebound inside an outer loop, it is flagged as rebinding mutation.""""""
+        src = textwrap.dedent(""""""\
+            for row in matrix:
+                targets = [1, 2, 3]
+                for val in row:
+                    if val in targets:
+                        print(val)
+        """""")
+        with pytest.raises(_RewriteError, match=""mutated""):
+            _detect_and_rewrite(src, ""PY-MEM-001"")
+
+    # --- 4. Comprehensions and generators ---",,,,,,,
+tests\test_e2e_integration.py,94,94,generator,'n =' in ev,ev,"        assert any(""n ="" in ev for ev in scorer_result.evidence)","        # Feature Vector
+        feature_vector = fn_meta.to_member1_feature_vector(file_path=""auth_service.py"")
+        assert feature_vector.cyclomatic_complexity >= 1
+        assert feature_vector.loop_depth == 1
+
+        # Scorer V1
+        scorer_result = score_opportunity(finding, feature_vector)
+        assert scorer_result.opportunity_score > 0.0
+        assert scorer_result.bucket in (""Medium"", ""High"")
+        assert scorer_result.score_kind == ""rule_based""
+        assert scorer_result.model_version == ""rules-v1""
+        assert scorer_result.requires_review is True
+        assert scorer_result.vetoed is False
+        assert scorer_result.suppressed is False
+        assert len(scorer_result.evidence) > 0","        assert any(""L ="" in ev for ev in scorer_result.evidence)
+
+        # -------------------------------------------------------------------
+        # Phase 2: Candidate Generation (Demo Provider)
+        # -------------------------------------------------------------------
+        gen_request = GenerateRequest(
+            opportunity_id=finding.finding_id,
+            original_code=source_code,
+            language=""python"",
+            pattern=""PY-MEM-001"",
+        )
+        provider = DemoProvider()
+        candidate_response = await provider.generate(gen_request)
+
+        assert candidate_response.opportunity_id == finding.finding_id",,,,,,,
+tests\test_e2e_integration.py,95,95,generator,'L =' in ev,ev,"        assert any(""L ="" in ev for ev in scorer_result.evidence)","        feature_vector = fn_meta.to_member1_feature_vector(file_path=""auth_service.py"")
+        assert feature_vector.cyclomatic_complexity >= 1
+        assert feature_vector.loop_depth == 1
+
+        # Scorer V1
+        scorer_result = score_opportunity(finding, feature_vector)
+        assert scorer_result.opportunity_score > 0.0
+        assert scorer_result.bucket in (""Medium"", ""High"")
+        assert scorer_result.score_kind == ""rule_based""
+        assert scorer_result.model_version == ""rules-v1""
+        assert scorer_result.requires_review is True
+        assert scorer_result.vetoed is False
+        assert scorer_result.suppressed is False
+        assert len(scorer_result.evidence) > 0
+        assert any(""n ="" in ev for ev in scorer_result.evidence)","
+        # -------------------------------------------------------------------
+        # Phase 2: Candidate Generation (Demo Provider)
+        # -------------------------------------------------------------------
+        gen_request = GenerateRequest(
+            opportunity_id=finding.finding_id,
+            original_code=source_code,
+            language=""python"",
+            pattern=""PY-MEM-001"",
+        )
+        provider = DemoProvider()
+        candidate_response = await provider.generate(gen_request)
+
+        assert candidate_response.opportunity_id == finding.finding_id
+        assert candidate_response.candidate_id is not None",,,,,,,
+tests\test_e2e_integration.py,348,348,generator,'timeout' in c.message.lower(),c.message.lower(),"        assert any(""timeout"" in c.message.lower() for c in v_res.checks)","
+        candidate = PatchCandidate(
+            original_source=orig_code,
+            optimized_snippet=hanging_code,
+            start_line=1,
+            end_line=2,
+        )
+        # Run with short timeout
+        v_res = verify_candidate_patch(
+            candidate,
+            test_command=f'""{sys.executable}"" -c ""import time; time.sleep(10)""',
+            timeout_seconds=0.3,
+        )
+        assert v_res.status == ""failed""
+        assert v_res.verification_passed is False","
+    def test_failure_path_7_energy_unavailable_without_power_model(self):
+        """"""
+        Failure Path 7: Benchmarking without a power model reports energy as unavailable.
+        No invalid fabricated energy savings are claimed.
+        """"""
+        orig_code = ""x = sum(range(100))\n""
+        opt_code = ""x = sum(range(100))\n""
+
+        with tempfile.TemporaryDirectory() as td:
+            f_orig = os.path.join(td, ""orig.py"")
+            f_opt = os.path.join(td, ""opt.py"")
+            with open(f_orig, ""w"") as f:
+                f.write(orig_code)
+            with open(f_opt, ""w"") as f:",,,,,,,
+tests\test_prompts.py,33,49,for,"candidate.origin in ('llm', 'demo_template')","('llm', 'demo_template')","        for path in json_files:
+            data = json.loads(path.read_text(encoding=""utf-8""))
+            candidate_dict = data[""candidate_output""]
+
+            # Validate against Candidate Pydantic model
+            candidate = Candidate.model_validate(candidate_dict)
+            assert candidate.origin in (""llm"", ""demo_template"")
+            assert candidate.provider != """"
+            assert candidate.model != """"
+
+            if candidate.refusal:
+                refusal_count += 1
+                assert candidate.status == ""rejected""
+                assert candidate.candidate_code == """"
+            else:
+                assert candidate.status == ""ok""
+                assert candidate.candidate_code != """"","from generation.prompts.builder import PromptBuilder
+from generation.prompts.retriever import FewShotRetriever, _EXAMPLES_DIR
+from generation.prompts.system_prompt import PROMPT_VERSION, SYSTEM_PROMPT_V1
+
+
+class TestPromptExamplesSchema:
+    def test_all_examples_load_and_validate(self):
+        """"""All 8 JSON examples must parse and strictly validate against the Candidate schema.""""""
+        retriever = FewShotRetriever()
+        assert retriever.total_examples == 8, f""Expected 8 verified examples, found {retriever.total_examples}""
+
+        json_files = list(_EXAMPLES_DIR.glob(""*.json""))
+        assert len(json_files) == 8
+
+        refusal_count = 0","
+        # Verify exactly 2 refusal examples as specified
+        assert refusal_count == 2, f""Expected exactly 2 refusal examples, got {refusal_count}""
+
+
+class TestDeterministicRetrieval:
+    def test_retrieval_is_deterministic(self):
+        """"""Identical queries produce identical results in the exact same order.""""""
+        retriever = FewShotRetriever()
+
+        res1 = retriever.retrieve(pattern=""PY-MEM-001"", loop_form=""for"", element_type=""int"", k=2)
+        res2 = retriever.retrieve(pattern=""PY-MEM-001"", loop_form=""for"", element_type=""int"", k=2)
+
+        ids1 = [ex.example_id for ex in res1]
+        ids2 = [ex.example_id for ex in res2]",,,,,,,
+tests\test_prompts.py,74,74,generator,'refusal' in eid,eid,"        assert any(""refusal"" in eid for eid in example_ids)","
+        res1 = retriever.retrieve(pattern=""PY-MEM-001"", loop_form=""for"", element_type=""int"", k=2)
+        res2 = retriever.retrieve(pattern=""PY-MEM-001"", loop_form=""for"", element_type=""int"", k=2)
+
+        ids1 = [ex.example_id for ex in res1]
+        ids2 = [ex.example_id for ex in res2]
+        assert ids1 == ids2
+        assert len(ids1) == 2
+
+    def test_retrieval_prioritizes_refusal_when_requested(self):
+        """"""When prefer_refusal is True, refusal examples are prioritized.""""""
+        retriever = FewShotRetriever()
+        res = retriever.retrieve(pattern=""PY-MEM-001"", prefer_refusal=True, k=2)
+        example_ids = [ex.example_id for ex in res]
+","        assert res[0].candidate_output.get(""refusal"") is not None
+
+    def test_retrieval_matches_loop_form(self):
+        """"""Querying for while loop retrieves the while loop example.""""""
+        retriever = FewShotRetriever()
+        res = retriever.retrieve(pattern=""PY-MEM-001"", loop_form=""while"", k=1)
+        assert res[0].example_id == ""ex_03_while_loop""
+
+
+class TestPromptBuilderAndBudget:
+    def test_prompt_budget_normal_case(self):
+        """"""Standard prompt fits comfortably within 3500 token budget.""""""
+        builder = PromptBuilder()
+        target = ""for x in items:\n    if x in valid:\n        pass""
+        bundle = builder.build(",,,,,,,
+tests\test_scorer_v1.py,75,75,generator,'Soft risk applied: Query type is unknown (r = 0.10)' in e,e,"    assert any(""Soft risk applied: Query type is unknown (r = 0.10)"" in e for e in res.evidence)","        ""simple_stmts"": 0,
+        ""query_type_known"": False,  # Soft risk: Query type unknown (0.10)
+        ""has_tests_nearby"": False,  # Soft risk: No tests known (0.10)
+        ""elements_hashable"": True,
+        ""shared_container"": False,
+    }
+    res = score_opportunity(
+        finding=finding,
+        feature_vector=fv,
+        calibration=CALIB_CONSTS,
+    )
+    assert pytest.approx(res.s_est, abs=0.05) == 11.41
+    assert pytest.approx(res.opportunity_score, abs=0.5) == 48.0
+    assert res.bucket == ""Medium""
+    assert res.requires_review is False","    assert any(""Soft risk applied: No tests known nearby (r = 0.10)"" in e for e in res.evidence)
+    assert any(""Combined risk rho = 0.1900"" in e for e in res.evidence)
+
+
+def test_worked_example_b() -> None:
+    """"""
+    Example B:
+    - n = 1000, known.
+    - L = 5000, known.
+    - 2 simple statements.
+    - No unknown calls.
+    - One soft risk: 0.10: Condition 6 (No tests known).
+    - Safety: safe.
+    Expected: S_est = 78.12, OS = 83.2, Bucket: High
+    """"""",,,,,,,
+tests\test_scorer_v1.py,76,76,generator,'Soft risk applied: No tests known nearby (r = 0.10)' in e,e,"    assert any(""Soft risk applied: No tests known nearby (r = 0.10)"" in e for e in res.evidence)","        ""query_type_known"": False,  # Soft risk: Query type unknown (0.10)
+        ""has_tests_nearby"": False,  # Soft risk: No tests known (0.10)
+        ""elements_hashable"": True,
+        ""shared_container"": False,
+    }
+    res = score_opportunity(
+        finding=finding,
+        feature_vector=fv,
+        calibration=CALIB_CONSTS,
+    )
+    assert pytest.approx(res.s_est, abs=0.05) == 11.41
+    assert pytest.approx(res.opportunity_score, abs=0.5) == 48.0
+    assert res.bucket == ""Medium""
+    assert res.requires_review is False
+    assert any(""Soft risk applied: Query type is unknown (r = 0.10)"" in e for e in res.evidence)","    assert any(""Combined risk rho = 0.1900"" in e for e in res.evidence)
+
+
+def test_worked_example_b() -> None:
+    """"""
+    Example B:
+    - n = 1000, known.
+    - L = 5000, known.
+    - 2 simple statements.
+    - No unknown calls.
+    - One soft risk: 0.10: Condition 6 (No tests known).
+    - Safety: safe.
+    Expected: S_est = 78.12, OS = 83.2, Bucket: High
+    """"""
+    finding = {""evidence"": {""list_size"": 1000, ""iteration_hint"": 5000}, ""safety"": ""safe""}",,,,,,,
+tests\test_scorer_v1.py,77,77,generator,'Combined risk rho = 0.1900' in e,e,"    assert any(""Combined risk rho = 0.1900"" in e for e in res.evidence)","        ""has_tests_nearby"": False,  # Soft risk: No tests known (0.10)
+        ""elements_hashable"": True,
+        ""shared_container"": False,
+    }
+    res = score_opportunity(
+        finding=finding,
+        feature_vector=fv,
+        calibration=CALIB_CONSTS,
+    )
+    assert pytest.approx(res.s_est, abs=0.05) == 11.41
+    assert pytest.approx(res.opportunity_score, abs=0.5) == 48.0
+    assert res.bucket == ""Medium""
+    assert res.requires_review is False
+    assert any(""Soft risk applied: Query type is unknown (r = 0.10)"" in e for e in res.evidence)
+    assert any(""Soft risk applied: No tests known nearby (r = 0.10)"" in e for e in res.evidence)","
+
+def test_worked_example_b() -> None:
+    """"""
+    Example B:
+    - n = 1000, known.
+    - L = 5000, known.
+    - 2 simple statements.
+    - No unknown calls.
+    - One soft risk: 0.10: Condition 6 (No tests known).
+    - Safety: safe.
+    Expected: S_est = 78.12, OS = 83.2, Bucket: High
+    """"""
+    finding = {""evidence"": {""list_size"": 1000, ""iteration_hint"": 5000}, ""safety"": ""safe""}
+    fv = {",,,,,,,
+tests\test_scorer_v1.py,109,109,generator,'Soft risk applied: No tests known nearby (r = 0.10)' in e,e,"    assert any(""Soft risk applied: No tests known nearby (r = 0.10)"" in e for e in res.evidence)","        ""unknown_calls"": 0,
+        ""query_type_known"": True,
+        ""has_tests_nearby"": False,  # Soft risk: No tests known (0.10)
+        ""elements_hashable"": True,
+        ""shared_container"": False,
+    }
+    res = score_opportunity(
+        finding=finding,
+        feature_vector=fv,
+        calibration=CALIB_CONSTS,
+    )
+    assert pytest.approx(res.s_est, abs=0.05) == 78.12
+    assert pytest.approx(res.opportunity_score, abs=0.5) == 83.2
+    assert res.bucket == ""High""
+    assert res.requires_review is False","    assert any(""Combined risk rho = 0.1000"" in e for e in res.evidence)
+
+
+def test_worked_example_c() -> None:
+    """"""
+    Example C:
+    - n = 5, known.
+    - L = 1000, known.
+    - 1 simple statement.
+    - No unknown calls.
+    - One soft risk: 0.10: Condition 6 (No tests known).
+    - Safety: safe.
+    Expected: S_est = 1.34, OS = 8.8, Bucket: Hidden
+    """"""
+    finding = {""evidence"": {""list_size"": 5, ""iteration_hint"": 1000}, ""safety"": ""safe""}",,,,,,,
+tests\test_scorer_v1.py,110,110,generator,'Combined risk rho = 0.1000' in e,e,"    assert any(""Combined risk rho = 0.1000"" in e for e in res.evidence)","        ""query_type_known"": True,
+        ""has_tests_nearby"": False,  # Soft risk: No tests known (0.10)
+        ""elements_hashable"": True,
+        ""shared_container"": False,
+    }
+    res = score_opportunity(
+        finding=finding,
+        feature_vector=fv,
+        calibration=CALIB_CONSTS,
+    )
+    assert pytest.approx(res.s_est, abs=0.05) == 78.12
+    assert pytest.approx(res.opportunity_score, abs=0.5) == 83.2
+    assert res.bucket == ""High""
+    assert res.requires_review is False
+    assert any(""Soft risk applied: No tests known nearby (r = 0.10)"" in e for e in res.evidence)","
+
+def test_worked_example_c() -> None:
+    """"""
+    Example C:
+    - n = 5, known.
+    - L = 1000, known.
+    - 1 simple statement.
+    - No unknown calls.
+    - One soft risk: 0.10: Condition 6 (No tests known).
+    - Safety: safe.
+    Expected: S_est = 1.34, OS = 8.8, Bucket: Hidden
+    """"""
+    finding = {""evidence"": {""list_size"": 5, ""iteration_hint"": 1000}, ""safety"": ""safe""}
+    fv = {",,,,,,,
+tests\test_scorer_v1.py,141,141,generator,'Soft risk applied: No tests known nearby (r = 0.10)' in e,e,"    assert any(""Soft risk applied: No tests known nearby (r = 0.10)"" in e for e in res.evidence)","        ""simple_stmts"": 1,
+        ""unknown_calls"": 0,
+        ""query_type_known"": True,
+        ""has_tests_nearby"": False,  # Soft risk: No tests known (0.10)
+        ""elements_hashable"": True,
+        ""shared_container"": False,
+    }
+    res = score_opportunity(
+        finding=finding,
+        feature_vector=fv,
+        calibration=CALIB_CONSTS,
+    )
+    assert pytest.approx(res.s_est, abs=0.05) == 1.34
+    assert pytest.approx(res.opportunity_score, abs=0.5) == 8.8
+    assert res.bucket == ""Hidden""","
+
+def test_worked_example_d() -> None:
+    """"""
+    Example D: Same inputs as Example B, but Safety: unsafe.
+    Expected: OS = 0, Safety veto applied, Bucket: Hidden.
+    """"""
+    finding = {""evidence"": {""list_size"": 1000, ""iteration_hint"": 5000}, ""safety"": ""unsafe""}
+    fv = {
+        ""simple_stmts"": 2,
+        ""unknown_calls"": 0,
+        ""query_type_known"": True,
+        ""has_tests_nearby"": False,
+        ""elements_hashable"": True,
+        ""shared_container"": False,",,,,,,,
+tests\test_scorer_v1.py,166,166,generator,'Safety veto applied' in e,e,"    assert any(""Safety veto applied"" in e for e in res.evidence)","        ""simple_stmts"": 2,
+        ""unknown_calls"": 0,
+        ""query_type_known"": True,
+        ""has_tests_nearby"": False,
+        ""elements_hashable"": True,
+        ""shared_container"": False,
+    }
+    res = score_opportunity(
+        finding=finding,
+        feature_vector=fv,
+        calibration=CALIB_CONSTS,
+    )
+    assert res.opportunity_score == 0.0
+    assert res.bucket == ""Hidden""
+    assert res.vetoed is True","
+
+# ─────────────────────────────────────────────────────────────
+# 2. Individual Soft Risk Conditions (Table of 9 conditions)
+# ─────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize(
+    ""condition_name, finding_args, fv_args, expected_risk"",
+    [
+        (
+            ""needs_review safety"",
+            {""safety"": ""needs_review""},
+            {},
+            0.20,
+        ),",,,,,,,
+tests\test_scorer_v1.py,340,340,generator,'n = 100 (prior fallback' in e,e,"    assert any(""n = 100 (prior fallback"" in e for e in res.evidence)","        calibration=CALIB_CONSTS,
+    )
+    assert res.requires_review is True
+    assert pytest.approx(res.rho, abs=1e-4) == 0.20
+    assert res.opportunity_score > 0.0
+
+
+# ─────────────────────────────────────────────────────────────
+# 5. Missing n, Missing L, Prior Fallbacks & Provenance
+# ─────────────────────────────────────────────────────────────
+
+def test_missing_n_uses_prior_100() -> None:
+    """"""Missing list_size falls back to prior n=100 and sets k_n=0.""""""
+    finding = {""evidence"": {""iteration_hint"": 500}, ""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)","    assert any(""L = 500 (read from Finding"" in e for e in res.evidence)
+
+
+def test_missing_l_uses_prior_100() -> None:
+    """"""Missing iteration_hint falls back to prior L=100 and sets k_L=0.""""""
+    finding = {""evidence"": {""list_size"": 250}, ""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)
+    assert any(""n = 250 (read from Finding"" in e for e in res.evidence)
+    assert any(""L = 100 (prior fallback"" in e for e in res.evidence)
+
+
+def test_both_n_and_l_missing() -> None:
+    """"""Both absent fall back to n=100, L=100, k_n=0, k_L=0.""""""
+    finding = {""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)",,,,,,,
+tests\test_scorer_v1.py,341,341,generator,'L = 500 (read from Finding' in e,e,"    assert any(""L = 500 (read from Finding"" in e for e in res.evidence)","    )
+    assert res.requires_review is True
+    assert pytest.approx(res.rho, abs=1e-4) == 0.20
+    assert res.opportunity_score > 0.0
+
+
+# ─────────────────────────────────────────────────────────────
+# 5. Missing n, Missing L, Prior Fallbacks & Provenance
+# ─────────────────────────────────────────────────────────────
+
+def test_missing_n_uses_prior_100() -> None:
+    """"""Missing list_size falls back to prior n=100 and sets k_n=0.""""""
+    finding = {""evidence"": {""iteration_hint"": 500}, ""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)
+    assert any(""n = 100 (prior fallback"" in e for e in res.evidence)","
+
+def test_missing_l_uses_prior_100() -> None:
+    """"""Missing iteration_hint falls back to prior L=100 and sets k_L=0.""""""
+    finding = {""evidence"": {""list_size"": 250}, ""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)
+    assert any(""n = 250 (read from Finding"" in e for e in res.evidence)
+    assert any(""L = 100 (prior fallback"" in e for e in res.evidence)
+
+
+def test_both_n_and_l_missing() -> None:
+    """"""Both absent fall back to n=100, L=100, k_n=0, k_L=0.""""""
+    finding = {""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)
+    assert any(""n = 100 (prior fallback"" in e for e in res.evidence)",,,,,,,
+tests\test_scorer_v1.py,348,348,generator,'n = 250 (read from Finding' in e,e,"    assert any(""n = 250 (read from Finding"" in e for e in res.evidence)","# 5. Missing n, Missing L, Prior Fallbacks & Provenance
+# ─────────────────────────────────────────────────────────────
+
+def test_missing_n_uses_prior_100() -> None:
+    """"""Missing list_size falls back to prior n=100 and sets k_n=0.""""""
+    finding = {""evidence"": {""iteration_hint"": 500}, ""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)
+    assert any(""n = 100 (prior fallback"" in e for e in res.evidence)
+    assert any(""L = 500 (read from Finding"" in e for e in res.evidence)
+
+
+def test_missing_l_uses_prior_100() -> None:
+    """"""Missing iteration_hint falls back to prior L=100 and sets k_L=0.""""""
+    finding = {""evidence"": {""list_size"": 250}, ""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)","    assert any(""L = 100 (prior fallback"" in e for e in res.evidence)
+
+
+def test_both_n_and_l_missing() -> None:
+    """"""Both absent fall back to n=100, L=100, k_n=0, k_L=0.""""""
+    finding = {""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)
+    assert any(""n = 100 (prior fallback"" in e for e in res.evidence)
+    assert any(""L = 100 (prior fallback"" in e for e in res.evidence)
+    assert any(""k_n(0) + 0.30*k_L(0)"" in e for e in res.evidence)
+
+
+# ─────────────────────────────────────────────────────────────
+# 6. Confidence Calculation (kappa)
+# ─────────────────────────────────────────────────────────────",,,,,,,
+tests\test_scorer_v1.py,349,349,generator,'L = 100 (prior fallback' in e,e,"    assert any(""L = 100 (prior fallback"" in e for e in res.evidence)","# ─────────────────────────────────────────────────────────────
+
+def test_missing_n_uses_prior_100() -> None:
+    """"""Missing list_size falls back to prior n=100 and sets k_n=0.""""""
+    finding = {""evidence"": {""iteration_hint"": 500}, ""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)
+    assert any(""n = 100 (prior fallback"" in e for e in res.evidence)
+    assert any(""L = 500 (read from Finding"" in e for e in res.evidence)
+
+
+def test_missing_l_uses_prior_100() -> None:
+    """"""Missing iteration_hint falls back to prior L=100 and sets k_L=0.""""""
+    finding = {""evidence"": {""list_size"": 250}, ""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)
+    assert any(""n = 250 (read from Finding"" in e for e in res.evidence)","
+
+def test_both_n_and_l_missing() -> None:
+    """"""Both absent fall back to n=100, L=100, k_n=0, k_L=0.""""""
+    finding = {""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)
+    assert any(""n = 100 (prior fallback"" in e for e in res.evidence)
+    assert any(""L = 100 (prior fallback"" in e for e in res.evidence)
+    assert any(""k_n(0) + 0.30*k_L(0)"" in e for e in res.evidence)
+
+
+# ─────────────────────────────────────────────────────────────
+# 6. Confidence Calculation (kappa)
+# ─────────────────────────────────────────────────────────────
+",,,,,,,
+tests\test_scorer_v1.py,356,356,generator,'n = 100 (prior fallback' in e,e,"    assert any(""n = 100 (prior fallback"" in e for e in res.evidence)","    assert any(""L = 500 (read from Finding"" in e for e in res.evidence)
+
+
+def test_missing_l_uses_prior_100() -> None:
+    """"""Missing iteration_hint falls back to prior L=100 and sets k_L=0.""""""
+    finding = {""evidence"": {""list_size"": 250}, ""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)
+    assert any(""n = 250 (read from Finding"" in e for e in res.evidence)
+    assert any(""L = 100 (prior fallback"" in e for e in res.evidence)
+
+
+def test_both_n_and_l_missing() -> None:
+    """"""Both absent fall back to n=100, L=100, k_n=0, k_L=0.""""""
+    finding = {""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)","    assert any(""L = 100 (prior fallback"" in e for e in res.evidence)
+    assert any(""k_n(0) + 0.30*k_L(0)"" in e for e in res.evidence)
+
+
+# ─────────────────────────────────────────────────────────────
+# 6. Confidence Calculation (kappa)
+# ─────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize(
+    ""has_n, has_L, unknown_calls, expected_kappa"",
+    [
+        (True, True, 0, 0.35 + 0.30 + 0.0 + 0.20),   # 0.85
+        (True, False, 0, 0.35 + 0.00 + 0.0 + 0.20),  # 0.55
+        (False, True, 0, 0.00 + 0.30 + 0.0 + 0.20),  # 0.50
+        (False, False, 0, 0.00 + 0.00 + 0.0 + 0.20), # 0.20",,,,,,,
+tests\test_scorer_v1.py,357,357,generator,'L = 100 (prior fallback' in e,e,"    assert any(""L = 100 (prior fallback"" in e for e in res.evidence)","
+
+def test_missing_l_uses_prior_100() -> None:
+    """"""Missing iteration_hint falls back to prior L=100 and sets k_L=0.""""""
+    finding = {""evidence"": {""list_size"": 250}, ""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)
+    assert any(""n = 250 (read from Finding"" in e for e in res.evidence)
+    assert any(""L = 100 (prior fallback"" in e for e in res.evidence)
+
+
+def test_both_n_and_l_missing() -> None:
+    """"""Both absent fall back to n=100, L=100, k_n=0, k_L=0.""""""
+    finding = {""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)
+    assert any(""n = 100 (prior fallback"" in e for e in res.evidence)","    assert any(""k_n(0) + 0.30*k_L(0)"" in e for e in res.evidence)
+
+
+# ─────────────────────────────────────────────────────────────
+# 6. Confidence Calculation (kappa)
+# ─────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize(
+    ""has_n, has_L, unknown_calls, expected_kappa"",
+    [
+        (True, True, 0, 0.35 + 0.30 + 0.0 + 0.20),   # 0.85
+        (True, False, 0, 0.35 + 0.00 + 0.0 + 0.20),  # 0.55
+        (False, True, 0, 0.00 + 0.30 + 0.0 + 0.20),  # 0.50
+        (False, False, 0, 0.00 + 0.00 + 0.0 + 0.20), # 0.20
+        (True, True, 1, 0.35 + 0.30 + 0.0 + 0.00),   # 0.65",,,,,,,
+tests\test_scorer_v1.py,358,358,generator,'k_n(0) + 0.30*k_L(0)' in e,e,"    assert any(""k_n(0) + 0.30*k_L(0)"" in e for e in res.evidence)","
+def test_missing_l_uses_prior_100() -> None:
+    """"""Missing iteration_hint falls back to prior L=100 and sets k_L=0.""""""
+    finding = {""evidence"": {""list_size"": 250}, ""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)
+    assert any(""n = 250 (read from Finding"" in e for e in res.evidence)
+    assert any(""L = 100 (prior fallback"" in e for e in res.evidence)
+
+
+def test_both_n_and_l_missing() -> None:
+    """"""Both absent fall back to n=100, L=100, k_n=0, k_L=0.""""""
+    finding = {""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)
+    assert any(""n = 100 (prior fallback"" in e for e in res.evidence)
+    assert any(""L = 100 (prior fallback"" in e for e in res.evidence)","
+
+# ─────────────────────────────────────────────────────────────
+# 6. Confidence Calculation (kappa)
+# ─────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize(
+    ""has_n, has_L, unknown_calls, expected_kappa"",
+    [
+        (True, True, 0, 0.35 + 0.30 + 0.0 + 0.20),   # 0.85
+        (True, False, 0, 0.35 + 0.00 + 0.0 + 0.20),  # 0.55
+        (False, True, 0, 0.00 + 0.30 + 0.0 + 0.20),  # 0.50
+        (False, False, 0, 0.00 + 0.00 + 0.0 + 0.20), # 0.20
+        (True, True, 1, 0.35 + 0.30 + 0.0 + 0.00),   # 0.65
+        (False, False, 1, 0.00 + 0.00 + 0.0 + 0.00), # 0.00",,,,,,,
+tests\test_scorer_v1.py,405,405,generator,'below 1.25 threshold' in e,e,"    assert any(""below 1.25 threshold"" in e for e in res.evidence)","    res = score_opportunity(finding=finding, feature_vector=fv, calibration=CALIB_CONSTS)
+    assert pytest.approx(res.kappa, abs=1e-4) == expected_kappa
+
+
+# ─────────────────────────────────────────────────────────────
+# 7. Suppression: S_est < 1.25 and L < L_star
+# ─────────────────────────────────────────────────────────────
+
+def test_suppression_low_speedup() -> None:
+    """"""When S_est < 1.25, opportunity is suppressed to bucket 'Hidden'.""""""
+    finding = {""evidence"": {""list_size"": 2, ""iteration_hint"": 2}, ""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)
+    assert res.s_est < 1.25
+    assert res.bucket == ""Hidden""
+    assert res.suppressed is True","
+
+def test_suppression_when_known_l_below_l_star() -> None:
+    """"""When L is known and L < L_star, bucket is 'Hidden' even if S_est is decent.""""""
+    finding = {""evidence"": {""list_size"": 100, ""iteration_hint"": 1}, ""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)
+    assert res.bucket == ""Hidden""
+    assert res.suppressed is True
+    assert any(""below break-even threshold L*"" in e for e in res.evidence)
+
+
+def test_no_l_star_suppression_when_l_is_prior() -> None:
+    """"""When L is supplied as a prior (100), L < L_star suppression rule does not trigger.""""""
+    finding = {""evidence"": {""list_size"": 100}, ""safety"": ""safe""}
+    res = score_opportunity(",,,,,,,
+tests\test_scorer_v1.py,414,414,generator,'below break-even threshold L*' in e,e,"    assert any(""below break-even threshold L*"" in e for e in res.evidence)","    """"""When S_est < 1.25, opportunity is suppressed to bucket 'Hidden'.""""""
+    finding = {""evidence"": {""list_size"": 2, ""iteration_hint"": 2}, ""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)
+    assert res.s_est < 1.25
+    assert res.bucket == ""Hidden""
+    assert res.suppressed is True
+    assert any(""below 1.25 threshold"" in e for e in res.evidence)
+
+
+def test_suppression_when_known_l_below_l_star() -> None:
+    """"""When L is known and L < L_star, bucket is 'Hidden' even if S_est is decent.""""""
+    finding = {""evidence"": {""list_size"": 100, ""iteration_hint"": 1}, ""safety"": ""safe""}
+    res = score_opportunity(finding=finding, calibration=CALIB_CONSTS)
+    assert res.bucket == ""Hidden""
+    assert res.suppressed is True","
+
+def test_no_l_star_suppression_when_l_is_prior() -> None:
+    """"""When L is supplied as a prior (100), L < L_star suppression rule does not trigger.""""""
+    finding = {""evidence"": {""list_size"": 100}, ""safety"": ""safe""}
+    res = score_opportunity(
+        finding=finding,
+        feature_vector={""query_type_known"": True, ""elements_hashable"": True, ""has_tests_nearby"": True},
+        calibration=CALIB_CONSTS,
+    )
+    assert res.suppressed is False
+    assert res.bucket in (""Low"", ""Medium"", ""High"")
+
+
+# ─────────────────────────────────────────────────────────────",,,,,,,
+generation\providers\chain.py,114,196,while,'401' in err_text,err_text,"        while attempt <= self.max_retries:
+            try:
+                # Attempt generation
+                response = await provider.generate(request)
+
+                # Check if response code is empty (or refusal)
+                if not response.optimized_code and not response.refusal:
+                    # Empty response might need a repair retry if not already done
+                    if not repair_attempted and p_name != ""demo"":
+                        repair_attempted = True
+                        logger.warning(""%s returned empty code; attempting repair retry."", p_name)
+                        repair_req = self._build_repair_request(
+                            request, ""Returned empty code. Candidate code must be provided.""
+                        )
+                        return await provider.generate(repair_req)
+
+                return response
+
+            except ProviderError as exc:
+                err_text = str(exc)
+                reason_tag = self._classify_error(p_name, err_text)
+
+                # 1. Non-retryable errors: 401 Unauthorized, 403 Forbidden
+                if ""401"" in err_text or ""unauthorized"" in err_text.lower():
+                    logger.warning(""%s auth failed (401); skipping provider."", p_name)
+                    failures.append((p_name, f""{p_name}_auth_failed"", err_text))
+                    return None
+
+                if ""403"" in err_text or ""forbidden"" in err_text.lower():
+                    logger.warning(""%s access forbidden (403); skipping provider."", p_name)
+                    failures.append((p_name, f""{p_name}_forbidden"", err_text))
+                    return None
+
+                # 2. Repair retry for invalid JSON / schema error (exactly once)
+                if (""non-json"" in err_text.lower() or ""schema"" in err_text.lower() or ""validation failed"" in err_text.lower()) and not repair_attempted:
+                    repair_attempted = True
+                    logger.warning(""%s returned invalid schema/JSON; attempting repair retry."", p_name)
+                    repair_req = self._build_repair_request(request, err_text)
+                    try:
+                        repaired = await provider.generate(repair_req)
+                        return repaired
+                    except Exception as rep_exc:
+                        failures.append((p_name, f""{p_name}_repair_failed"", str(rep_exc)))
+                        return None
+
+                # 3. Rate limiting (429) & Server Errors (5xx) -> Backoff with jitter
+                if ""429"" in err_text or ""rate limit"" in err_text.lower():
+                    attempt += 1
+                    if attempt > self.max_retries:
+                        failures.append((p_name, f""{p_name}_rate_limited"", err_text))
+                        return None
+
+                    delay = self._extract_retry_after(err_text)
+                    if delay is None:
+                        delay = self._calculate_backoff(attempt)
+
+                    logger.warning(""%s rate limited (429); waiting %.2fs before retry %d."", p_name, delay, attempt)
+                    await asyncio.sleep(delay)
+                    continue
+
+                if ""500"" in err_text or ""502"" in err_text or ""503"" in err_text or ""504"" in err_text or ""server error"" in err_text.lower():
+                    attempt += 1
+                    if attempt > self.max_retries:
+                        failures.append((p_name, f""{p_name}_server_error"", err_text))
+                        return None
+
+                    delay = self._calculate_backoff(attempt)
+                    logger.warning(""%s server error; waiting %.2fs before retry %d."", p_name, delay, attempt)
+                    await asyncio.sleep(delay)
+                    continue
+
+                # 4. Timeout or connection failure
+                if ""timeout"" in err_text.lower() or ""timed out"" in err_text.lower():
+                    failures.append((p_name, f""{p_name}_timeout"", err_text))
+                    return None
+
+                # Other failures
+                failures.append((p_name, reason_tag, err_text))
+                return None
+
+            except Exception as exc:
+                failures.append((p_name, f""{p_name}_unexpected_error"", str(exc)))
+                return None","
+    async def _try_provider_with_resilience(
+        self,
+        provider: AIProvider,
+        p_name: str,
+        request: GenerateRequest,
+        failures: list[tuple[str, str, str]],
+    ) -> Optional[CandidateResponse]:
+        """"""
+        Attempts execution for a single provider handling backoff, Retry-After,
+        repair retries, and non-retryable status codes.
+        """"""
+        attempt = 0
+        repair_attempted = False
+","
+        return None
+
+    def _calculate_backoff(self, attempt: int) -> float:
+        backoff = self.base_backoff * (2 ** (attempt - 1))
+        jitter = random.uniform(0.05, 0.2)
+        return backoff + jitter
+
+    @staticmethod
+    def _extract_retry_after(error_text: str) -> Optional[float]:
+        match = re.search(r""Retry-After:\s*([0-9]+(?:\.[0-9]+)?)"", error_text, re.IGNORECASE)
+        if match:
+            try:
+                # Cap at 10.0s for responsiveness
+                return min(10.0, float(match.group(1)))",,,,,,,
+generation\providers\demo.py,161,165,while,candidate not in existing_names,existing_names,"    while True:
+        candidate = f""{base}_set_{i}""
+        if candidate not in existing_names:
+            return candidate
+        i += 1","    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name):
+            names.add(node.id)
+        elif isinstance(node, ast.arg):
+            names.add(node.arg)
+    return names
+
+
+def _pick_set_var(base: str, existing_names: set[str]) -> str:
+    """"""Return ``base_set`` (or ``base_set_1``, ``base_set_2`` ...) not in *existing_names*.""""""
+    candidate = f""{base}_set""
+    if candidate not in existing_names:
+        return candidate
+    i = 1","
+
+def _all_literal_elements_hashable(node: ast.List) -> bool:
+    """"""
+    Return True only if every element is a compile-time constant that is
+    hashable (int, float, bool, str, bytes, NoneType).
+
+    Reject:
+    - Empty list literals ({} in Python denotes a dict, not a set)
+    - Nested lists, dicts, sets
+    - Variables or non-constant expressions
+    """"""
+    if not node.elts:
+        return False
+",,,,,,,
+generation\providers\demo.py,296,304,while,node.value.id in aliases,aliases,"    while changed:
+        changed = False
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign):
+                if isinstance(node.value, ast.Name) and node.value.id in aliases:
+                    for t in node.targets:
+                        if isinstance(t, ast.Name) and t.id not in aliases:
+                            aliases.add(t.id)
+                            changed = True","            break
+        if isinstance(p, ast.stmt):
+            return p
+        cur = p
+    return None
+
+
+def _find_aliases_in_tree(tree: ast.AST, base_name: str) -> set[str]:
+    """"""
+    Find all local variables that alias base_name via direct assignment:
+      alias = base_name
+      alias2 = alias
+    """"""
+    aliases = {base_name}
+    changed = True","    return aliases
+
+
+def _is_shadowed_name(name: str, tree: ast.AST) -> bool:
+    """"""Check if *name* is redefined/shadowed in *tree*.""""""
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if node.name == name:
+                return True
+        elif isinstance(node, ast.Assign):
+            for t in node.targets:
+                if isinstance(t, ast.Name) and t.id == name:
+                    return True
+        elif isinstance(node, ast.AnnAssign):
+            if isinstance(node.target, ast.Name) and node.target.id == name:",,,,,,,
+generation\providers\demo.py,298,304,for,node.value.id in aliases,aliases,"        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign):
+                if isinstance(node.value, ast.Name) and node.value.id in aliases:
+                    for t in node.targets:
+                        if isinstance(t, ast.Name) and t.id not in aliases:
+                            aliases.add(t.id)
+                            changed = True","            return p
+        cur = p
+    return None
+
+
+def _find_aliases_in_tree(tree: ast.AST, base_name: str) -> set[str]:
+    """"""
+    Find all local variables that alias base_name via direct assignment:
+      alias = base_name
+      alias2 = alias
+    """"""
+    aliases = {base_name}
+    changed = True
+    while changed:
+        changed = False","    return aliases
+
+
+def _is_shadowed_name(name: str, tree: ast.AST) -> bool:
+    """"""Check if *name* is redefined/shadowed in *tree*.""""""
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if node.name == name:
+                return True
+        elif isinstance(node, ast.Assign):
+            for t in node.targets:
+                if isinstance(t, ast.Name) and t.id == name:
+                    return True
+        elif isinstance(node, ast.AnnAssign):
+            if isinstance(node.target, ast.Name) and node.target.id == name:",,,,,,,
+generation\providers\demo.py,301,304,for,t.id not in aliases,aliases,"                    for t in node.targets:
+                        if isinstance(t, ast.Name) and t.id not in aliases:
+                            aliases.add(t.id)
+                            changed = True","
+
+def _find_aliases_in_tree(tree: ast.AST, base_name: str) -> set[str]:
+    """"""
+    Find all local variables that alias base_name via direct assignment:
+      alias = base_name
+      alias2 = alias
+    """"""
+    aliases = {base_name}
+    changed = True
+    while changed:
+        changed = False
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign):
+                if isinstance(node.value, ast.Name) and node.value.id in aliases:","    return aliases
+
+
+def _is_shadowed_name(name: str, tree: ast.AST) -> bool:
+    """"""Check if *name* is redefined/shadowed in *tree*.""""""
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if node.name == name:
+                return True
+        elif isinstance(node, ast.Assign):
+            for t in node.targets:
+                if isinstance(t, ast.Name) and t.id == name:
+                    return True
+        elif isinstance(node, ast.AnnAssign):
+            if isinstance(node.target, ast.Name) and node.target.id == name:",,,,,,,
+generation\providers\demo.py,485,504,for,"ann_id in ('set', 'Set', 'frozenset')","('set', 'Set', 'frozenset')","    for node in ast.walk(tree):
+        # 1. Parameter annotation: def fn(x, container: set):
+        if isinstance(node, ast.arg) and node.arg == name and node.annotation:
+            ann = node.annotation
+            ann_id = """"
+            if isinstance(ann, ast.Name):
+                ann_id = ann.id
+            elif isinstance(ann, ast.Subscript) and isinstance(ann.value, ast.Name):
+                ann_id = ann.value.id
+
+            if ann_id in (""set"", ""Set"", ""frozenset""):
+                return ""set""
+            if ann_id in (""dict"", ""Dict"", ""Mapping""):
+                return ""dict""
+            if ann_id in (""tuple"", ""Tuple""):
+                return ""tuple""
+            if ann_id in (""str"", ""bytes""):
+                return ""str""
+            if ann_id in (""list"", ""List"", ""Sequence""):
+                return ""list""","            for t in node.targets:
+                if isinstance(t, ast.Name) and t.id == name:
+                    results.append((node, _type_of_expr(node.value)))
+        elif isinstance(node, ast.AnnAssign):
+            if isinstance(node.target, ast.Name) and node.target.id == name and node.value:
+                results.append((node, _type_of_expr(node.value)))
+    return results
+
+
+def _infer_container_type(name: str, tree: ast.AST) -> Optional[str]:
+    """"""
+    Infer the container type of *name* from assignments or argument annotations.
+
+    Returns: 'list', 'dict', 'set', 'tuple', 'str', 'range', or None.
+    """"""","
+    assignments = _collect_container_assignments(name, tree)
+    inferred_types = [t for _, t in assignments if t is not None]
+    if inferred_types:
+        return inferred_types[-1]
+
+    return None
+
+
+def _type_of_expr(val: ast.expr) -> Optional[str]:
+    """"""Inspect an assigned expression to determine its concrete container type.""""""
+    if isinstance(val, ast.List):
+        return ""list""
+    if isinstance(val, ast.Dict):
+        return ""dict""",,,,,,,
+generation\providers\demo.py,562,628,for,func.value.id in names,names,"    for loop in loops:
+        for node in ast.walk(loop):
+            # Method call: name.append(...), etc.
+            if isinstance(node, ast.Call):
+                func = node.func
+                if (
+                    isinstance(func, ast.Attribute)
+                    and isinstance(func.value, ast.Name)
+                    and func.value.id in names
+                    and func.attr in _MUTATION_METHODS
+                ):
+                    return (
+                        f""Container (or alias) is mutated via .{func.attr}() ""
+                        ""inside an enclosing loop. Conversion to set is unsafe.""
+                    )
+
+                # Passing container to unknown or shadowed helper function: helper(container)
+                for arg in node.args:
+                    if isinstance(arg, ast.Name) and arg.id in names:
+                        func_name = """"
+                        if isinstance(node.func, ast.Name):
+                            func_name = node.func.id
+                        elif isinstance(node.func, ast.Attribute):
+                            func_name = node.func.attr
+
+                        if func_name:
+                            if func_name not in _SAFE_READONLY_FUNCS:
+                                return (
+                                    f""Container '{arg.id}' is passed to function '{func_name}' ""
+                                    ""inside the loop, which may mutate it via reference. ""
+                                    ""Rewrite rejected for safety.""
+                                )
+                            if _is_shadowed_name(func_name, tree):
+                                return (
+                                    f""Container '{arg.id}' is passed to function '{func_name}', ""
+                                    ""which shadows a Python builtin and may mutate the container. ""
+                                    ""Rewrite rejected for safety.""
+                                )
+
+            # del name or del name[...]
+            if isinstance(node, ast.Delete):
+                for target in node.targets:
+                    if isinstance(target, ast.Name) and target.id in names:
+                        return ""Container is mutated via 'del' inside the loop.""
+                    if (
+                        isinstance(target, ast.Subscript)
+                        and isinstance(target.value, ast.Name)
+                        and target.value.id in names
+                    ):
+                        return ""Container element is mutated via del inside the loop.""
+
+            # name[...] = ...  or  name = ...
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if isinstance(target, ast.Subscript):
+                        if (
+                            isinstance(target.value, ast.Name)
+                            and target.value.id in names
+                        ):
+                            return ""Container is mutated via subscript assignment inside the loop.""
+                    if isinstance(target, ast.Name) and target.id in names:
+                        return f""Container variable '{target.id}' is mutated (rebound) inside the loop.""
+
+            # name += ...
+            if isinstance(node, ast.AugAssign):
+                if isinstance(node.target, ast.Name) and node.target.id in names:
+                    return f""Container variable '{node.target.id}' is mutated via augmented assignment inside the loop.""","# ---------------------------------------------------------------------------
+# Mutation detector
+# ---------------------------------------------------------------------------
+
+def _check_mutations_and_calls(
+    loops: Sequence[ast.AST],
+    names: set[str],
+    tree: ast.AST,
+) -> Optional[str]:
+    """"""
+    Check if any of *names* is directly mutated, or passed to an unknown
+    function call inside any of the *loops*.
+
+    Returns an error message if unsafe, or None if safe.
+    """"""","
+    return None
+
+
+def _is_mutated_in_loop(loop: ast.AST, name: str) -> bool:
+    """"""Helper preserving previous test signature for single-loop single-name checks.""""""
+    err = _check_mutations_and_calls([loop], {name}, loop)
+    return err is not None
+
+
+# ---------------------------------------------------------------------------
+# Internal rewrite error
+# ---------------------------------------------------------------------------
+
+class _RewriteError(Exception):",,,,,,,
+generation\providers\demo.py,563,628,for,func.value.id in names,names,"        for node in ast.walk(loop):
+            # Method call: name.append(...), etc.
+            if isinstance(node, ast.Call):
+                func = node.func
+                if (
+                    isinstance(func, ast.Attribute)
+                    and isinstance(func.value, ast.Name)
+                    and func.value.id in names
+                    and func.attr in _MUTATION_METHODS
+                ):
+                    return (
+                        f""Container (or alias) is mutated via .{func.attr}() ""
+                        ""inside an enclosing loop. Conversion to set is unsafe.""
+                    )
+
+                # Passing container to unknown or shadowed helper function: helper(container)
+                for arg in node.args:
+                    if isinstance(arg, ast.Name) and arg.id in names:
+                        func_name = """"
+                        if isinstance(node.func, ast.Name):
+                            func_name = node.func.id
+                        elif isinstance(node.func, ast.Attribute):
+                            func_name = node.func.attr
+
+                        if func_name:
+                            if func_name not in _SAFE_READONLY_FUNCS:
+                                return (
+                                    f""Container '{arg.id}' is passed to function '{func_name}' ""
+                                    ""inside the loop, which may mutate it via reference. ""
+                                    ""Rewrite rejected for safety.""
+                                )
+                            if _is_shadowed_name(func_name, tree):
+                                return (
+                                    f""Container '{arg.id}' is passed to function '{func_name}', ""
+                                    ""which shadows a Python builtin and may mutate the container. ""
+                                    ""Rewrite rejected for safety.""
+                                )
+
+            # del name or del name[...]
+            if isinstance(node, ast.Delete):
+                for target in node.targets:
+                    if isinstance(target, ast.Name) and target.id in names:
+                        return ""Container is mutated via 'del' inside the loop.""
+                    if (
+                        isinstance(target, ast.Subscript)
+                        and isinstance(target.value, ast.Name)
+                        and target.value.id in names
+                    ):
+                        return ""Container element is mutated via del inside the loop.""
+
+            # name[...] = ...  or  name = ...
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if isinstance(target, ast.Subscript):
+                        if (
+                            isinstance(target.value, ast.Name)
+                            and target.value.id in names
+                        ):
+                            return ""Container is mutated via subscript assignment inside the loop.""
+                    if isinstance(target, ast.Name) and target.id in names:
+                        return f""Container variable '{target.id}' is mutated (rebound) inside the loop.""
+
+            # name += ...
+            if isinstance(node, ast.AugAssign):
+                if isinstance(node.target, ast.Name) and node.target.id in names:
+                    return f""Container variable '{node.target.id}' is mutated via augmented assignment inside the loop.""","# Mutation detector
+# ---------------------------------------------------------------------------
+
+def _check_mutations_and_calls(
+    loops: Sequence[ast.AST],
+    names: set[str],
+    tree: ast.AST,
+) -> Optional[str]:
+    """"""
+    Check if any of *names* is directly mutated, or passed to an unknown
+    function call inside any of the *loops*.
+
+    Returns an error message if unsafe, or None if safe.
+    """"""
+    for loop in loops:","
+    return None
+
+
+def _is_mutated_in_loop(loop: ast.AST, name: str) -> bool:
+    """"""Helper preserving previous test signature for single-loop single-name checks.""""""
+    err = _check_mutations_and_calls([loop], {name}, loop)
+    return err is not None
+
+
+# ---------------------------------------------------------------------------
+# Internal rewrite error
+# ---------------------------------------------------------------------------
+
+class _RewriteError(Exception):",,,,,,,
+generation\providers\demo.py,579,599,for,arg.id in names,names,"                for arg in node.args:
+                    if isinstance(arg, ast.Name) and arg.id in names:
+                        func_name = """"
+                        if isinstance(node.func, ast.Name):
+                            func_name = node.func.id
+                        elif isinstance(node.func, ast.Attribute):
+                            func_name = node.func.attr
+
+                        if func_name:
+                            if func_name not in _SAFE_READONLY_FUNCS:
+                                return (
+                                    f""Container '{arg.id}' is passed to function '{func_name}' ""
+                                    ""inside the loop, which may mutate it via reference. ""
+                                    ""Rewrite rejected for safety.""
+                                )
+                            if _is_shadowed_name(func_name, tree):
+                                return (
+                                    f""Container '{arg.id}' is passed to function '{func_name}', ""
+                                    ""which shadows a Python builtin and may mutate the container. ""
+                                    ""Rewrite rejected for safety.""
+                                )","            # Method call: name.append(...), etc.
+            if isinstance(node, ast.Call):
+                func = node.func
+                if (
+                    isinstance(func, ast.Attribute)
+                    and isinstance(func.value, ast.Name)
+                    and func.value.id in names
+                    and func.attr in _MUTATION_METHODS
+                ):
+                    return (
+                        f""Container (or alias) is mutated via .{func.attr}() ""
+                        ""inside an enclosing loop. Conversion to set is unsafe.""
+                    )
+
+                # Passing container to unknown or shadowed helper function: helper(container)","
+            # del name or del name[...]
+            if isinstance(node, ast.Delete):
+                for target in node.targets:
+                    if isinstance(target, ast.Name) and target.id in names:
+                        return ""Container is mutated via 'del' inside the loop.""
+                    if (
+                        isinstance(target, ast.Subscript)
+                        and isinstance(target.value, ast.Name)
+                        and target.value.id in names
+                    ):
+                        return ""Container element is mutated via del inside the loop.""
+
+            # name[...] = ...  or  name = ...
+            if isinstance(node, ast.Assign):",,,,,,,
+generation\providers\demo.py,603,611,for,target.id in names,names,"                for target in node.targets:
+                    if isinstance(target, ast.Name) and target.id in names:
+                        return ""Container is mutated via 'del' inside the loop.""
+                    if (
+                        isinstance(target, ast.Subscript)
+                        and isinstance(target.value, ast.Name)
+                        and target.value.id in names
+                    ):
+                        return ""Container element is mutated via del inside the loop.""","                            if func_name not in _SAFE_READONLY_FUNCS:
+                                return (
+                                    f""Container '{arg.id}' is passed to function '{func_name}' ""
+                                    ""inside the loop, which may mutate it via reference. ""
+                                    ""Rewrite rejected for safety.""
+                                )
+                            if _is_shadowed_name(func_name, tree):
+                                return (
+                                    f""Container '{arg.id}' is passed to function '{func_name}', ""
+                                    ""which shadows a Python builtin and may mutate the container. ""
+                                    ""Rewrite rejected for safety.""
+                                )
+
+            # del name or del name[...]
+            if isinstance(node, ast.Delete):","
+            # name[...] = ...  or  name = ...
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if isinstance(target, ast.Subscript):
+                        if (
+                            isinstance(target.value, ast.Name)
+                            and target.value.id in names
+                        ):
+                            return ""Container is mutated via subscript assignment inside the loop.""
+                    if isinstance(target, ast.Name) and target.id in names:
+                        return f""Container variable '{target.id}' is mutated (rebound) inside the loop.""
+
+            # name += ...
+            if isinstance(node, ast.AugAssign):",,,,,,,
+generation\providers\demo.py,615,623,for,target.value.id in names,names,"                for target in node.targets:
+                    if isinstance(target, ast.Subscript):
+                        if (
+                            isinstance(target.value, ast.Name)
+                            and target.value.id in names
+                        ):
+                            return ""Container is mutated via subscript assignment inside the loop.""
+                    if isinstance(target, ast.Name) and target.id in names:
+                        return f""Container variable '{target.id}' is mutated (rebound) inside the loop.""","
+            # del name or del name[...]
+            if isinstance(node, ast.Delete):
+                for target in node.targets:
+                    if isinstance(target, ast.Name) and target.id in names:
+                        return ""Container is mutated via 'del' inside the loop.""
+                    if (
+                        isinstance(target, ast.Subscript)
+                        and isinstance(target.value, ast.Name)
+                        and target.value.id in names
+                    ):
+                        return ""Container element is mutated via del inside the loop.""
+
+            # name[...] = ...  or  name = ...
+            if isinstance(node, ast.Assign):","
+            # name += ...
+            if isinstance(node, ast.AugAssign):
+                if isinstance(node.target, ast.Name) and node.target.id in names:
+                    return f""Container variable '{node.target.id}' is mutated via augmented assignment inside the loop.""
+
+    return None
+
+
+def _is_mutated_in_loop(loop: ast.AST, name: str) -> bool:
+    """"""Helper preserving previous test signature for single-loop single-name checks.""""""
+    err = _check_mutations_and_calls([loop], {name}, loop)
+    return err is not None
+
+",,,,,,,
+generation\providers\demo.py,692,862,for,parent.func.id in _IMMEDIATE_CONSUMERS,_IMMEDIATE_CONSUMERS,"    for _cmp_node, container_expr, container_name in candidates:
+
+        # ---- Case A: inline list literal ----
+        if container_name is None:
+            assert isinstance(container_expr, ast.List)
+            if not container_expr.elts:
+                rejection_reasons.append(
+                    ""Empty list literal '[]' has no set literal representation in Python ""
+                    ""('{}' denotes a dict) and membership is always False; rewrite rejected.""
+                )
+                continue
+
+            if not _all_literal_elements_hashable(container_expr):
+                rejection_reasons.append(
+                    ""Inline list literal contains unhashable or non-constant elements.""
+                )
+                continue
+
+            orig_literal = _node_source(source, container_expr)
+            stripped = orig_literal.strip()
+            if not (stripped.startswith(""["") and stripped.endswith(""]"")):
+                rejection_reasons.append(""Could not extract list literal span."")
+                continue
+
+            new_literal = ""{"" + stripped[1:-1] + ""}""
+            optimized = _replace_span(source, container_expr, new_literal)
+            try:
+                ast.parse(optimized)
+            except SyntaxError as exc:
+                raise _RewriteError(
+                    f""Rewritten source failed to parse: {exc}""
+                ) from exc
+            explanation = _LITERAL_EXPLANATION.format(orig_literal=orig_literal)
+            return optimized, explanation
+
+        # ---- Case B: named container variable ----
+
+        # 1. Container type validation & ambiguity check
+        assignments = _collect_container_assignments(container_name, tree)
+        assigned_types = {t for _, t in assignments if t is not None}
+        if len(assigned_types) > 1:
+            raise _RewriteError(
+                f""Container '{container_name}' has conflicting type assignments across paths ""
+                f""({sorted(assigned_types)}). Type certainty cannot be established.""
+            )
+
+        inferred_type = _infer_container_type(container_name, tree)
+
+        if inferred_type == ""str"":
+            raise _RewriteError(
+                f""Container '{container_name}' is statically inferred to be a ""
+                ""str. Converting str to set breaks substring membership semantics ""
+                ""(e.g. 'sub' in 'substring' is True, but 'sub' in set('substring') is False). ""
+                ""Rewrite rejected.""
+            )
+
+        if inferred_type == ""set"":
+            raise _RewriteError(
+                f""Container '{container_name}' is statically inferred to be a ""
+                ""set. Set membership lookup is already O(1); rewrite is redundant.""
+            )
+
+        if inferred_type == ""dict"":
+            raise _RewriteError(
+                f""Container '{container_name}' is statically inferred to be a ""
+                ""dict. Dictionary key membership is already O(1); rewrite is redundant.""
+            )
+
+        if inferred_type == ""tuple"":
+            raise _RewriteError(
+                f""Container '{container_name}' is statically inferred to be a ""
+                ""tuple. PY-MEM-001 specifically targets list-to-set conversion. ""
+                ""Rewrite rejected.""
+            )
+
+        if inferred_type == ""range"":
+            raise _RewriteError(
+                f""Container '{container_name}' is statically inferred to be a ""
+                ""range. In Python 3, range membership is already O(1) arithmetic. ""
+                ""Rewrite rejected.""
+            )
+
+        # Check conditional & cross-scope assignments
+        for assign_node, _ in assignments:
+            if _is_conditionally_assigned(assign_node, container_expr, parent_map):
+                raise _RewriteError(
+                    f""Container '{container_name}' is assigned conditionally inside an if/try ""
+                    ""block that does not enclose the loop. Hoisting set construction is unsafe.""
+                )
+            if _is_cross_scope_assignment(assign_node, container_expr, parent_map):
+                raise _RewriteError(
+                    f""Container '{container_name}' is assigned in a different scope than the ""
+                    ""query loop. Cross-scope set hoisting is unsafe.""
+                )
+
+        # 2. Check enclosing loops and generator laziness
+        enclosing_loops = _find_all_enclosing_loops(parent_map, container_expr)
+
+        for loop_node in enclosing_loops:
+            if isinstance(loop_node, ast.GeneratorExp):
+                parent = parent_map.get(id(loop_node))
+                is_immediate_consumer = False
+                if isinstance(parent, ast.Call) and isinstance(parent.func, ast.Name):
+                    if (
+                        parent.func.id in _IMMEDIATE_CONSUMERS
+                        and not _is_shadowed_name(parent.func.id, tree)
+                    ):
+                        is_immediate_consumer = True
+                if not is_immediate_consumer:
+                    raise _RewriteError(
+                        ""Container is inside a lazy generator expression. Hoisting set ""
+                        ""construction outside changes evaluation timing from lazy to eager, ""
+                        ""which is unsafe if the container is modified before consumption. ""
+                        ""Rewrite rejected.""
+                    )
+
+        # 3. Check aliasing and mutations across ALL enclosing loops
+        aliases = _find_aliases_in_tree(tree, container_name)
+        mutation_err = _check_mutations_and_calls(enclosing_loops, aliases, tree)
+        if mutation_err is not None:
+            raise _RewriteError(mutation_err)
+
+        # 4. Check post-loop definition error
+        is_param = _is_parameter_in_scope(container_name, container_expr, parent_map)
+        def_lineno = 0 if is_param else _find_container_def_lineno(tree, container_name)
+        innermost_loop = enclosing_loops[0] if enclosing_loops else None
+        loop_lineno = innermost_loop.lineno if innermost_loop and hasattr(innermost_loop, ""lineno"") else 0
+        if not is_param and def_lineno > 0 and loop_lineno > 0 and def_lineno > loop_lineno:
+            raise _RewriteError(
+                f""Container '{container_name}' is defined at line {def_lineno}, ""
+                f""which is after the loop at line {loop_lineno}. Cannot hoist set construction.""
+            )
+
+        # 5. Optimal hoist insertion line
+        set_var = _pick_set_var(container_name, existing_names)
+        existing_names.add(set_var)
+
+        insert_lineno = _find_optimal_insert_lineno(
+            parent_map, container_expr, container_name, tree
+        )
+
+        if def_lineno > 0 and def_lineno > insert_lineno:
+            raise _RewriteError(
+                f""Container '{container_name}' is defined at line {def_lineno}, ""
+                f""which is after the target hoist insertion line {insert_lineno}. ""
+                ""Cannot hoist set construction before definition.""
+            )
+
+        insert_line_text = lines[insert_lineno - 1]
+        indent = _indentation(insert_line_text)
+        set_assignment = f""{indent}{set_var} = set({container_name})\n""
+
+        # Replace container span
+        optimized = _replace_span(source, container_expr, set_var)
+
+        # Insert set assignment
+        optimized_lines = optimized.splitlines(keepends=True)
+        optimized_lines.insert(insert_lineno - 1, set_assignment)
+        optimized = """".join(optimized_lines)
+
+        try:
+            ast.parse(optimized)
+        except SyntaxError as exc:
+            raise _RewriteError(
+                f""Rewritten source failed to parse: {exc}""
+            ) from exc
+
+        explanation = _EXPLANATION.format(
+            orig_var=container_name, set_var=set_var
+        )
+        return optimized, explanation","        for op, comp in zip(node.ops, node.comparators):
+            if not isinstance(op, (ast.In, ast.NotIn)):
+                continue
+            if isinstance(comp, ast.Name):
+                candidates.append((node, comp, comp.id))
+            elif isinstance(comp, ast.List):
+                candidates.append((node, comp, None))
+
+    if not candidates:
+        raise _RewriteError(
+            ""No 'x in <container>' or 'x in [...]' membership test found in source.""
+        )
+
+    rejection_reasons: list[str] = []
+","
+    if rejection_reasons:
+        reasons_str = ""; "".join(rejection_reasons)
+        raise _RewriteError(
+            f""No actionable PY-MEM-001 pattern found. Rejection reasons: {reasons_str}""
+        )
+    raise _RewriteError(
+        ""No actionable PY-MEM-001 pattern found: all candidates were ""
+        ""rejected (elements unhashable, container mutated in loop, or ""
+        ""container type incompatible).""
+    )
+
+
+# ---------------------------------------------------------------------------
+# DemoProvider",,,,,,,
+generation\providers\demo.py,790,806,for,parent.func.id in _IMMEDIATE_CONSUMERS,_IMMEDIATE_CONSUMERS,"        for loop_node in enclosing_loops:
+            if isinstance(loop_node, ast.GeneratorExp):
+                parent = parent_map.get(id(loop_node))
+                is_immediate_consumer = False
+                if isinstance(parent, ast.Call) and isinstance(parent.func, ast.Name):
+                    if (
+                        parent.func.id in _IMMEDIATE_CONSUMERS
+                        and not _is_shadowed_name(parent.func.id, tree)
+                    ):
+                        is_immediate_consumer = True
+                if not is_immediate_consumer:
+                    raise _RewriteError(
+                        ""Container is inside a lazy generator expression. Hoisting set ""
+                        ""construction outside changes evaluation timing from lazy to eager, ""
+                        ""which is unsafe if the container is modified before consumption. ""
+                        ""Rewrite rejected.""
+                    )","        for assign_node, _ in assignments:
+            if _is_conditionally_assigned(assign_node, container_expr, parent_map):
+                raise _RewriteError(
+                    f""Container '{container_name}' is assigned conditionally inside an if/try ""
+                    ""block that does not enclose the loop. Hoisting set construction is unsafe.""
+                )
+            if _is_cross_scope_assignment(assign_node, container_expr, parent_map):
+                raise _RewriteError(
+                    f""Container '{container_name}' is assigned in a different scope than the ""
+                    ""query loop. Cross-scope set hoisting is unsafe.""
+                )
+
+        # 2. Check enclosing loops and generator laziness
+        enclosing_loops = _find_all_enclosing_loops(parent_map, container_expr)
+","
+        # 3. Check aliasing and mutations across ALL enclosing loops
+        aliases = _find_aliases_in_tree(tree, container_name)
+        mutation_err = _check_mutations_and_calls(enclosing_loops, aliases, tree)
+        if mutation_err is not None:
+            raise _RewriteError(mutation_err)
+
+        # 4. Check post-loop definition error
+        is_param = _is_parameter_in_scope(container_name, container_expr, parent_map)
+        def_lineno = 0 if is_param else _find_container_def_lineno(tree, container_name)
+        innermost_loop = enclosing_loops[0] if enclosing_loops else None
+        loop_lineno = innermost_loop.lineno if innermost_loop and hasattr(innermost_loop, ""lineno"") else 0
+        if not is_param and def_lineno > 0 and loop_lineno > 0 and def_lineno > loop_lineno:
+            raise _RewriteError(
+                f""Container '{container_name}' is defined at line {def_lineno}, """,,,,,,,
+evaluation\dataset\mine_real.py,131,151,for,ex in parts,parts,"    for py_file in repo_root.rglob(""*.py""):
+        # Check exclusion
+        parts = py_file.parts
+        if any(ex in parts for ex in exclude_dirs):
+            continue
+
+        try:
+            content = py_file.read_text(encoding=""utf-8"", errors=""ignore"")
+            tree = ast.parse(content, filename=str(py_file))
+        except (SyntaxError, UnicodeDecodeError):
+            continue
+
+        lines = content.splitlines()
+        try:
+            rel_path = str(py_file.relative_to(repo_root))
+        except ValueError:
+            rel_path = str(py_file)
+
+        visitor = LoopMembershipVisitor(lines, rel_path)
+        visitor.visit(tree)
+        all_matches.extend(visitor.matches)","            ""annotator_2_notes"": """",
+            ""adjudicated_label"": """",
+        })
+
+
+def mine_repository(
+    repo_root: Path,
+    exclude_dirs: Optional[list[str]] = None,
+) -> pd.DataFrame:
+    """"""Scan a repository for loop-plus-membership candidate snippets.""""""
+    if exclude_dirs is None:
+        exclude_dirs = ["".git"", "".venv"", ""venv"", ""__pycache__"", "".pytest_cache"", ""site-packages"", ""node_modules""]
+
+    all_matches: list[dict[str, Any]] = []
+","
+    df = pd.DataFrame(all_matches)
+    return df
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=""Mine loop-plus-membership candidates from Python code"")
+    parser.add_argument(
+        ""--repo"",
+        type=Path,
+        default=Path.cwd(),
+        help=""Repository root directory to scan"",
+    )
+    parser.add_argument(
+        ""--output"",",,,,,,,
+evaluation\dataset\mine_real.py,134,134,generator,ex in parts,parts,        if any(ex in parts for ex in exclude_dirs):,"
+
+def mine_repository(
+    repo_root: Path,
+    exclude_dirs: Optional[list[str]] = None,
+) -> pd.DataFrame:
+    """"""Scan a repository for loop-plus-membership candidate snippets.""""""
+    if exclude_dirs is None:
+        exclude_dirs = ["".git"", "".venv"", ""venv"", ""__pycache__"", "".pytest_cache"", ""site-packages"", ""node_modules""]
+
+    all_matches: list[dict[str, Any]] = []
+
+    for py_file in repo_root.rglob(""*.py""):
+        # Check exclusion
+        parts = py_file.parts","            continue
+
+        try:
+            content = py_file.read_text(encoding=""utf-8"", errors=""ignore"")
+            tree = ast.parse(content, filename=str(py_file))
+        except (SyntaxError, UnicodeDecodeError):
+            continue
+
+        lines = content.splitlines()
+        try:
+            rel_path = str(py_file.relative_to(repo_root))
+        except ValueError:
+            rel_path = str(py_file)
+
+        visitor = LoopMembershipVisitor(lines, rel_path)",,,,,,,

@@ -16,6 +16,7 @@ Tests:
 11. CLI benchmark energy and carbon integration (flags, presets, provenance enforcement).
 """
 import json
+from typing import Literal
 import pytest
 from pydantic import ValidationError
 
@@ -71,7 +72,7 @@ def make_resource_stats(cpu_pct: float = 50.0, peak_mem_mb: float = 1024.0) -> R
     )
 
 
-def make_provenance(metric: str = "CO2e") -> CarbonIntensityProvenance:
+def make_provenance(metric: Literal["CO2e", "CO2"] = "CO2e") -> CarbonIntensityProvenance:
     return CarbonIntensityProvenance(
         source="EPA eGRID 2022 (released Jan 2024)",
         region="CAMX (WECC California)",
@@ -214,6 +215,7 @@ def test_cpu_utilization_multicore_clamping_100_200_400():
         # At 100%, 200%, 400%: Power must equal exactly 65.0W (TDP), never exceeding it
         assert energy.cpu_joules == pytest.approx(65.0 * duration_s, abs=1e-5)
         assert energy.joules == pytest.approx(65.0 * duration_s, abs=1e-5)
+        assert energy.joules is not None
         # Power strictly <= cpu_tdp_watts
         assert energy.joules <= power_model.cpu_tdp_watts * duration_s
 
@@ -670,6 +672,7 @@ def test_carbon_provenance_co2_vs_co2e_metric():
     assert us_preset is not None
     assert us_preset.provenance.metric == "CO2"
     assert us_preset.intensity_g_per_kwh == 373.35
+    assert us_preset.provenance.description is not None
     assert "excludes transmission and distribution" in us_preset.provenance.description
 
     # California CAMX eGRID 2022 is CO2-only
@@ -677,6 +680,7 @@ def test_carbon_provenance_co2_vs_co2e_metric():
     assert ca_preset is not None
     assert ca_preset.provenance.metric == "CO2"
     assert ca_preset.intensity_g_per_kwh == 225.62
+    assert ca_preset.provenance.description is not None
     assert "excludes transmission and distribution" in ca_preset.provenance.description
 
     # France RTE 2023 is CO2e direct generation
@@ -698,6 +702,7 @@ def test_carbon_provenance_co2_vs_co2e_metric():
     assert uk_preset.provenance.metric == "CO2e"
     assert uk_preset.intensity_g_per_kwh == 177.00
     assert uk_preset.provenance.applicable_period == "2023"
+    assert uk_preset.provenance.description is not None
     assert "generation factor" in uk_preset.provenance.description
 
     # India CEA 2023 is CO2-only
@@ -732,12 +737,16 @@ def test_epa_egrid_2022_unit_conversions_and_co2_metric():
     us_preset = get_grid_intensity_preset("US_EPA_EGRID_2022")
     ca_preset = get_grid_intensity_preset("US_CA_CAMX_EPA_2022")
 
+    assert us_preset is not None
+    assert ca_preset is not None
     assert us_preset.intensity_g_per_kwh == 373.35
     assert us_preset.provenance.metric == "CO2"
+    assert us_preset.provenance.description is not None
     assert "generation" in us_preset.provenance.description.lower()
 
     assert ca_preset.intensity_g_per_kwh == 225.62
     assert ca_preset.provenance.metric == "CO2"
+    assert ca_preset.provenance.description is not None
     assert "generation" in ca_preset.provenance.description.lower()
 
 
@@ -819,6 +828,8 @@ def test_unusually_large_values_handling():
     grid = make_carbon_intensity_config(intensity=500.0)
     carbon = estimate_carbon(res, grid)
     assert carbon.status == "estimated"
+    assert carbon.g_co2e is not None
+    assert carbon.kg_co2e is not None
     assert carbon.g_co2e > 0.0
     assert carbon.kg_co2e == pytest.approx(carbon.g_co2e / 1000.0)
 

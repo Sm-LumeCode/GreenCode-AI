@@ -15,7 +15,7 @@ Fixes applied:
 from __future__ import annotations
 
 import ast
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from services.analysis.detectors.base import BaseDetector
 from services.analysis.detectors.safety_checker import SafetyChecker

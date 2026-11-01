@@ -1,0 +1,36 @@
+{
+  "example_id": "ex_06_nested_loops",
+  "pattern": "PY-MEM-001",
+  "category": "REPEATED_COMPUTATION",
+  "language": "python",
+  "loop_form": "nested",
+  "element_type": "tuple",
+  "has_calls": false,
+  "before_code": "def match_matrix(matrix, target_pairs):\n    found = 0\n    for row in matrix:\n        for item in row:\n            if item in target_pairs:\n                found += 1\n    return found",
+  "target_snippet": "for row in matrix:\n        for item in row:\n            if item in target_pairs:\n                found += 1",
+  "candidate_output": {
+    "candidate_code": "target_pairs_set = set(target_pairs)\n    for row in matrix:\n        for item in row:\n            if item in target_pairs_set:\n                found += 1",
+    "transformation": "list_to_set",
+    "explanation": "Hoisted target_pairs set creation before the outermost matrix loop to eliminate redundant set creation per row.",
+    "preconditions": [
+      "target_pairs is not modified in either outer or inner loop",
+      "target_pairs is defined before the outer loop"
+    ],
+    "assumptions": [
+      "item tuples and target_pairs tuples contain hashable elements"
+    ],
+    "expected_benefit": "Eliminates O(R * C * N) triple loop complexity down to O(R * C).",
+    "risks": [
+      "Slightly higher memory for target_pairs_set over the entire matrix processing lifecycle"
+    ],
+    "required_verification": [
+      "Test with empty matrix and matrices containing repeated matching tuples"
+    ],
+    "origin": "llm",
+    "provider": "groq",
+    "model": "llama3-8b-8192",
+    "status": "ok",
+    "refusal": null
+  }
+}
+

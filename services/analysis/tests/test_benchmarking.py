@@ -125,7 +125,7 @@ def broken_syntax(
     result = engine.benchmark_code(broken_code)
 
     assert result.status == "syntax_error"
-    assert "SyntaxError" in result.error_message
+    assert "SyntaxError" in (result.error_message or "")
     assert result.timing is None
     assert result.iterations_completed == 0
 
@@ -146,7 +146,7 @@ z = x / y
 
     assert result.status == "runtime_error"
     assert result.exit_code != 0
-    assert "ZeroDivisionError" in result.error_message
+    assert "ZeroDivisionError" in (result.error_message or "")
     assert result.timing is None
 
 
@@ -166,7 +166,7 @@ while True:
     result = engine.benchmark_code(infinite_loop_code)
 
     assert result.status == "timeout"
-    assert "timeout" in result.error_message.lower()
+    assert "timeout" in (result.error_message or "").lower()
     assert result.timing is None
 
 
@@ -218,7 +218,7 @@ def test_benchmark_unavailable_measurements_handling(monkeypatch):
 #  12. Regression Tests: Unix Process-Tree Termination Without psutil
 # ─────────────────────────────────────────────────────────────
 
-def test_terminate_unix_tree_native_kills_children_before_parent(monkeypatch):
+def test_terminate_unix_tree_native_kills_children_before_parent_repeat(monkeypatch):
     """
     Verifies that _terminate_unix_tree_native:
     1. Discovers descendant child processes (e.g. via pgrep -P).
@@ -277,7 +277,7 @@ def test_terminate_unix_tree_native_kills_children_before_parent(monkeypatch):
     assert pids_killed_order.index(1001) < idx_parent
 
 
-def test_terminate_unix_tree_native_handles_exited_and_permission_errors(monkeypatch):
+def test_terminate_unix_tree_native_handles_exited_and_permission_errors_repeat(monkeypatch):
     """
     Verifies that _terminate_unix_tree_native safely handles:
     - ProcessLookupError (process already exited / ESRCH)
@@ -311,7 +311,7 @@ def test_terminate_unix_tree_native_handles_exited_and_permission_errors(monkeyp
     assert call_count >= 2
 
 
-def test_terminate_process_tree_unix_fallback_dispatch(monkeypatch):
+def test_terminate_process_tree_unix_fallback_dispatch_repeat(monkeypatch):
     """
     Verifies that when PSUTIL_AVAILABLE is False on a Unix platform,
     terminate_process_tree delegates to _terminate_unix_tree_native.
@@ -332,7 +332,7 @@ def test_terminate_process_tree_unix_fallback_dispatch(monkeypatch):
     assert native_called_with == 4321
 
 
-def test_terminate_process_tree_windows_taskkill_fallback(monkeypatch):
+def test_terminate_process_tree_windows_taskkill_fallback_repeat(monkeypatch):
     """
     Verifies that when PSUTIL_AVAILABLE is False on Windows,
     terminate_process_tree invokes taskkill /F /T /PID.
@@ -497,8 +497,8 @@ for _ in range(5000):
     result = engine.benchmark_code(runaway_printer_code)
 
     assert result.status == "output_limit_exceeded"
-    assert "Output exceeded maximum limit" in result.error_message
-    assert len(result.stdout_snippet) <= 1200
+    assert "Output exceeded maximum limit" in (result.error_message or "")
+    assert len(result.stdout_snippet or "") <= 1200
 
 
 def test_timeout_terminates_full_process_tree():
@@ -518,7 +518,7 @@ time.sleep(60)
     result = engine.benchmark_code(code_spawning_child)
 
     assert result.status == "timeout"
-    assert "timeout" in result.error_message.lower()
+    assert "timeout" in (result.error_message or "").lower()
 
 
 def test_resource_monitoring_tree_and_unavailable_defensibility(monkeypatch):

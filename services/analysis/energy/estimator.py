@@ -255,7 +255,7 @@ def estimate_carbon(
             explanation="Carbon intensity provenance is invalid or incomplete (source, region, and applicable_period are all required).",
         )
 
-    metric_label = getattr(prov, "metric", "CO2e")
+    metric_label = prov.metric
 
     if grid_intensity.intensity_g_per_kwh <= 0.0:
         return CarbonEmission(
@@ -297,6 +297,8 @@ def compare_energy(
         or optimized_energy.status == "unavailable"
         or original_energy.joules is None
         or optimized_energy.joules is None
+        or original_energy.kwh is None
+        or optimized_energy.kwh is None
     ):
         failures = []
         if original_energy is None or original_energy.status == "unavailable":
@@ -373,6 +375,8 @@ def compare_carbon(
         or optimized_carbon.status == "unavailable"
         or original_carbon.g_co2e is None
         or optimized_carbon.g_co2e is None
+        or original_carbon.kg_co2e is None
+        or optimized_carbon.kg_co2e is None
     ):
         failures = []
         if original_carbon is None or original_carbon.status == "unavailable":
@@ -492,7 +496,7 @@ def compare_carbon(
 
     savings_g = round(original_carbon.g_co2e - optimized_carbon.g_co2e, 8)
     savings_kg = round(original_carbon.kg_co2e - optimized_carbon.kg_co2e, 11)
-    metric_label = getattr(original_carbon, "metric", "CO2e")
+    metric_label = original_carbon.metric
 
     if original_carbon.g_co2e > 0.0:
         savings_pct = round(((original_carbon.g_co2e - optimized_carbon.g_co2e) / original_carbon.g_co2e) * 100.0, 2)

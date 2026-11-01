@@ -15,4 +15,7 @@ def get_provider(name: str, settings: Settings) -> AIProvider:
     if name == "ollama":
         from generation.providers.ollama import OllamaProvider
         return OllamaProvider(settings)
-    raise ValueError(f"Unknown provider: {name!r}. Choose from demo | groq | ollama.")
+    if name == "chain":
+        from generation.providers.chain import ProviderChain
+        return ProviderChain(settings)
+    raise ValueError(f"Unknown provider: {name!r}. Choose from demo | groq | ollama | chain.")

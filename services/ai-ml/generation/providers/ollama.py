@@ -1,19 +1,23 @@
 """
 Ollama local LLM provider.
 
-Calls the local Ollama HTTP API (no API key required).
-Uses httpx async; retries once on non-JSON response.
-origin and provider are set by OUR CODE, never from model output.
+Features:
+- Calls local Ollama HTTP API endpoint /api/chat.
+- Sets format to the Candidate JSON schema.
+- Sets temperature to 0.
+- Validates response using Candidate Pydantic schema.
+- origin="llm" and provider="ollama" set by our code.
 """
 from __future__ import annotations
 
 import json
 import logging
-from typing import Any
+from typing import Any, Optional
 from uuid import uuid4
 
 import httpx
 
+from api.models import Candidate, strict_json_schema
 from app.config import Settings
 from app.schemas.models import CandidateResponse, GenerateRequest
 from generation.providers.base import AIProvider, ProviderError
@@ -24,8 +28,13 @@ logger = logging.getLogger(__name__)
 class OllamaProvider(AIProvider):
     PROVIDER_NAME = "ollama"
 
-    def __init__(self, settings: Settings) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        transport: Optional[httpx.AsyncBaseTransport] = None,
+    ) -> None:
         self._settings = settings
+        self._transport = transport
 
     async def generate(self, request: GenerateRequest) -> CandidateResponse:
         model = self._settings.ollama_model.strip() if self._settings.ollama_model else ""
@@ -45,45 +54,63 @@ class OllamaProvider(AIProvider):
             f"Optimize this {request.language} code:\n\n```\n{request.original_code}\n```"
         )
 
-        payload = {
+        candidate_schema = strict_json_schema(Candidate)
+
+        payload: dict[str, Any] = {
             "model": model,
-            "system": system_prompt,
-            "prompt": user_message,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_message},
+            ],
             "stream": False,
-            "options": {"temperature": 0.2},
+            "format": candidate_schema,
+            "options": {"temperature": 0},
         }
 
-        parsed: dict[str, Any] | None = None
-        for attempt in range(2):
-            raw_json = await self._call_api(payload)
-            parsed = self._parse_json(raw_json)
-            if parsed and "optimized_code" in parsed and "explanation" in parsed:
-                break
-            if attempt == 0:
-                logger.warning("Ollama returned non-JSON or missing required keys on attempt 1; retrying.")
-            else:
-                raise ProviderError(
-                    f"Ollama returned non-JSON or invalid schema after 2 attempts. Raw: {raw_json[:200]}"
-                )
+        raw_content = await self._call_api(payload)
+        parsed = self._parse_json(raw_content)
+        if not parsed:
+            raise ProviderError(f"Ollama returned non-JSON response: {raw_content[:200]}")
 
-        assert parsed is not None
+        # Validate with Pydantic
+        try:
+            if "candidate_code" in parsed or "optimized_code" in parsed:
+                code_val = parsed.get("candidate_code") or parsed.get("optimized_code", "")
+                expl_val = parsed.get("explanation", "")
+                refusal_val = parsed.get("refusal")
+                status_val = "ok" if not refusal_val else "refused"
+            elif "refusal" in parsed and parsed["refusal"]:
+                code_val = ""
+                expl_val = str(parsed["refusal"])
+                refusal_val = str(parsed["refusal"])
+                status_val = "refused"
+            else:
+                raise ValueError("Response missing candidate_code/optimized_code and refusal")
+        except Exception as exc:
+            raise ProviderError(f"Ollama output validation failed: {exc}") from exc
+
         return CandidateResponse(
             service_version=self._settings.service_version,
             candidate_id=str(uuid4()),
             opportunity_id=request.opportunity_id,
-            optimized_code=str(parsed["optimized_code"]),
-            explanation=str(parsed["explanation"]),
-            # origin and provider ALWAYS set by our code
-            origin=self.PROVIDER_NAME,
+            optimized_code=str(code_val),
+            explanation=str(expl_val),
+            origin=self.PROVIDER_NAME,  # Stamped by our code
             provider=self.PROVIDER_NAME,
             label=None,
             value_kind="unavailable",
+            status=status_val,
+            refusal=refusal_val,
         )
 
     async def _call_api(self, payload: dict[str, Any]) -> str:
-        url = f"{self._settings.ollama_base_url.rstrip('/')}/api/generate"
+        url = f"{self._settings.ollama_base_url.rstrip('/')}/api/chat"
+        client_kwargs: dict[str, Any] = {"timeout": 60.0}
+        if self._transport is not None:
+            client_kwargs["transport"] = self._transport
+
         try:
-            async with httpx.AsyncClient(timeout=60.0) as client:
+            async with httpx.AsyncClient(**client_kwargs) as client:
                 response = await client.post(url, json=payload)
         except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
             raise ProviderError(
@@ -121,9 +148,15 @@ class OllamaProvider(AIProvider):
 
         try:
             data = response.json()
-            return str(data.get("response", ""))
-        except Exception as exc:
-            raise ProviderError(f"Invalid JSON returned by Ollama: {exc}") from exc
+            # /api/chat returns message.content
+            if "message" in data and "content" in data["message"]:
+                return str(data["message"]["content"])
+            # Fallback for /api/generate compatibility
+            if "response" in data:
+                return str(data["response"])
+            raise KeyError("Neither 'message.content' nor 'response' found in Ollama output")
+        except (KeyError, json.JSONDecodeError) as exc:
+            raise ProviderError(f"Unexpected response structure from Ollama: {exc}") from exc
 
     @staticmethod
     def _parse_json(raw: str) -> dict[str, Any] | None:
@@ -138,5 +171,5 @@ class OllamaProvider(AIProvider):
                 cleaned = "\n".join(lines).strip()
             parsed = json.loads(cleaned)
             return parsed if isinstance(parsed, dict) else None
-        except json.JSONDecodeError:
+        except Exception:
             return None

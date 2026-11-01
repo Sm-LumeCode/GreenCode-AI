@@ -1,0 +1,29 @@
+{
+  "example_id": "ex_08_refusal_unhashable",
+  "pattern": "PY-MEM-001",
+  "category": "REPEATED_COMPUTATION",
+  "language": "python",
+  "loop_form": "for",
+  "element_type": "mixed",
+  "has_calls": false,
+  "before_code": "def find_records(query_dicts, dict_list):\n    matches = []\n    for q in query_dicts:\n        if q in dict_list:\n            matches.append(q)\n    return matches",
+  "target_snippet": "for q in query_dicts:\n        if q in dict_list:\n            matches.append(q)",
+  "candidate_output": {
+    "candidate_code": "",
+    "transformation": "refusal",
+    "explanation": "Refusal: Elements of 'dict_list' are mutable dictionaries (type 'dict'), which are unhashable in Python. Attempting to execute 'set(dict_list)' will immediately raise a runtime TypeError: unhashable type: 'dict'. In Python, list membership evaluation for unhashable objects is supported via __eq__, whereas set construction fails.",
+    "preconditions": [],
+    "assumptions": [],
+    "expected_benefit": "None (runtime crash on set())",
+    "risks": [
+      "TypeError: unhashable type: 'dict'"
+    ],
+    "required_verification": [],
+    "origin": "llm",
+    "provider": "groq",
+    "model": "llama3-8b-8192",
+    "status": "rejected",
+    "refusal": "Container elements are unhashable dicts; set() construction raises runtime TypeError."
+  }
+}
+

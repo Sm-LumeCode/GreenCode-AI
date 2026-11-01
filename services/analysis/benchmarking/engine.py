@@ -288,8 +288,8 @@ class BenchmarkEngine:
 
     def compare(
         self,
-        original_source: Union[str, os.PathLike],
-        optimized_source: Union[str, os.PathLike],
+        original_source: Union[str, os.PathLike[str]],
+        optimized_source: Union[str, os.PathLike[str]],
         iterations: Optional[int] = None,
         warmup_runs: Optional[int] = None,
         timeout_seconds: Optional[float] = None,
@@ -469,11 +469,11 @@ class BenchmarkEngine:
             f.write(harness_code)
 
         cmd = [sys.executable, "-u", os.path.basename(harness_path)]
-        proc: Optional[subprocess.Popen] = None
+        proc: Optional[subprocess.Popen[bytes]] = None
         monitor: Optional[ProcessResourceMonitor] = None
         output_limit_hit = False
 
-        def on_output_limit():
+        def on_output_limit() -> None:
             nonlocal output_limit_hit
             output_limit_hit = True
             if proc is not None:

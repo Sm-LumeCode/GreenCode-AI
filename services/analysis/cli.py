@@ -19,7 +19,7 @@ import argparse
 import json
 import os
 import sys
-from typing import List
+from typing import List, Optional
 
 from services.analysis.benchmarking.engine import BenchmarkEngine
 from services.analysis.detectors.list_to_set_detector import ListToSetDetector
@@ -44,10 +44,12 @@ from services.analysis.schemas import (
 from services.analysis.verification import verify_candidate_patch
 
 # Ensure standard output and error use UTF-8 on Windows
-if hasattr(sys.stdout, "reconfigure"):
+stdout_reconfigure = getattr(sys.stdout, "reconfigure", None)
+stderr_reconfigure = getattr(sys.stderr, "reconfigure", None)
+if callable(stdout_reconfigure) and callable(stderr_reconfigure):
     try:
-        sys.stdout.reconfigure(encoding="utf-8")
-        sys.stderr.reconfigure(encoding="utf-8")
+        stdout_reconfigure(encoding="utf-8")
+        stderr_reconfigure(encoding="utf-8")
     except Exception:
         pass
 

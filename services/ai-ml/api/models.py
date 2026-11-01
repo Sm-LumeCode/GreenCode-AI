@@ -37,7 +37,7 @@ ValueKindType = Union[ValueKind, Literal["measured", "estimated", "predicted", "
 ConfidenceKind = Literal["rule_based", "predicted"]
 ProviderName = Literal["demo", "groq", "ollama"]
 CandidateOrigin = Literal["demo_template", "llm"]
-CandidateStatus = Literal["draft", "verified", "unverified", "vetoed", "rejected"]
+CandidateStatus = Union[Literal["draft", "verified", "unverified", "vetoed", "rejected", "ok"], str]
 EvidenceTier = Literal["measured", "estimated", "demo_only", "none"]
 DecisionKind = Literal["accept", "reject"]
 
@@ -163,6 +163,7 @@ class Candidate(BaseModel):
     model: str
     status: CandidateStatus = "draft"
     value_kind: ValueKindType = ValueKind.UNAVAILABLE
+    refusal: Optional[str] = None
 
 
 class CandidateResponse(BaseModel):
@@ -178,6 +179,8 @@ class CandidateResponse(BaseModel):
     provider: str
     label: Optional[str] = None
     value_kind: ValueKindType = ValueKind.UNAVAILABLE
+    status: str = "ok"
+    refusal: Optional[str] = None
 
 
 # ─────────────────────────────────────────────────────────────
@@ -279,6 +282,10 @@ class HealthResponse(BaseModel):
     status: Literal["ok"]
     mode: Literal["mock", "live"]
     ml_model_loaded: bool
+    providers: Optional[dict[str, str]] = None
+    model_version: Optional[str] = None
+    calibration_version: Optional[str] = None
+    ml_adopted: Optional[bool] = False
 
 
 class ErrorResponse(BaseModel):

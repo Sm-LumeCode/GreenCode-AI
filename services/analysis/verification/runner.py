@@ -233,7 +233,7 @@ def run_tests_isolated(
         # Sanitize environment (exclude sensitive credentials, tokens, secrets)
         env = _sanitize_environment(sandbox_dir)
 
-        proc: Optional[subprocess.Popen] = None
+        proc: Optional[subprocess.Popen[bytes]] = None
         output_limit_hit = False
 
         def on_output_limit() -> None:

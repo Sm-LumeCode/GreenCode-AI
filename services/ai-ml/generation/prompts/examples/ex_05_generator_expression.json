@@ -1,0 +1,36 @@
+{
+  "example_id": "ex_05_generator_expression",
+  "pattern": "PY-MEM-001",
+  "category": "REPEATED_COMPUTATION",
+  "language": "python",
+  "loop_form": "generator",
+  "element_type": "int",
+  "has_calls": true,
+  "before_code": "def total_allowed_sum(stream, allowed_ids):\n    return sum(x for x in stream if x in allowed_ids)",
+  "target_snippet": "return sum(x for x in stream if x in allowed_ids)",
+  "candidate_output": {
+    "candidate_code": "allowed_ids_set = set(allowed_ids)\n    return sum(x for x in stream if x in allowed_ids_set)",
+    "transformation": "list_to_set",
+    "explanation": "Hoisted set creation before immediate generator consumer sum() to convert generator lookups to O(1).",
+    "preconditions": [
+      "allowed_ids is invariant during generator consumption",
+      "generator is immediately consumed by sum()"
+    ],
+    "assumptions": [
+      "stream elements and allowed_ids elements are hashable ints"
+    ],
+    "expected_benefit": "Sum stream evaluation drops to O(1) membership overhead per item.",
+    "risks": [
+      "allowed_ids set creation happens even if stream is empty"
+    ],
+    "required_verification": [
+      "Verify with empty stream generator"
+    ],
+    "origin": "llm",
+    "provider": "groq",
+    "model": "llama3-8b-8192",
+    "status": "ok",
+    "refusal": null
+  }
+}
+

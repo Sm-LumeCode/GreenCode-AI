@@ -127,6 +127,7 @@ def test_snippet_extraction():
 
     tree = ast.parse(code)
     fn_node = tree.body[0]
+    assert isinstance(fn_node, ast.FunctionDef)
 
     snippet = mapper.extract_node_snippet(fn_node)
     assert "def greet():" in snippet
