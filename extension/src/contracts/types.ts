@@ -37,6 +37,19 @@ export interface CandidatePatch {
   confidence: number;
 }
 
+export interface EnergyEstimate {
+  energy_joules: number;
+  energy_kwh: number;
+  is_estimated?: boolean;
+  methodology?: string;
+}
+
+export interface CarbonEstimate {
+  carbon_g_co2: number;
+  grid_intensity_g_kwh?: number;
+  is_estimated?: boolean;
+}
+
 export interface OptimizationOpportunity {
   id: string;
   function_name: string;
@@ -48,6 +61,10 @@ export interface OptimizationOpportunity {
   reason: string;
   features: CodeFeatureVector;
   patch: CandidatePatch;
+  energy?: EnergyEstimate;
+  carbon?: CarbonEstimate;
+  unified_diff?: string;
+  verification_passed?: boolean;
 }
 
 export interface AnalysisSummary {
@@ -100,18 +117,6 @@ export interface BenchmarkMetrics {
   runs: number;
 }
 
-export interface EnergyEstimate {
-  energy_joules: number;
-  energy_kwh: number;
-  is_estimated: boolean;
-  methodology: string;
-}
-
-export interface CarbonEstimate {
-  carbon_g_co2: float;
-  grid_intensity_g_kwh: number;
-  is_estimated: boolean;
-}
 
 export interface FileScanResult {
   opportunities_count: number;

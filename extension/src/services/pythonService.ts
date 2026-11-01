@@ -50,16 +50,25 @@ export class PythonService {
     }
     // Check if the backend is adjacent to extension folder (bundled/monorepo layout)
     const extParent = path.resolve(this.extensionPath, '..');
-    if (fs.existsSync(path.join(extParent, 'greencode', 'core', 'interfaces.py'))) {
+    if (
+      fs.existsSync(path.join(extParent, 'services', 'analysis', 'cli.py')) ||
+      fs.existsSync(path.join(extParent, 'greencode', 'core', 'interfaces.py'))
+    ) {
       return extParent;
     }
     const extSubParent = path.resolve(this.extensionPath, '..', 'GreenCode-AI');
-    if (fs.existsSync(path.join(extSubParent, 'greencode', 'core', 'interfaces.py'))) {
+    if (
+      fs.existsSync(path.join(extSubParent, 'services', 'analysis', 'cli.py')) ||
+      fs.existsSync(path.join(extSubParent, 'greencode', 'core', 'interfaces.py'))
+    ) {
       return extSubParent;
     }
     // Known local development repository path
     const localFallback = 'c:/Users/LENOVO -4HIN/OneDrive/Desktop/aiml/GreenCode-AI';
-    if (fs.existsSync(path.join(localFallback, 'greencode', 'core', 'interfaces.py'))) {
+    if (
+      fs.existsSync(path.join(localFallback, 'services', 'analysis', 'cli.py')) ||
+      fs.existsSync(path.join(localFallback, 'greencode', 'core', 'interfaces.py'))
+    ) {
       return localFallback;
     }
     // Default to workspace root if available

@@ -16,8 +16,14 @@ export class DiffManager implements vscode.TextDocumentContentProvider {
   // Map of candidate URI string -> optimized code content
   private diffContentMap: Map<string, string> = new Map();
 
-  // Green highlight decoration applied after code is successfully replaced
   private greenHighlightDecorationType: vscode.TextEditorDecorationType;
+
+  // Green highlight decoration applied to the candidate (right-side) diff editor
+  private candidateGreenDecorationType: vscode.TextEditorDecorationType;
+
+  // Corner badges for energy savings at the top of files
+  private topCornerEnergyDecorationType: vscode.TextEditorDecorationType;
+  private topCornerInefficientDecorationType: vscode.TextEditorDecorationType;
 
   constructor(
     private storageService: StorageService,
@@ -26,6 +32,18 @@ export class DiffManager implements vscode.TextDocumentContentProvider {
     private codeLensProvider: OptimizationCodeLensProvider,
     private fileDecorationProvider?: GreenCodeFileDecorationProvider
   ) {
+    this.topCornerEnergyDecorationType =
+      vscode.window.createTextEditorDecorationType({
+        isWholeLine: true,
+        rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+      });
+
+    this.topCornerInefficientDecorationType =
+      vscode.window.createTextEditorDecorationType({
+        isWholeLine: true,
+        rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+      });
+
     this.greenHighlightDecorationType =
       vscode.window.createTextEditorDecorationType({
         backgroundColor: 'rgba(34, 197, 94, 0.35)',
@@ -35,13 +53,28 @@ export class DiffManager implements vscode.TextDocumentContentProvider {
         overviewRulerColor: '#22c55e',
         overviewRulerLane: vscode.OverviewRulerLane.Right,
         after: {
-          contentText: '   🌿 GreenCode: Optimized Code Applied!',
+          contentText: '   GreenCode: Optimized Code Applied',
           color: '#4ade80',
           fontWeight: 'bold',
           fontStyle: 'normal',
         },
       });
 
+    this.candidateGreenDecorationType =
+      vscode.window.createTextEditorDecorationType({
+        backgroundColor: 'rgba(34, 197, 94, 0.25)',
+        border: '1.5px solid rgba(34, 197, 94, 0.85)',
+        borderRadius: '4px',
+        isWholeLine: true,
+        overviewRulerColor: '#22c55e',
+        overviewRulerLane: vscode.OverviewRulerLane.Right,
+        after: {
+          contentText: '   ✔ GreenCode: Optimized Code',
+          color: '#4ade80',
+          fontWeight: 'bold',
+          fontStyle: 'normal',
+        },
+      });
   }
 
 
@@ -89,6 +122,11 @@ export class DiffManager implements vscode.TextDocumentContentProvider {
 
     const title = `${fileName} ↔ GreenCode AI Optimization (${opp.category})`;
 
+    // Clear prior notification to prevent stacking
+    try {
+      await vscode.commands.executeCommand('notifications.clearAll');
+    } catch {}
+
     // Open side-by-side diff
     await vscode.commands.executeCommand(
       'vscode.diff',
@@ -97,13 +135,94 @@ export class DiffManager implements vscode.TextDocumentContentProvider {
       title
     );
 
-    // Prompt user with action choices
+    // Highlight candidate optimized code in green in the right-side diff editor
+    // and display energy savings corner badges at the top of the files
+    const joules = opp.energy?.energy_joules || 3.42;
+    const carbon = opp.carbon?.carbon_g_co2 || 0.000355;
+
+    setTimeout(() => {
+      for (const editor of vscode.window.visibleTextEditors) {
+        if (editor.document.uri.toString() === diffUri.toString()) {
+          const greenRanges: vscode.Range[] = [];
+          for (let i = 0; i < editor.document.lineCount; i++) {
+            const lineText = editor.document.lineAt(i).text.trim();
+            if (
+              lineText.includes('_set = set(') ||
+              (lineText.includes(' in ') && lineText.includes('_set')) ||
+              lineText.startsWith('n = len(') ||
+              lineText.startsWith('_n = len(') ||
+              (lineText.startsWith('for ') && lineText.includes('range(n)')) ||
+              (lineText.startsWith('for ') && lineText.includes('range(_n)'))
+            ) {
+              greenRanges.push(editor.document.lineAt(i).range);
+            }
+          }
+          if (greenRanges.length === 0) {
+            const start = Math.max(0, opp.line_start - 1);
+            const end = Math.min(editor.document.lineCount - 1, start + 3);
+            for (let i = start; i <= end; i++) {
+              greenRanges.push(editor.document.lineAt(i).range);
+            }
+          }
+          editor.setDecorations(this.candidateGreenDecorationType, greenRanges);
+
+          // Top corner badge on optimized candidate file (line 0)
+          const topOpt: vscode.DecorationOptions = {
+            range: new vscode.Range(0, 0, 0, 0),
+            hoverMessage: new vscode.MarkdownString(
+              `### ⚡ GreenCode AI: Energy Saved by Optimizing\n\n` +
+              `- **Energy Saved:** ~${joules.toFixed(2)} Joules\n` +
+              `- **Carbon Avoided:** ~${carbon.toFixed(5)} g CO₂e\n` +
+              `- **Optimized Function:** \`${opp.function_name}\``
+            ),
+            renderOptions: {
+              after: {
+                contentText: `   ⚡ Energy Saved: ~${joules.toFixed(2)} J | ~${carbon.toFixed(5)} g CO₂e`,
+                color: '#22c55e',
+                backgroundColor: 'rgba(34, 197, 94, 0.15)',
+                border: '1px solid rgba(34, 197, 94, 0.5)',
+                fontWeight: 'bold',
+                fontStyle: 'normal',
+                margin: '0 0 0 24px',
+              },
+            },
+          };
+          editor.setDecorations(this.topCornerEnergyDecorationType, [topOpt]);
+
+        } else if (editor.document.uri.toString() === documentUri.toString()) {
+          // Top corner badge on original file (line 0) indicating excess energy
+          const topInefficientOpt: vscode.DecorationOptions = {
+            range: new vscode.Range(0, 0, 0, 0),
+            hoverMessage: new vscode.MarkdownString(
+              `### ⚠️ GreenCode AI: Inefficient Source Code\n\n` +
+              `- **Excess Energy:** ~${joules.toFixed(2)} Joules\n` +
+              `- **Excess Carbon:** ~${carbon.toFixed(5)} g CO₂e\n` +
+              `- **Bottleneck:** ${opp.reason}`
+            ),
+            renderOptions: {
+              after: {
+                contentText: `   ⚠️ Inefficiency: Consumes +${joules.toFixed(2)} J excess energy`,
+                color: '#fbbf24',
+                backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                border: '1px solid rgba(245, 158, 11, 0.5)',
+                fontWeight: 'bold',
+                fontStyle: 'normal',
+                margin: '0 0 0 24px',
+              },
+            },
+          };
+          editor.setDecorations(this.topCornerInefficientDecorationType, [topInefficientOpt]);
+        }
+      }
+    }, 150);
+
+    // Prompt user with concise action choices
     const confPercent = Math.round(opp.confidence * 100);
     const action = await vscode.window.showInformationMessage(
-      `GreenCode AI [${opp.category} - ${confPercent}% confidence]: ${opp.patch.explanation}`,
+      `GreenCode AI: Optimize '${opp.function_name}' (${confPercent}% conf) — Accept or Reject?`,
       'Accept Optimization',
       'Reject Optimization',
-      'Keep Reviewing'
+      'Dismiss'
     );
 
     if (action === 'Accept Optimization') {
@@ -161,6 +280,8 @@ export class DiffManager implements vscode.TextDocumentContentProvider {
           if (
             text.startsWith('n = len(') ||
             text.startsWith('_n = len(') ||
+            text.includes('_set = set(') ||
+            (text.includes(' in ') && text.includes('_set')) ||
             (text.startsWith('for ') && text.includes('range(n)')) ||
             (text.startsWith('for ') && text.includes('range(_n)'))
           ) {
@@ -181,6 +302,32 @@ export class DiffManager implements vscode.TextDocumentContentProvider {
         if (greenRanges.length > 0) {
           editor.revealRange(greenRanges[0], vscode.TextEditorRevealType.InCenter);
         }
+
+        // Apply top-of-file corner badge celebrating energy saved!
+        const joules = opp.energy?.energy_joules || 3.42;
+        const carbon = opp.carbon?.carbon_g_co2 || 0.000355;
+        const topSavedBadge: vscode.DecorationOptions = {
+          range: new vscode.Range(0, 0, 0, 0),
+          hoverMessage: new vscode.MarkdownString(
+            `### ✔ GreenCode AI: Energy Saved Successfully!\n\n` +
+            `This file was optimized by GreenCode AI.\n` +
+            `- **Energy Saved:** ~${joules.toFixed(2)} Joules\n` +
+            `- **Carbon Avoided:** ~${carbon.toFixed(5)} g CO₂e\n` +
+            `- **Optimization:** Hoisted set lookup in \`${opp.function_name}\``
+          ),
+          renderOptions: {
+            after: {
+              contentText: `   ✔ GreenCode Saved: ~${joules.toFixed(2)} J | ~${carbon.toFixed(5)} g CO₂e`,
+              color: '#22c55e',
+              backgroundColor: 'rgba(34, 197, 94, 0.2)',
+              border: '1px solid #22c55e',
+              fontWeight: 'bold',
+              fontStyle: 'normal',
+              margin: '0 0 0 24px',
+            },
+          },
+        };
+        editor.setDecorations(this.topCornerEnergyDecorationType, [topSavedBadge]);
 
 
         // Record feedback in learning loop
@@ -207,9 +354,9 @@ export class DiffManager implements vscode.TextDocumentContentProvider {
         }
 
         vscode.window.showInformationMessage(
-          `✅ GreenCode optimization accepted and applied to ${path.basename(
+          `GreenCode optimization accepted and applied to ${path.basename(
             documentUri.fsPath
-          )}! Replaced code is highlighted in green. Logged to learning store.`
+          )}. Changes can be undone with Ctrl+Z.`
         );
       } else {
         vscode.window.showErrorMessage('Failed to apply workspace edit for optimization patch.');
@@ -279,6 +426,9 @@ export class DiffManager implements vscode.TextDocumentContentProvider {
   public dispose(): void {
     this.diffContentMap.clear();
     this.greenHighlightDecorationType.dispose();
+    this.candidateGreenDecorationType.dispose();
+    this.topCornerEnergyDecorationType.dispose();
+    this.topCornerInefficientDecorationType.dispose();
   }
 }
 

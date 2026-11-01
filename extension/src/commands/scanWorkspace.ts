@@ -122,60 +122,27 @@ export async function scanWorkspaceCommand(
     }
   }
 
-  // 3. User feedback notification
-  const isInsideWorkspace = vscode.workspace.workspaceFolders?.some((wf) => {
-    const wfPath = wf.uri.fsPath.toLowerCase();
-    const tp = targetPath.toLowerCase();
-    return tp === wfPath || tp.startsWith(wfPath + path.sep);
-  });
-
-  if (summary.files_with_bottlenecks > 0) {
-    const actions: string[] = [];
-    if (!isInsideWorkspace) {
-      actions.push('Add to Workspace');
-    }
-    actions.push('Review First Diff', 'View Problems', 'Dismiss');
-
-    const choice = await vscode.window.showWarningMessage(
-      `⚡ GreenCode AI Scan Complete: Analyzed ${summary.total_files_analyzed} files in "${folderName}". Found ${summary.total_opportunities} bottleneck(s) across ${summary.files_with_bottlenecks} file(s).`,
-      ...actions
-    );
-
-    if (choice === 'Add to Workspace') {
-      const insertIndex = vscode.workspace.workspaceFolders
-        ? vscode.workspace.workspaceFolders.length
-        : 0;
-      vscode.workspace.updateWorkspaceFolders(insertIndex, 0, {
-        uri: vscode.Uri.file(targetPath),
-        name: folderName,
-      });
-      vscode.window.showInformationMessage(
-        `Added "${folderName}" to Explorer sidebar with GreenCode badges!`
-      );
-    } else if (choice === 'Review First Diff' && firstBottleneckUri) {
-      await diffManager.showDiff(firstBottleneckUri, firstOppId);
-    } else if (choice === 'View Problems') {
-      await vscode.commands.executeCommand('workbench.action.problems.focus');
-    }
+  // 3. User feedback & automatic diff opening
+  if (summary.files_with_bottlenecks > 0 && firstBottleneckUri) {
+    // Automatically show 2 files (side-by-side diff with original on left, green optimized on right)
+    await diffManager.showDiff(firstBottleneckUri, firstOppId);
   } else {
-    const actions: string[] = [];
-    if (!isInsideWorkspace) {
-      actions.push('Add to Workspace');
+    // Clean repository: show only 1 file and notification telling all good
+    if (!vscode.window.activeTextEditor && vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders.length > 0) {
+      try {
+        const pyFiles = await vscode.workspace.findFiles('**/*.py', '**/node_modules/**', 1);
+        if (pyFiles.length > 0) {
+          await vscode.window.showTextDocument(pyFiles[0], { preview: false });
+        }
+      } catch {}
     }
 
-    const choice = await vscode.window.showInformationMessage(
-      `🌿 GreenCode AI: Analyzed all ${summary.total_files_analyzed} files in "${folderName}". Zero energy bottlenecks found! Your repository is clean and energy efficient.`,
-      ...actions
+    try {
+      await vscode.commands.executeCommand('notifications.clearAll');
+    } catch {}
+
+    vscode.window.showInformationMessage(
+      `GreenCode AI: All good! Analyzed all ${summary.total_files_analyzed} files in "${folderName}". Zero energy bottlenecks found. Your repository is clean and energy efficient.`
     );
-
-    if (choice === 'Add to Workspace') {
-      const insertIndex = vscode.workspace.workspaceFolders
-        ? vscode.workspace.workspaceFolders.length
-        : 0;
-      vscode.workspace.updateWorkspaceFolders(insertIndex, 0, {
-        uri: vscode.Uri.file(targetPath),
-        name: folderName,
-      });
-    }
   }
 }

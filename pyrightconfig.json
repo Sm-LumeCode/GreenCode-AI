@@ -1,11 +1,14 @@
 {
   "include": [
     "services/ai-ml",
-    "services/analysis"
+    "services/analysis",
+    "extension/python"
   ],
   "extraPaths": [
+    ".",
     "./services/ai-ml",
-    "./services/analysis"
+    "./services/analysis",
+    "./extension/python"
   ],
   "executionEnvironments": [
     {
@@ -15,7 +18,10 @@
     {
       "root": "services/analysis",
       "extraPaths": ["services/ai-ml", "services/analysis"]
+    },
+    {
+      "root": "extension/python",
+      "extraPaths": [".", "services/ai-ml", "services/analysis", "extension/python"]
     }
   ]
 }
-

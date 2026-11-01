@@ -103,7 +103,7 @@ async function analyzeCurrentFileCommand(pythonService, storageService, diagnost
         diagnosticsManager.clearDiagnostics(document.uri);
         codeLensProvider.refresh();
         fileDecorationProvider?.updateFile(document.uri, 0);
-        vscode.window.showInformationMessage(`🌿 GreenCode AI: Analyzed ${response.summary?.total_functions_analyzed || 0} functions in ${fileName}. No computational bottlenecks detected. Your code is energy efficient!`);
+        vscode.window.showInformationMessage(`GreenCode AI: Analyzed ${response.summary?.total_functions_analyzed || 0} functions in ${fileName}. No computational bottlenecks detected. Your code is energy efficient.`);
         return;
     }
     // Store opportunities and update editor integrations (amber highlight renders immediately!)
@@ -111,18 +111,8 @@ async function analyzeCurrentFileCommand(pythonService, storageService, diagnost
     diagnosticsManager.updateDiagnostics(document, opportunities);
     codeLensProvider.refresh();
     fileDecorationProvider?.updateFile(document.uri, opportunities.length);
-    const count = opportunities.length;
+    // Automatically show 2 files throughout when inefficiencies are found
     const firstOpp = opportunities[0];
-    const confPercent = Math.round(firstOpp.confidence * 100);
-    const choice = await vscode.window.showInformationMessage(`🌿 GreenCode AI detected ${count} optimization opportunit${count > 1 ? 'ies' : 'y'} in ${fileName} [${firstOpp.category} - ${confPercent}% confidence].`, 'Accept Optimization', 'Review Diff', 'Reject');
-    if (choice === 'Accept Optimization') {
-        await diffManager.acceptPatch(document.uri, firstOpp.id);
-    }
-    else if (choice === 'Review Diff') {
-        await diffManager.showDiff(document.uri, firstOpp.id);
-    }
-    else if (choice === 'Reject') {
-        await diffManager.rejectPatch(document.uri, firstOpp.id);
-    }
+    await diffManager.showDiff(document.uri, firstOpp.id);
 }
 //# sourceMappingURL=analyzeFile.js.map

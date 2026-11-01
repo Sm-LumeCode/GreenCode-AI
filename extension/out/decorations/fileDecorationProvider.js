@@ -83,12 +83,8 @@ class GreenCodeFileDecorationProvider {
                 }
             }
             else {
-                // Clean, energy-efficient file
-                this.decorations.set(fileKey, {
-                    badge: '🌿',
-                    tooltip: 'GreenCode AI: Energy Efficient (0 computational bottlenecks)',
-                    color: new vscode.ThemeColor('charts.green'),
-                });
+                // Clean, energy-efficient file (no badge needed)
+                // No decoration is added for clean files; only bottleneck files get the ⚡ badge.
             }
         }
         // Refresh entire file explorer tree decorations
@@ -99,12 +95,8 @@ class GreenCodeFileDecorationProvider {
      */
     updateFile(uri, remainingOpportunities) {
         const key = uri.fsPath.toLowerCase();
-        if (remainingOpportunities === 0) {
-            this.decorations.set(key, {
-                badge: '🌿',
-                tooltip: 'GreenCode AI: Energy Efficient (Optimized)',
-                color: new vscode.ThemeColor('charts.green'),
-            });
+        if (remainingOpportunities <= 0) {
+            this.decorations.delete(key);
         }
         else {
             this.decorations.set(key, {
