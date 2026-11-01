@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _SERVICE_DIR = Path(__file__).resolve().parent.parent
@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     )
 
     # ── Groq provider ─────────────────────────────────────────
-    groq_api_key: str = Field(default="", alias="GROQ_API_KEY")
+    groq_api_key: SecretStr = Field(default=SecretStr(""), alias="GROQ_API_KEY")
     groq_model: str = Field(default="llama3-8b-8192", alias="GROQ_MODEL")
     groq_base_url: str = Field(
         default="https://api.groq.com/openai/v1", alias="GROQ_BASE_URL"

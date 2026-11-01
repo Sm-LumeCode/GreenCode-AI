@@ -227,7 +227,7 @@ async def run_bakeoff(output_json: Optional[Path] = None) -> dict[str, Any]:
     demo_res = await evaluate_provider("demo", demo_provider, cases)
 
     # 2. Groq Provider
-    if settings.groq_api_key.strip():
+    if settings.groq_api_key.get_secret_value().strip():
         groq_provider = GroqProvider(settings)
         groq_res = await evaluate_provider("groq", groq_provider, cases)
     else:

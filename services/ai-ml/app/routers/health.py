@@ -30,7 +30,7 @@ async def health() -> HealthResponse:
     # Providers status
     providers = {
         "demo": "available",
-        "groq": "available" if bool(settings.groq_api_key.strip()) else "unconfigured (missing GROQ_API_KEY)",
+        "groq": "available" if bool(settings.groq_api_key.get_secret_value().strip()) else "unconfigured (missing GROQ_API_KEY)",
         "ollama": "available" if bool(settings.ollama_base_url.strip()) else "unconfigured (missing OLLAMA_BASE_URL)",
     }
 

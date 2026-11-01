@@ -41,7 +41,7 @@ class GroqProvider(AIProvider):
         self.limiter = limiter or TokenBucketLimiter(tpm=tpm)
 
     async def generate(self, request: GenerateRequest) -> CandidateResponse:
-        api_key = self._settings.groq_api_key.strip() if self._settings.groq_api_key else ""
+        api_key = self._settings.groq_api_key.get_secret_value().strip()
         if not api_key or api_key == "your-groq-api-key-here":
             raise ProviderError(
                 "GROQ_API_KEY is not configured or is using the placeholder value. "
@@ -144,7 +144,7 @@ class GroqProvider(AIProvider):
                 response = await client.post(
                     url,
                     headers={
-                        "Authorization": f"Bearer {self._settings.groq_api_key.strip()}",
+                        "Authorization": f"Bearer {self._settings.groq_api_key.get_secret_value().strip()}",
                         "Content-Type": "application/json",
                     },
                     json=payload,

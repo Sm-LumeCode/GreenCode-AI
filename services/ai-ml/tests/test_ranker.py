@@ -15,6 +15,16 @@ from app.schemas.models import CandidateRankInput, MetricValue
 from ranking.ranker import CandidateRanker
 
 
+def test_settings_redact_groq_api_key_from_display_and_serialization():
+    secret = "gsk_actual_key_1234"
+    settings = Settings(GREENCODE_MODE="live", GROQ_API_KEY=secret)
+
+    assert secret not in repr(settings)
+    assert secret not in str(settings.model_dump())
+    assert secret not in settings.model_dump_json()
+    assert "**********" in repr(settings)
+
+
 def _settings(**overrides: Any) -> Settings:
     defaults: dict[str, Any] = dict(
         GREENCODE_MODE="live",
