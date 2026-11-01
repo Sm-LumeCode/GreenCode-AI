@@ -1,11 +1,13 @@
 # GreenCode AI — Member 1 Provider Bake-Off & Evaluation Report
 
-**Evaluation Date**: 2026-11-01  
-**Dataset**: `services/ai-ml/evaluation/dataset/dataset_labeled.csv` (1,320 rows, 24 families)  
-**Sample**: $N = 30$ deterministically seeded snippets (`seed=42`)  
-**Artifacts Generated**: [`services/ai-ml/evaluation/bakeoff_results.json`](file:///d:/GreenCode-AI/services/ai-ml/evaluation/bakeoff_results.json)  
+**Evaluation Date**: 2026-11-01
+**Dataset**: `services/ai-ml/evaluation/dataset/dataset_labeled.csv` (1,320 rows, 24 families)
+**Sample**: $N = 30$ deterministically seeded snippets (`seed=42`)
+**Artifacts Generated**: [`services/ai-ml/evaluation/bakeoff_results.json`](file:///d:/GreenCode-AI/services/ai-ml/evaluation/bakeoff_results.json)
 
 ---
+
+> **Evidence qualification**: This report's provider table is based on the recorded bake-off artifact. Mock transport tests are separate evidence and do not establish real provider operation. A configured provider does not mean connected or authenticated. Synthetic evaluation is not evidence of real-code generalization. The ML adoption gate rejected the model; rules remain authoritative. Unavailable verification, benchmark, energy, and carbon values must remain unavailable. Member 3 owns complete Member 1–Member 2 orchestration. Historical audit counts are superseded by current verification output.
 
 ## 1. Executive Summary
 
@@ -22,16 +24,18 @@ Each provider was evaluated against $N = 30$ representative, seeded code snippet
 
 | Metric | Demo Provider | Groq (`llama3-8b-8192`) | Ollama (`codellama`) |
 |---|---|---|---|
-| **Evaluated Cases** | 30 | 30 | 30 |
-| **JSON / Schema Validity Rate** | **100.0%** (30/30) | 0.0% (0/30)* | 0.0% (0/30)** |
-| **Gate 1 Cheap Guards Pass Rate** | **70.0%** (21/30) | 0.0% (0/30) | 0.0% (0/30) |
-| **Differential Correctness Pass** | **66.7%** (20/30) | 0.0% (0/30) | 0.0% (0/30) |
+| **Provider calls attempted** | 30 | 30 | 30 |
+| **Successful provider responses** | 30 | 0 | 0 |
+| **Provider call failures** | 0 | 30 | 30 |
+| **JSON / Schema Validity among successful responses** | **100.0%** (30/30) | N/A (0 successful responses)* | N/A (0 successful responses)** |
+| **Gate 1 Cheap Guards Pass Rate** | **70.0%** (21/30) | N/A (no successful responses) | N/A (no successful responses) |
+| **Differential Correctness Pass** | **66.7%** (20/30) | N/A (no successful responses) | N/A (no successful responses) |
 | **Median Generation Latency** | **0.50 ms** | N/A (Failed fast) | N/A (Failed fast) |
-| **Median Measured Speedup** | **1.40x** | 1.00x (No patch) | 1.00x (No patch) |
+| **Generated-candidate benchmark speedup** | Not measured by this bake-off | N/A (no successful responses) | N/A (no successful responses) |
 | **Primary Failure Modes** | 9 Refusal/Unsafe, 1 TypeError | 30 `ProviderError` (401 Auth) | 30 `ProviderError` (Offline) |
 
-*\* Note: Groq returned `ProviderError` due to expired/invalid API key (`401 Unauthorized`). Mock transport contract tests pass in CI (`test_providers_mock.py`).*  
-*\*\* Note: Ollama daemon was not running on `http://localhost:11434` in the execution environment.*
+*\* Note: Groq was attempted 30 times and all calls failed with `ProviderError` / 401 authentication failure. This is failed provider execution, not successful provider validation. Mock transport tests are separate and do not validate the real Groq service.*
+*\*\* Note: Ollama was attempted 30 times and all calls failed with `ProviderError` because the server was unavailable. This is not successful provider validation.*
 
 ---
 

@@ -7,7 +7,14 @@ import pytest
 from app.config import Settings
 from app.schemas.models import CodeFeatureVector, SourceRange
 from detector.pipeline import DetectorPipeline
+from detector.pipeline import _to_feature_vector
 from detector.rules import evaluate_rules
+from detector.model import (
+    ARTIFACT_FORMAT_VERSION,
+    MLDetectorModel,
+    RUNTIME_FEATURE_SCHEMA,
+    resolve_model_path,
+)
 
 
 def _make_features(**overrides: Any) -> CodeFeatureVector:
@@ -106,6 +113,56 @@ class TestOpportunityRules:
 
 
 class TestDetectorPipelineFallbackAndThresholds:
+    def test_runtime_vector_order_matches_declared_artifact_schema(self):
+        features = _make_features(
+            cyclomatic_complexity=7, loop_depth=2, has_nested_loops=True,
+            repeated_calls_in_loop=True, large_alloc_in_loop=False,
+            has_unsafe_eval=False, has_side_effects=True, loc=40,
+        )
+        assert len(_to_feature_vector(features)) == len(RUNTIME_FEATURE_SCHEMA)
+        assert _to_feature_vector(features) == [7.0, 2.0, 1.0, 1.0, 0.0, 0.0, 1.0, 40.0]
+
+    def test_relative_model_path_resolves_under_service_root(self, monkeypatch, tmp_path):
+        from detector import model as model_module
+        service_root = tmp_path / "ai-ml"
+        service_root.mkdir()
+        monkeypatch.setattr(model_module, "__file__", str(service_root / "detector" / "model.py"))
+        resolved = resolve_model_path("models/model.joblib")
+        assert resolved == (service_root / "models" / "model.joblib").resolve()
+
+    def test_training_and_runtime_default_model_paths_match(self):
+        from app.config import Settings
+        from detector.train import MODELS_DIR
+        configured = resolve_model_path(Settings.model_construct().ml_model_path)
+        assert configured == (MODELS_DIR / "ml_detector_v1.joblib").resolve()
+
+    def test_unversioned_model_artifact_is_not_loaded(self, tmp_path):
+        artifact_path = tmp_path / "legacy.joblib"
+        artifact_path.write_bytes(b"legacy")
+        model = MLDetectorModel(str(artifact_path))
+        model.load()
+        assert model.is_loaded is False
+
+    def test_incompatible_feature_schema_artifact_is_not_loaded(self, tmp_path, monkeypatch):
+        from detector import model as model_module
+        artifact_path = tmp_path / "model.joblib"
+        artifact_path.write_bytes(b"fixture")
+
+        class Estimator:
+            n_features_in_ = len(RUNTIME_FEATURE_SCHEMA)
+
+        artifact = {
+            "artifact_format": ARTIFACT_FORMAT_VERSION,
+            "adopted": True,
+            "feature_schema": ("n", "L", "hit_rate"),
+            "model": Estimator(),
+        }
+        monkeypatch.setattr(model_module, "_SKLEARN_AVAILABLE", True)
+        monkeypatch.setattr(model_module.joblib, "load", lambda _: artifact)
+        model = MLDetectorModel(str(artifact_path))
+        assert model.load() is False
+        assert model.is_loaded is False
+
     def test_pipeline_fallback_when_model_file_does_not_exist(self):
         """When ML_MODEL_PATH does not exist, pipeline falls back to rule-based detection safely."""
         settings = Settings(

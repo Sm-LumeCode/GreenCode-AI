@@ -76,7 +76,7 @@ class TestVerificationGate:
         eligible = _make_candidate(
             candidate_id="eligible",
             verification_passed=True,
-            runtime_speedup=_measured(1.01),  # tiny speedup — barely eligible
+            runtime_speedup=_measured(1.10),  # measurable utility outside the dead zone
         )
         unverified = _make_candidate(
             candidate_id="unverified",
@@ -359,3 +359,46 @@ class TestDeadZone:
         )
         result = _SCORER.score_candidate(c, ci_lower=1.15)  # ci_lower - 1.0 = 0.15 → outside dead zone
         assert result.x_speed > 0.0
+
+
+class TestScoreBoundariesAndPenalties:
+    @pytest.mark.parametrize("speedup", [-100.0, 0.0, 1.0, 1.2, 100.0])
+    @pytest.mark.parametrize("ratio", [-10.0, 0.0, 0.5, 1.0, 10.0])
+    def test_scores_stay_in_unit_interval(self, speedup: float, ratio: float):
+        candidate = _make_candidate(
+            candidate_id=f"{speedup}-{ratio}",
+            runtime_speedup=_measured(speedup),
+            memory_reduction=_estimated(ratio),
+            energy_saving=_measured(ratio),
+        )
+        result = CandidateScorer().score_candidate(candidate)
+        if result.score is not None:
+            assert 0.0 <= result.score <= 1.0
+
+    def test_risk_and_complexity_penalties_reduce_score(self):
+        base = _make_candidate(runtime_speedup=_measured(2.0))
+        penalized = _make_candidate(runtime_speedup=_measured(2.0))
+        penalized.risk_score = 0.4
+        penalized.complexity_score = 0.5
+        scorer = CandidateScorer()
+        plain_score = scorer.score_candidate(base).score
+        penalized_score = scorer.score_candidate(penalized).score
+        assert plain_score is not None and penalized_score is not None
+        assert penalized_score < plain_score
+
+    def test_no_performance_evidence_is_not_scored(self):
+        candidate = _make_candidate(verification_passed=True)
+        result = CandidateScorer().score_candidate(candidate)
+        assert not result.eligible
+        assert result.score is None
+        assert result.ineligibility_reason == "no_usable_evidence"
+
+    def test_predicted_quality_contributes_without_becoming_measured_evidence(self):
+        candidate = _make_candidate(
+            runtime_speedup=_measured(1.5),
+            quality_delta=_predicted(0.8),
+        )
+        result = CandidateScorer().score_candidate(candidate)
+        assert result.eligible
+        assert result.x_quality == 0.8
+        assert result.tier == "measured"

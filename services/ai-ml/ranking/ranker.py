@@ -1,134 +1,101 @@
-"""
-Candidate Ranker — three-gate pipeline.
-
-Gate 1: Safety veto check         → vetoed  → rank=None
-Gate 2: Verification gate          → unverified → rank=None
-Gate 3: Evidence tier + weighted score → rank assigned
-
-Score formula (transparent, no ML):
-  score = w_runtime  * runtime_speedup_ratio   (value_kind: measured)
-        + w_memory   * memory_reduction_ratio   (value_kind: measured | estimated)
-        + w_energy   * energy_saving_ratio      (value_kind: estimated)
-        + w_quality  * code_quality_delta       (value_kind: predicted)
-
-Weights are read from config; must sum to approximately 1.0.
-All contributing metrics retain their individual value_kind tags.
-"""
+"""Compatibility adapter exposing the canonical ``CandidateScorer`` as API ranker."""
 from __future__ import annotations
 
 from app.config import Settings
 from app.schemas.models import (
     CandidateRankInput,
-    EvidenceTier,
     MetricValue,
     RankResponse,
     RankedCandidate,
     ScoreBreakdown,
     ValueKind,
 )
-
-_UNAVAILABLE = MetricValue(value=0.0, value_kind="unavailable")
+from ranking.scoring import CandidateScorer, ScoringResult
 
 
 class CandidateRanker:
+    """Stable API interface backed by the single scoring implementation."""
+
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
-        self._w_runtime = settings.ranker_weight_runtime
-        self._w_memory = settings.ranker_weight_memory
-        self._w_energy = settings.ranker_weight_energy
-        self._w_quality = settings.ranker_weight_quality
+        self._scorer = CandidateScorer()
 
     def rank(self, candidates: list[CandidateRankInput]) -> RankResponse:
-        scored: list[tuple[float, RankedCandidate]] = []
-        unrankable: list[RankedCandidate] = []
+        evaluated = [(candidate, self._scorer.score_candidate(candidate)) for candidate in candidates]
+        eligible = [(c, r) for c, r in evaluated if r.eligible and r.score is not None]
+        ineligible = [(c, r) for c, r in evaluated if not r.eligible or r.score is None]
+        eligible.sort(key=lambda pair: (-(pair[1].score if pair[1].score is not None else 0.0), -_tier_value(pair[1].tier), pair[0].candidate_id))
+        ineligible.sort(key=lambda pair: (pair[1].ineligibility_reason or "", pair[0].candidate_id))
 
-        for c in candidates:
-            result = self._evaluate(c)
-            if result.status == "verified" and result.score is not None:
-                scored.append((result.score.value, result))
-            else:
-                unrankable.append(result)
+        results: list[RankedCandidate] = []
+        for rank, (candidate, scored) in enumerate(eligible, start=1):
+            assert scored.score is not None
+            source_metrics = [
+                metric for metric in (
+                    candidate.runtime_speedup,
+                    candidate.memory_reduction,
+                    candidate.energy_saving,
+                    # The scorer's utility formula consumes only predicted quality.
+                    candidate.quality_delta if candidate.quality_delta is not None and str(candidate.quality_delta.value_kind) == "predicted" else None,
+                )
+                if metric is not None and str(metric.value_kind) in ("measured", "estimated", "predicted")
+            ]
+            score_kind = _weakest_kind(source_metrics)
+            results.append(RankedCandidate(
+                candidate_id=candidate.candidate_id,
+                status="verified",
+                evidence_tier=scored.tier,
+                score=MetricValue(value=scored.score, value_kind=score_kind),
+                score_breakdown=ScoreBreakdown(
+                    runtime_speedup=candidate.runtime_speedup or _unavailable(),
+                    memory_reduction=candidate.memory_reduction or _unavailable(),
+                    energy_saving=candidate.energy_saving or _unavailable(),
+                    quality_delta=candidate.quality_delta or _unavailable(),
+                ),
+                rank=rank,
+                explanation=_explanation(scored),
+            ))
 
-        # Sort by score descending; assign integer rank
-        scored.sort(key=lambda x: x[0], reverse=True)
-        ranked_list: list[RankedCandidate] = []
-        for position, (_, rc) in enumerate(scored, start=1):
-            ranked_list.append(rc.model_copy(update={"rank": position}))
-
-        ranked_list.extend(unrankable)
-        return RankResponse(
-            service_version=self._settings.service_version,
-            ranked=ranked_list,
-        )
-
-    def _evaluate(self, c: CandidateRankInput) -> RankedCandidate:
-        # ── Gate 1: Safety veto ──────────────────────────────
-        if c.safety_vetoed:
-            return RankedCandidate(
-                candidate_id=c.candidate_id,
-                status="vetoed",
-                evidence_tier="none",
+        for candidate, scored in ineligible:
+            reason = scored.ineligibility_reason or "ineligible"
+            status = "vetoed" if reason == "safety_vetoed" else "unverified" if reason == "unverified" else "not_recommended"
+            results.append(RankedCandidate(
+                candidate_id=candidate.candidate_id,
+                status=status,
+                evidence_tier=scored.tier,
                 score=None,
                 score_breakdown=None,
                 rank=None,
-            )
-
-        # ── Gate 2: Verification gate ────────────────────────
-        if c.verification_passed is not True:
-            return RankedCandidate(
-                candidate_id=c.candidate_id,
-                status="unverified",
-                evidence_tier="none",
-                score=None,
-                score_breakdown=None,
-                rank=None,
-            )
-
-        # ── Gate 3: Evidence tier + weighted score ───────────
-        runtime = c.runtime_speedup or _UNAVAILABLE
-        memory = c.memory_reduction or _UNAVAILABLE
-        energy = c.energy_saving or _UNAVAILABLE
-        quality = c.quality_delta or _UNAVAILABLE
-
-        raw_score = (
-            self._w_runtime * runtime.value
-            + self._w_memory * memory.value
-            + self._w_energy * energy.value
-            + self._w_quality * quality.value
-        )
-
-        present = [m for m in [c.runtime_speedup, c.memory_reduction, c.energy_saving, c.quality_delta] if m is not None]
-        # Score value_kind is the "weakest" kind among contributors
-        score_kind = _weakest_kind(present) if present else ValueKind.UNAVAILABLE
-        tier = _evidence_tier(present) if present else "demo_only"
-
-        return RankedCandidate(
-            candidate_id=c.candidate_id,
-            status="verified",
-            evidence_tier=tier,
-            score=MetricValue(value=round(raw_score, 4), value_kind=score_kind),
-            score_breakdown=ScoreBreakdown(
-                runtime_speedup=runtime,
-                memory_reduction=memory,
-                energy_saving=energy,
-                quality_delta=quality,
-            ),
-            rank=None,  # assigned after sorting
-        )
+                explanation=reason.replace("_", " "),
+            ))
+        return RankResponse(service_version=self._settings.service_version, ranked=results)
 
 
-_KIND_PRIORITY = {"measured": 0, "estimated": 1, "predicted": 2, "unavailable": 3}
+def _unavailable() -> MetricValue:
+    return MetricValue(value=0.0, value_kind="unavailable")
+
+
+def _tier_value(tier: str) -> int:
+    return {"measured": 3, "estimated": 2, "demo_only": 1, "none": 0}.get(str(tier), 0)
 
 
 def _weakest_kind(metrics: list[MetricValue]) -> ValueKind:
-    raw = max(metrics, key=lambda m: _KIND_PRIORITY[str(m.value_kind)]).value_kind
-    return ValueKind(raw)
+    if not metrics:
+        return ValueKind.UNAVAILABLE
+    priority = {"measured": 0, "estimated": 1, "predicted": 2, "unavailable": 3}
+    kind = max(metrics, key=lambda metric: priority.get(str(metric.value_kind), 3)).value_kind
+    return ValueKind(str(kind))
 
 
-def _evidence_tier(metrics: list[MetricValue]) -> EvidenceTier:
-    kinds = {m.value_kind for m in metrics}
-    if "measured" in kinds:
-        return "measured"
-    if "estimated" in kinds:
-        return "estimated"
-    return "demo_only"
+def _explanation(result: ScoringResult) -> str:
+    # Keep the public explanation concise and grounded in the returned score components.
+    score = result.score
+    utility = result.utility
+    risk = result.risk_penalty
+    complexity = result.complexity_penalty
+    if score is None:
+        return result.ineligibility_reason or "No eligible score."
+    return (
+        f"Score {score:.3f} from normalized utility {utility:.3f}; "
+        f"risk penalty {risk:.3f}, complexity penalty {complexity:.3f}."
+    )

@@ -5,7 +5,7 @@ Verifies:
 1. Opt-out writes nothing when GREENCODE_FEEDBACK is unset or off.
 2. Opt-out writes nothing when telemetry consent is False.
 3. Accepted, rejected, and stale events validate according to schema v1.
-4. Raw code is absent by default (stripped unless explicit raw_code consent is True).
+4. Raw code is never persisted, even with raw_code consent.
 5. Code region hash is stable SHA-256.
 6. Atomic append and file rotation work under capacity limit.
 7. Delete-all removes all feedback records and backup files.
@@ -14,7 +14,10 @@ from __future__ import annotations
 
 import os
 import sys
+import json
+from datetime import datetime, timezone
 from pathlib import Path
+from uuid import UUID
 import pytest
 
 _SERVICE_DIR = Path(__file__).resolve().parent.parent
@@ -30,6 +33,7 @@ from feedback.schema import (
 )
 from feedback.logger import FeedbackLogger
 from feedback.export_csv import export_feedback_to_csv
+from app.schemas.models import FeedbackRequest
 
 
 @pytest.fixture
@@ -49,7 +53,7 @@ def _create_sample_event(
     raw_code=None,
 ) -> FeedbackEventV1:
     return FeedbackEventV1(
-        finding_id="finding-test-001",
+        finding_id=compute_code_hash("finding-test-001"),
         language="python",
         category="efficiency",
         rule_id="PY-MEM-001",
@@ -116,7 +120,7 @@ class TestFeedbackSchemaValidation:
         logger, log_file = clean_feedback_env
         event = _create_sample_event(
             decision="rejected",
-            reject_reason="Container mutated inside helper function",
+            reject_reason="unsafe",
         )
 
         ok = logger.log_event(event)
@@ -125,7 +129,7 @@ class TestFeedbackSchemaValidation:
         records = logger.read_all_events()
         assert len(records) == 1
         assert records[0].decision == "rejected"
-        assert records[0].reject_reason == "Container mutated inside helper function"
+        assert records[0].reject_reason == "unsafe"
 
     def test_stale_event_validates(self, clean_feedback_env):
         logger, log_file = clean_feedback_env
@@ -155,9 +159,11 @@ class TestRawCodeSuppression:
 
         records = logger.read_all_events()
         assert records[0].raw_code is None
+        assert '"raw_code"' not in log_file.read_text(encoding="utf-8")
+        assert "secret_code_to_strip = 12345" not in log_file.read_text(encoding="utf-8")
 
-    def test_raw_code_present_only_when_explicitly_consented(self, clean_feedback_env):
-        """Raw code is only preserved when consent.raw_code is True."""
+    def test_raw_code_never_persisted_even_when_consented(self, clean_feedback_env):
+        """Raw-code consent cannot authorize source persistence."""
         logger, log_file = clean_feedback_env
         snippet = "targets_set = set(targets)"
         event = _create_sample_event(
@@ -165,12 +171,121 @@ class TestRawCodeSuppression:
             raw_code=snippet,
         )
 
-        assert event.raw_code == snippet
+        assert event.raw_code is None
         ok = logger.log_event(event)
         assert ok is True
 
         records = logger.read_all_events()
-        assert records[0].raw_code == snippet
+        assert records[0].raw_code is None
+        assert '"raw_code"' not in log_file.read_text(encoding="utf-8")
+        assert snippet not in log_file.read_text(encoding="utf-8")
+
+    @pytest.mark.parametrize("field,value", [
+        ("file_path", "C:/Users/alice/private.py"),
+        ("symbol", "customer_secret"),
+        ("features", {"unexpected": "secret"}),
+        ("scores", {"nested": {"secret": "value"}}),
+        ("verification", {"details": ["private source"]}),
+        ("benchmark", {"api_key": "gsk_secret"}),
+    ])
+    def test_privacy_schema_rejects_adversarial_payload_fields(self, field, value):
+        payload = _create_sample_event().model_dump()
+        payload[field] = value
+        with pytest.raises(ValueError):
+            FeedbackEventV1.model_validate(payload)
+
+
+def _assert_generated_metadata(record, serialized: str, attacker_values: list[str]) -> None:
+    event_id = record["event_id"]
+    assert str(UUID(event_id)) == event_id
+    timestamp = record["timestamp"]
+    parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+    assert parsed.tzinfo == timezone.utc
+    assert timestamp == parsed.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    for value in attacker_values:
+        if value:
+            assert value not in serialized
+
+
+class TestPersistenceGeneratedMetadata:
+    @pytest.mark.parametrize("attacker_value", [
+        "../../private/secrets.txt",
+        "/home/user/.ssh/id_rsa",
+        r"C:\Users\user\secrets.txt",
+        "__import__('os').system('leak')",
+        "SENSITIVE_MARKER_" + ("x" * 100_000),
+        "",
+        "not-a-timestamp",
+        'line one\n{"event_id":"injected","timestamp":"forged"}',
+        "internal_symbol_password_token",
+    ])
+    def test_direct_logger_replaces_attacker_metadata_before_disk_write(
+        self, clean_feedback_env, attacker_value
+    ):
+        logger, log_file = clean_feedback_env
+        event = _create_sample_event(consent_raw=True, raw_code="private source marker")
+        event.event_id = attacker_value
+        event.timestamp = attacker_value
+
+        assert logger.log_event(event) is True
+        lines = log_file.read_text(encoding="utf-8").splitlines()
+        assert len(lines) == 1
+        record = json.loads(lines[0])
+        _assert_generated_metadata(record, lines[0], [attacker_value, "private source marker"])
+        assert "raw_code" not in record
+        assert "raw_code" not in record["consent"]
+
+    def test_manually_constructed_modified_event_and_alternate_fields_are_not_persisted(
+        self, clean_feedback_env
+    ):
+        logger, log_file = clean_feedback_env
+        valid = _create_sample_event(consent_raw=True, raw_code="raw-source-marker")
+        event = FeedbackEventV1.model_construct(**valid.__dict__)
+        event.event_id = "../../private/secrets.txt"
+        event.timestamp = "\n{\"injected\":true}"
+        event.raw_code = "raw-source-marker"
+        event.__dict__["event_identifier"] = "alternate-id-secret"
+        event.__dict__["created_at"] = "alternate-time-secret"
+
+        assert logger.log_event(event) is True
+        serialized = log_file.read_text(encoding="utf-8")
+        lines = serialized.splitlines()
+        assert len(lines) == 1
+        record = json.loads(lines[0])
+        _assert_generated_metadata(
+            record,
+            serialized,
+            ["../../private/secrets.txt", "injected", "alternate-id-secret", "alternate-time-secret", "raw-source-marker"],
+        )
+        assert "event_identifier" not in record
+        assert "created_at" not in record
+        assert "raw_code" not in record
+
+    def test_two_events_have_unique_generated_metadata(self, clean_feedback_env):
+        _, log_file = clean_feedback_env
+        logger = FeedbackLogger(log_path=log_file, max_bytes=1_000_000)
+        assert logger.log_event(_create_sample_event()) is True
+        assert logger.log_event(_create_sample_event()) is True
+        records = [json.loads(line) for line in log_file.read_text(encoding="utf-8").splitlines()]
+        assert len(records) == 2
+        assert records[0]["event_id"] != records[1]["event_id"]
+        for record in records:
+            _assert_generated_metadata(record, json.dumps(record), [])
+
+    def test_compatibility_api_logger_also_generates_metadata_at_append(self, clean_feedback_env):
+        logger, log_file = clean_feedback_env
+        response = logger.log(FeedbackRequest(
+            candidate_id="path-like-candidate-id",
+            opportunity_id="symbol-like-opportunity-id",
+            decision="accept",
+            consent=True,
+        ))
+        assert response.logged is True
+        serialized = log_file.read_text(encoding="utf-8").strip()
+        record = json.loads(serialized)
+        _assert_generated_metadata(
+            record, serialized, ["path-like-candidate-id", "symbol-like-opportunity-id"]
+        )
 
 
 class TestCodeHashStability:
@@ -193,7 +308,7 @@ class TestAtomicAppendAndRotation:
 
         for i in range(5):
             ev = _create_sample_event(decision="accepted")
-            ev.finding_id = f"finding-{i}"
+            ev.finding_id = compute_code_hash(f"finding-{i}")
             logger.log_event(ev)
 
         assert log_file.exists()

@@ -80,7 +80,7 @@ class PromptBuilder:
             max_lines=self.MAX_CONTEXT_LINES,
         )
 
-        system_prompt = SYSTEM_PROMPT_V1
+        system_prompt = f"{SYSTEM_PROMPT_V1}\n\nPrompt template version: {PROMPT_VERSION}"
         was_trimmed = False
 
         # 3. Assemble and budget-check

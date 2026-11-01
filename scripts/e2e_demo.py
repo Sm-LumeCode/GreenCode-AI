@@ -1,13 +1,17 @@
 """
 GreenCode AI — Standalone Offline End-to-End Demonstration.
 
-Demonstrates the entire Member 1 pipeline offline without external API keys:
+Demonstrates Member 1 components offline without external API keys:
 1. Analysis & Detection: Real AST detector finds PY-MEM-001 (List Membership in Loop).
 2. Opportunity Scoring: Member 1 Scorer evaluates opportunity bucket, safety & evidence.
 3. Candidate Generation: DemoProvider generates the optimized candidate patch.
 4. Cheap Guards (Gate 1): AST denylist, syntax check, and strict line range validation.
 5. Multi-Objective Ranking (Gate 3): Transparent weighted multi-objective scoring.
 6. Feedback & Privacy: Consent-gated telemetry logging (SHA-256 code hash) and CSV export.
+
+This demo does not run Member 2 verification, benchmarking, energy, or carbon
+measurement. Those values remain unavailable, and Member 3 owns full application
+orchestration across Member 1 and Member 2.
 
 Usage:
     python scripts/e2e_demo.py
@@ -18,6 +22,7 @@ import asyncio
 import os
 import sys
 import textwrap
+import tempfile
 from pathlib import Path
 
 # Add project roots to sys.path
@@ -54,7 +59,7 @@ from ranking.ranker import CandidateRanker
 
 async def run_e2e_demo() -> None:
     print("=" * 70)
-    print("GreenCode AI — Member 1 Offline Pipeline Demonstration")
+    print("GreenCode AI — Member 1 Offline Component Demonstration")
     print("=" * 70)
 
     # -------------------------------------------------------------
@@ -155,11 +160,11 @@ async def run_e2e_demo() -> None:
         candidate_id=candidate_resp.candidate_id,
         opportunity_id=candidate_resp.opportunity_id,
         safety_vetoed=False,
-        verification_passed=True,  # Verified by Member 2 runner
-        runtime_speedup=MetricValue(value=2.45, value_kind="measured"),
-        memory_reduction=MetricValue(value=0.15, value_kind="measured"),
-        energy_saving=MetricValue(value=0.20, value_kind="estimated"),
-        quality_delta=MetricValue(value=0.05, value_kind="predicted"),
+        verification_passed=None,
+        runtime_speedup=None,
+        memory_reduction=None,
+        energy_saving=None,
+        quality_delta=None,
     )
     ranker = CandidateRanker(settings=settings)
     rank_resp = ranker.rank([rank_input])
@@ -168,15 +173,14 @@ async def run_e2e_demo() -> None:
     print(f"  Rank Position   : #{ranked_cand.rank}")
     print(f"  Status          : {ranked_cand.status}")
     print(f"  Evidence Tier   : {ranked_cand.evidence_tier}")
-    score_val = ranked_cand.score.value if ranked_cand.score else 0.0
-    print(f"  Composite Score : {score_val:.4f}")
+    score_val = ranked_cand.score.value if ranked_cand.score else None
+    print(f"  Composite Score : {score_val if score_val is not None else 'unavailable (not benchmarked)'}")
 
     # -------------------------------------------------------------
     # 6. Consent-Gated Feedback Logging & CSV Export
     # -------------------------------------------------------------
     print("\n[Step 6] Opt-in Feedback Logging & Privacy Compliance")
-    tmp_dir = _ROOT / ".tmp"
-    tmp_dir.mkdir(parents=True, exist_ok=True)
+    tmp_dir = Path(tempfile.mkdtemp(prefix="greencode-e2e-demo-"))
     demo_log_path = tmp_dir / "feedback_demo.jsonl"
     demo_csv_path = tmp_dir / "feedback_demo.csv"
 
@@ -184,7 +188,7 @@ async def run_e2e_demo() -> None:
     feedback_logger = FeedbackLogger(log_path=demo_log_path)
 
     event = FeedbackEventV1(
-        finding_id=candidate_resp.opportunity_id,
+        finding_id=compute_code_hash(candidate_resp.opportunity_id),
         language="python",
         category="efficiency",
         rule_id="PY-MEM-001",
@@ -194,30 +198,31 @@ async def run_e2e_demo() -> None:
             "loop_depth": feature_vector.loop_depth,
             "complexity": feature_vector.cyclomatic_complexity,
         },
-        scores={"score": score_val, "rank": 1},
+        scores={"score": score_val, "rank": ranked_cand.rank},
         candidate=CandidateFeedbackInfo(
             origin=candidate_resp.origin,
             provider=candidate_resp.provider,
             model="template-v1",
             transformation="list_to_set",
         ),
-        verification={"passed": True, "tests_run": 8},
-        benchmark={"runtime_speedup": 2.45},
-        energy=EnergyFeedbackInfo(value=0.20, value_kind="estimated"),
+        verification={"status": "not_run"},
+        benchmark={},
+        energy=EnergyFeedbackInfo(value=0.0, value_kind="unavailable"),
         decision="accepted",
         consent=ConsentFlags(telemetry=True, raw_code=False),
     )
 
     logged = feedback_logger.log_event(event)
-    print(f"  Feedback Logged : {logged} -> {demo_log_path.name}")
+    print(f"  Feedback Logged : {logged} -> {demo_log_path}")
     print(f"  Code Region Hash: {event.code_region_hash}")
     print(f"  Raw Code Stored : {event.raw_code is not None} (strictly suppressed)")
 
     rows_exported = export_feedback_to_csv(demo_log_path, demo_csv_path)
-    print(f"  Exported to CSV : {rows_exported} rows -> {demo_csv_path.name}")
+    print(f"  Exported to CSV : {rows_exported} rows -> {demo_csv_path}")
+    print("  Evidence Status : verification, benchmark, energy, and carbon were not run; no measured claims are submitted.")
 
     print("\n" + "=" * 70)
-    print("End-to-end demonstration completed successfully without errors!")
+    print("Member 1 component demonstration completed; Member 2 verification and benchmarking were not run.")
     print("=" * 70)
 
 

@@ -28,7 +28,9 @@ pytest -v
 | `GREENCODE_MODE` | Behaviour |
 |---|---|
 | `mock` | Fixed, correctly-shaped responses. No LLM keys needed. `/health` reports `mode: mock`. |
-| `live` | Real rule-based detector + real LLM provider calls. |
+| `live` | Rule-based detector + configured provider invocation. Configuration does not mean a provider is reachable or authenticated. |
+
+Mock transport tests verify request construction and error handling only; they do not establish real Groq or Ollama operation. The current bake-off records Groq authentication failures and an unavailable Ollama server.
 
 ## Endpoints
 
@@ -54,7 +56,7 @@ services/ai-ml/
 ├── evaluation/        Radon-based code quality metrics
 ├── mock/              Fixed mock responses for Member 3 integration
 ├── features/          CodeFeatureVector type helpers
-├── ml_models/         Trained .joblib artefacts (gitignored except .gitkeep)
+├── models/            Versioned detector artifacts and model card (no adopted artifact currently)
 └── tests/             pytest test suite
 ```
 
@@ -65,4 +67,6 @@ services/ai-ml/
 3. Safety vetoes (`R-UNSAFE-EVAL`, `R-SIDE-EFFECT`) cannot be overridden by ML.
 4. Failed / unverified candidates always get `rank: null`.
 5. No secrets in git — `.env.example` only.
-6. Feedback is opt-in (`consent: true`) and stores hashes, never raw source.
+6. Feedback is persisted only when server-side logging is enabled and the request has `consent: true`; server-side bounded allowlists govern stored fields. The logger generates UUID v4 event IDs and canonical UTC timestamps (`YYYY-MM-DDTHH:MM:SS.ffffffZ`) at append time; caller values are not trusted. Raw source is never persisted, even with raw-code consent. These guarantees apply to the feedback logger and do not imply system-wide privacy-proof behavior.
+7. Synthetic ML evaluation does not establish generalization to real code. The evaluated model failed the adoption gate; rules remain authoritative.
+8. Missing verification, benchmark, energy, and carbon metrics remain unavailable. Member 3 owns complete Member 1–Member 2 orchestration.

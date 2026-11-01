@@ -31,6 +31,7 @@ from enum import Enum
 from typing import Any, Optional, Set, Union
 
 from pydantic import BaseModel, Field
+from app.schemas.models import CandidateResponse
 
 
 # ---------------------------------------------------------------------------
@@ -148,6 +149,38 @@ def validate_json_schema(
             ValidationReasonCode.SCHEMA_VIOLATION,
             f"Expected top-level JSON object (dict), got {type(parsed).__name__}",
         )
+
+    for key, expected_type in required_keys.items():
+        if key not in parsed:
+            return _invalid(
+                ValidationReasonCode.SCHEMA_VIOLATION,
+                f"Missing mandatory schema key: '{key}'",
+                {"missing_key": key},
+            )
+        value = parsed[key]
+        if not isinstance(value, expected_type):
+            return _invalid(
+                ValidationReasonCode.SCHEMA_VIOLATION,
+                f"Field '{key}' must be of type {expected_type.__name__}, got {type(value).__name__}",
+                {"field": key, "expected": expected_type.__name__, "actual": type(value).__name__},
+            )
+
+    if required_keys == {"optimized_code": str, "explanation": str}:
+        try:
+            candidate = {
+                "service_version": "0.1.0",
+                "candidate_id": "00000000-0000-0000-0000-000000000000",
+                "opportunity_id": "validation",
+                "origin": "llm",
+                "provider": "validation",
+                **parsed,
+            }
+            CandidateResponse.model_validate(candidate)
+        except Exception as exc:
+            return _invalid(
+                ValidationReasonCode.SCHEMA_VIOLATION,
+                f"Candidate response schema validation failed: {exc}",
+            )
 
     for key, expected_type in required_keys.items():
         if key not in parsed:

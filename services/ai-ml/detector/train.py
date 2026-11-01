@@ -50,6 +50,8 @@ from evaluation.compare import (
     mcnemar_test,
     metrics_with_ci,
 )
+from app.config import Settings
+from detector.model import ARTIFACT_FORMAT_VERSION, resolve_model_path
 
 warnings.filterwarnings("ignore")
 
@@ -312,8 +314,18 @@ def main() -> None:
 
     if adopt:
         MODELS_DIR.mkdir(parents=True, exist_ok=True)
-        save_path = MODELS_DIR / "ml_detector_v1.joblib"
-        joblib.dump(best_model, save_path)
+        save_path = resolve_model_path(Settings().ml_model_path)
+        save_path.parent.mkdir(parents=True, exist_ok=True)
+        # Training features are synthetic-table features. Runtime refuses this
+        # artifact until training uses the identical production feature schema.
+        joblib.dump({
+            "artifact_format": ARTIFACT_FORMAT_VERSION,
+            "adopted": True,
+            "feature_schema": tuple(FEATURE_COLS),
+            "feature_schema_version": "synthetic-py-mem-v1",
+            "evaluation_gate_passed": True,
+            "model": best_model,
+        }, save_path)
         print(f"  Model saved -> {save_path}")
     else:
         print("  Model NOT saved (criteria not met).")
@@ -389,7 +401,7 @@ def _write_model_card(
     lines.append("## Adoption Decision\n")
     for reason in reasons:
         lines.append(f"- {reason}\n")
-    lines.append(f"\n**DECISION: {'ADOPT ML model — saved to models/ml_detector_v1.joblib' if adopt else 'RETAIN rule baseline — ML NOT adopted'}**\n")
+    lines.append(f"\n**DECISION: {'ADOPT ML model — saved to configured ML_MODEL_PATH' if adopt else 'RETAIN rule baseline — ML NOT adopted'}**\n")
     lines.append("## Limitations\n")
     lines.append("- Evaluated on synthetic data only; no real hand-labelled examples available.\n")
     lines.append("- Families used for test are still synthetic; generalization to production code is unvalidated.\n")

@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-
 from fastapi import APIRouter
 
 from app.config import settings
 from app.schemas.models import HealthResponse
+from detector.model import MLDetectorModel
 
 router = APIRouter(prefix="/health", tags=["health"])
 
@@ -15,23 +15,19 @@ router = APIRouter(prefix="/health", tags=["health"])
 @router.get("", response_model=HealthResponse)
 async def health() -> HealthResponse:
     """
-    Returns service liveness, mode, provider availability, and model status.
+    Returns service liveness, mode, provider configuration, and model status.
     In MOCK mode, `mode` field is 'mock' so Member 3 can detect it.
-    Reports ml_model_loaded=True if a trained model exists, or False if operating
-    on the baseline fallback (rule-based detector).
+    Reports ml_model_loaded=True only if an adopted, versioned and compatible
+    model artifact loads successfully.
     Never leaks API keys or secrets.
     """
-    model_path = Path(settings.ml_model_path)
-    if not model_path.is_absolute() and not model_path.exists():
-        service_dir = Path(__file__).resolve().parent.parent
-        model_path = service_dir / settings.ml_model_path
-    ml_model_loaded = model_path.is_file()
+    ml_model_loaded = MLDetectorModel(settings.ml_model_path).load()
 
     # Providers status
     providers = {
-        "demo": "available",
-        "groq": "available" if bool(settings.groq_api_key.get_secret_value().strip()) else "unconfigured (missing GROQ_API_KEY)",
-        "ollama": "available" if bool(settings.ollama_base_url.strip()) else "unconfigured (missing OLLAMA_BASE_URL)",
+        "demo": "configured (local deterministic provider)",
+        "groq": "configured (connectivity not checked)" if bool(settings.get_groq_api_key().strip()) else "unconfigured (missing GROQ_API_KEY)",
+        "ollama": "configured (connectivity not checked)" if bool(settings.ollama_base_url.strip()) else "unconfigured (missing OLLAMA_BASE_URL)",
     }
 
     # Calibration version from detector/calibration.json
@@ -56,5 +52,5 @@ async def health() -> HealthResponse:
         providers=providers,
         model_version=model_version,
         calibration_version=calibration_version,
-        ml_adopted=False,  # Under Phase 2 adoption gate, dF1 < 0.03, rule baseline retained
+        ml_adopted=ml_model_loaded,
     )

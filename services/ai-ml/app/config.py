@@ -75,11 +75,23 @@ class Settings(BaseSettings):
     feedback_log_path: str = Field(
         default="./feedback.jsonl", alias="FEEDBACK_LOG_PATH"
     )
+    feedback_enabled: bool = Field(default=False, alias="GREENCODE_FEEDBACK_ENABLED")
 
     # ── ML model artefact ─────────────────────────────────────
     ml_model_path: str = Field(
-        default="./ml_models/detector.joblib", alias="ML_MODEL_PATH"
+        default="./models/ml_detector_v1.joblib", alias="ML_MODEL_PATH"
     )
+
+    def get_groq_api_key(self) -> str:
+        """Return the Groq key for provider use, accepting safe runtime overrides."""
+        value = self.groq_api_key
+        if isinstance(value, SecretStr):
+            return value.get_secret_value()
+        # Pydantic validates constructor inputs; assignment overrides in tests and
+        # integrations do not validate unless validate_assignment is enabled.
+        if isinstance(value, str):
+            return value
+        return ""
 
     @model_validator(mode="after")
     def validate_ranker_weights(self) -> Self:

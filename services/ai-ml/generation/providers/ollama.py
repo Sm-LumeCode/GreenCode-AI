@@ -49,10 +49,9 @@ class OllamaProvider(AIProvider):
                 "OLLAMA_BASE_URL is not configured. Please specify a URL in your .env file."
             )
 
-        system_prompt = self._build_system_prompt(request.pattern, request.language)
-        user_message = (
-            f"Optimize this {request.language} code:\n\n```\n{request.original_code}\n```"
-        )
+        prompt = self._build_prompt(request)
+        system_prompt = prompt.system_prompt
+        user_message = prompt.user_prompt
 
         candidate_schema = strict_json_schema(Candidate)
 

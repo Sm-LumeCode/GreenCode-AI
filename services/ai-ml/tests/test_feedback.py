@@ -15,6 +15,7 @@ def _settings(tmp_path: Path) -> Settings:
     return Settings(
         GREENCODE_MODE="live",
         FEEDBACK_LOG_PATH=str(tmp_path / "feedback.jsonl"),
+        GREENCODE_FEEDBACK_ENABLED=True,
     )
 
 
@@ -73,6 +74,45 @@ class TestPrivacyInvariants:
         logger.log(req)
         record = json.loads((tmp_path / "feedback.jsonl").read_text().strip())
         assert record["candidate_hash"] == expected_hash
+
+    def test_feedback_snapshot_allowlist_and_region_hash_unavailable(self, tmp_path):
+        logger = FeedbackLogger(_settings(tmp_path))
+        request = FeedbackRequest(
+            candidate_id="candidate-secret",
+            opportunity_id="o1",
+            decision="reject",
+            consent=True,
+            features_snapshot={
+                "loop_depth": 2,
+                "source_code": "API_KEY=very-secret",
+                "file_path": "C:\\private\\file.py",
+                "symbol": "private_symbol",
+                "nested": {"secret": "do-not-store"},
+            },
+        )
+        assert logger.log(request).logged
+        content = (tmp_path / "feedback.jsonl").read_text()
+        record = json.loads(content)
+        assert record["features_snapshot"] == {"loop_depth": 2}
+        assert record["code_region_hash"] is None
+        assert record["finding_id"] != "o1"
+        for sensitive in ("API_KEY", "very-secret", "private_symbol", "do-not-store", "C:\\\\private"):
+            assert sensitive not in content
+
+    def test_unknown_top_level_feedback_fields_rejected(self):
+        with pytest.raises(Exception):
+            FeedbackRequest.model_validate({
+                "candidate_id": "c1", "opportunity_id": "o1", "decision": "accept",
+                "consent": True, "raw_code": "source code",
+            })
+
+    def test_custom_path_does_not_enable_server_logging(self, tmp_path, monkeypatch):
+        monkeypatch.delenv("GREENCODE_FEEDBACK", raising=False)
+        logger = FeedbackLogger(Settings(GREENCODE_MODE="live", FEEDBACK_LOG_PATH=str(tmp_path / "x.jsonl")))
+        response = logger.log(FeedbackRequest(
+            candidate_id="c1", opportunity_id="o1", decision="accept", consent=True,
+        ))
+        assert response.logged is False
 
     def test_multiple_entries_appended(self, tmp_path):
         logger = FeedbackLogger(_settings(tmp_path))

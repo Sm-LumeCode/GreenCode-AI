@@ -13,6 +13,8 @@
 Liveness check. Always available in both mock and live mode.  
 `/health` is the only endpoint that does not require a request body.
 
+Provider entries describe configuration only, not successful connection, authentication, or generation. Mock transport tests do not establish real Groq or Ollama operation. The ML detector is not adopted; rules are authoritative. Synthetic evaluation does not establish real-code generalization. Missing verification, benchmark, energy, or carbon values must remain unavailable. Member 3 owns complete Member 1–Member 2 application orchestration.
+
 ### Response `200 OK`
 
 ```json
@@ -20,7 +22,13 @@ Liveness check. Always available in both mock and live mode.
   "service_version": "0.1.0",
   "status": "ok",
   "mode": "mock",
-  "ml_model_loaded": false
+  "ml_model_loaded": false,
+  "ml_adopted": false,
+  "providers": {
+    "demo": "configured (local deterministic provider)",
+    "groq": "unconfigured (missing GROQ_API_KEY)",
+    "ollama": "configured (connectivity not checked)"
+  }
 }
 ```
 
@@ -29,7 +37,11 @@ Liveness check. Always available in both mock and live mode.
 | `service_version` | `string` | Semver string |
 | `status` | `"ok"` | Always `"ok"` if service is running |
 | `mode` | `"mock" \| "live"` | Member 3 uses this to detect mock mode |
-| `ml_model_loaded` | `boolean` | True only when a `.joblib` artefact is present |
+| `ml_model_loaded` | `boolean` | True only when an adopted, versioned, feature-compatible artifact loads successfully |
+| `ml_adopted` | `boolean` | False unless a model passes the evaluation gate and runtime compatibility checks |
+| `providers` | `object<string,string>` | Configuration status only; configured providers have not been connectivity-tested |
+
+Generation `status` meanings: `ok` is a successful primary response; `fallback:<reason>` is a successful response after a provider error; `refused` is an explicit safety refusal and is not a successful candidate. `/generate` returns HTTP 200 with `status: "refused"`, an empty `optimized_code`, and the provider's `refusal` reason so callers can distinguish the refusal from a provider failure. Provider errors, timeouts, and malformed outputs produce an API error when no valid fallback candidate is available. An explicit refusal is preserved and stops fallback.
 
 ---
 
@@ -139,7 +151,10 @@ Generate an optimized candidate patch using the selected LLM provider.
   "original_code": "def process_batch(items):\n    result = []\n    for group in items:\n        for item in group:\n            result.append(transform(item))\n    return result",
   "language": "python",
   "pattern": "R-LOOP-NESTED",
-  "provider": "demo"
+  "provider": "demo",
+  "category": "RUNTIME",
+  "target_start_line": 1,
+  "target_end_line": 8
 }
 ```
 
@@ -150,6 +165,8 @@ Generate an optimized candidate patch using the selected LLM provider.
 | `language` | `string` | ✓ | e.g. `"python"` |
 | `pattern` | `string` | ✓ | Pattern from `/detect` |
 | `provider` | `"demo" \| "groq" \| "ollama"` | — | Default: `"demo"` |
+| `category` | `string \| null` | — | Optimization category included in the shared prompt |
+| `target_start_line`, `target_end_line` | `int \| null` | — | Optional one-based source range; surrounding lines are context only |
 
 ### Response `200 OK`
 
@@ -201,7 +218,9 @@ Metrics come from Member 2 (benchmarking + energy estimation).
       "runtime_speedup":   { "value": 1.8,  "value_kind": "measured" },
       "memory_reduction":  { "value": 0.12, "value_kind": "estimated" },
       "energy_saving":     { "value": 0.09, "value_kind": "estimated" },
-      "quality_delta":     { "value": 0.03, "value_kind": "predicted" }
+      "quality_delta":     { "value": 0.03, "value_kind": "predicted" },
+      "risk_score": 0.1,
+      "complexity_score": 0.2
     }
   ]
 }
@@ -215,6 +234,9 @@ Metrics come from Member 2 (benchmarking + energy estimation).
 | `memory_reduction` | `MetricValue \| null` | — | From Member 2 benchmark |
 | `energy_saving` | `MetricValue \| null` | — | From Member 2 energy estimator |
 | `quality_delta` | `MetricValue \| null` | — | From our radon evaluation |
+| `risk_score`, `complexity_score` | `float 0..1 \| null` | — | Optional assessed penalties; missing values are neutral |
+
+Only safety-cleared, verified candidates with measured or estimated performance evidence and positive post-penalty score are ranked. Performance inputs are clipped to `[0,1]`; speed uses a `[-0.05, 0.05]` dead zone after subtracting baseline speedup. YAML weights are speed `0.55`, memory `0.15`, energy `0.25`, predicted quality delta `0.05`; penalties are risk `0.25` and complexity `0.10`. Missing metrics stay unavailable in the breakdown. The score is clipped to `[0,1]` and includes a text explanation.
 
 ### Response `200 OK`
 
@@ -226,14 +248,15 @@ Metrics come from Member 2 (benchmarking + energy estimation).
       "candidate_id": "00000000-0000-0000-0000-000000000002",
       "status": "verified",
       "evidence_tier": "measured",
-      "score": { "value": 0.7406, "value_kind": "estimated" },
+      "score": { "value": 0.4375, "value_kind": "predicted" },
       "score_breakdown": {
         "runtime_speedup":  { "value": 1.8,  "value_kind": "measured" },
         "memory_reduction": { "value": 0.12, "value_kind": "estimated" },
         "energy_saving":    { "value": 0.09, "value_kind": "estimated" },
         "quality_delta":    { "value": 0.03, "value_kind": "predicted" }
       },
-      "rank": 1
+      "rank": 1,
+      "explanation": "Score 0.438 from normalized utility 0.482; risk penalty 0.025, complexity penalty 0.020."
     }
   ]
 }
@@ -241,10 +264,10 @@ Metrics come from Member 2 (benchmarking + energy estimation).
 
 | Field | Type | Notes |
 |---|---|---|
-| `status` | `"verified" \| "unverified" \| "vetoed"` | Gate outcome |
+| `status` | `"verified" \| "unverified" \| "vetoed" \| "not_recommended"` | Gate and positive-utility outcome |
 | `evidence_tier` | `"measured" \| "estimated" \| "demo_only" \| "none"` | Best evidence available |
 | `score.value_kind` | `ValueKind` | Weakest kind among contributing metrics |
-| `rank` | `int \| null` | `null` when not rankable (vetoed/unverified) |
+| `rank` | `int \| null` | `null` when vetoed, unverified, lacking evidence, or having no positive utility |
 
 ### Vetoed Candidate Example
 
@@ -290,7 +313,7 @@ Log a developer Accept/Reject decision.
 | `consent` | `bool` | ✓ | Nothing logged if `false` |
 | `features_snapshot` | `object \| null` | — | Anonymised features only — NO raw source |
 
-> ⚠️ **HARD RULE**: `features_snapshot` must NOT contain `file_path`, `symbol`, or raw source code. The caller is responsible for stripping these before sending.
+> **Privacy enforcement**: the server persists only explicit bounded scalar allowlists and drops unknown/sensitive feature values. Unknown top-level fields are rejected. The JSONL persistence layer generates a UUID v4 event ID and a UTC timestamp in canonical `YYYY-MM-DDTHH:MM:SS.ffffffZ` form immediately before append; caller-supplied IDs/timestamps are not accepted by this API or trusted by the direct logger. Raw code is never persisted, even with raw-code consent. Logging still requires server-side logging configuration and explicit consent. These are feedback logger guarantees, not a claim that the entire system is privacy-proof. Client-side stripping is recommended but is not trusted as the privacy boundary. The documented `code_region_hash` is a caller-supplied SHA-256 hash when available; absent hash is stored as unavailable, never synthesized from candidate identifiers.
 
 ### Response `200 OK` (with consent)
 

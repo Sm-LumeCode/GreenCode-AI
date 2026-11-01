@@ -104,6 +104,28 @@ class TestSyntheticDatasetGenerator:
 
 
 class TestEmpiricalLabeller:
+    def test_generated_unsafe_mutator_contradictions_are_known_sampling_cases(self):
+        """Empirical y_safe is bounded by sampled inputs; preserve rather than relabel labels."""
+        from pathlib import Path
+        labeled = pd.read_csv(Path(__file__).parent.parent / "evaluation" / "dataset" / "dataset_labeled.csv")
+        contradictions = labeled[(labeled["is_safe_variant"] == False) & (labeled["y_safe"] == True)]
+        counts = contradictions.groupby("family_id").size().to_dict()
+        assert counts["fam_unsafe_alias_mutator"] == 55
+        assert counts["fam_unsafe_mutator_append"] == 55
+        assert counts["fam_unsafe_mutator_pop"] == 16
+        assert counts["fam_unsafe_dict_container"] == 55
+        assert counts["fam_unsafe_set_container"] == 55
+
+    def test_real_mined_candidates_have_no_completed_human_annotations(self):
+        from pathlib import Path
+        mined = pd.read_csv(Path(__file__).parent.parent / "evaluation" / "dataset" / "real_mined_candidates.csv")
+        annotation_columns = [
+            "annotator_1_safe", "annotator_1_worth", "annotator_1_notes",
+            "annotator_2_safe", "annotator_2_worth", "annotator_2_notes", "adjudicated_label",
+        ]
+        assert len(mined) == 96
+        assert int(mined[annotation_columns].fillna("").astype(str).apply(lambda col: col.str.strip().ne("")).sum().sum()) == 0
+
     def test_safe_optimizable_case(self) -> None:
         """Safe loop with substantial n and L passes differential testing and yields y_opt=True."""
         orig = (

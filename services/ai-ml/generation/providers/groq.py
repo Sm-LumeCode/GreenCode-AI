@@ -41,7 +41,7 @@ class GroqProvider(AIProvider):
         self.limiter = limiter or TokenBucketLimiter(tpm=tpm)
 
     async def generate(self, request: GenerateRequest) -> CandidateResponse:
-        api_key = self._settings.groq_api_key.get_secret_value().strip()
+        api_key = self._settings.get_groq_api_key().strip()
         if not api_key or api_key == "your-groq-api-key-here":
             raise ProviderError(
                 "GROQ_API_KEY is not configured or is using the placeholder value. "
@@ -54,10 +54,9 @@ class GroqProvider(AIProvider):
                 "GROQ_MODEL is not configured. Please specify a valid model in your .env file."
             )
 
-        system_prompt = self._build_system_prompt(request.pattern, request.language)
-        user_message = (
-            f"Optimize this {request.language} code:\n\n```\n{request.original_code}\n```"
-        )
+        prompt = self._build_prompt(request)
+        system_prompt = prompt.system_prompt
+        user_message = prompt.user_prompt
 
         messages = [
             {"role": "system", "content": system_prompt},
@@ -144,7 +143,7 @@ class GroqProvider(AIProvider):
                 response = await client.post(
                     url,
                     headers={
-                        "Authorization": f"Bearer {self._settings.groq_api_key.get_secret_value().strip()}",
+                        "Authorization": f"Bearer {self._settings.get_groq_api_key().strip()}",
                         "Content-Type": "application/json",
                     },
                     json=payload,

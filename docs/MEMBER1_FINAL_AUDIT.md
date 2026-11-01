@@ -1,5 +1,18 @@
 # Member 1 Specification Compliance & Final Audit Report
 
+> **Historical audit notice**: The detailed tables below are historical and contain earlier completion claims and test counts. Do not treat their PASS statuses or counts as current sign-off. Current Phase 5 evidence and limitations are recorded below.
+
+## Current Evidence Update — Phase 5 (2026-11-01)
+
+- ML adoption: rejected by the existing adoption gate; no model artifact is present. Rules remain authoritative. Training writes versioned metadata to the same default path runtime resolves, but runtime accepts an artifact only when adoption, evaluation gate, format/version, exact runtime feature schema, and feature dimension all match. Current synthetic training schema (9 columns) differs from runtime AST schema (8 differently named/defined fields), so it is incompatible and must not load.
+- Dataset: `dataset_labeled.csv` has 1,320 rows and 24 families. There are 236 rows with `is_safe_variant=False` and `y_safe=True`: alias mutator 55, append mutator 55, pop mutator 16, dict container 55, set container 55. The latter two represent semantically equivalent but redundant conversions; mutation-family rows show finite randomized tests can miss divergence. Labels were not automatically changed. The 96 rows in `real_mined_candidates.csv` have zero populated reviewer/adjudication fields and are not human-labelled. Required annotation columns and adjudication values are documented in `evaluation/dataset/DATASET_CARD.md`.
+- Provider status: health reports configuration, not connectivity. Mock transport coverage is not real-provider evidence. The recorded bake-off reports Groq auth failures and Ollama unavailable; no live calls were made for this update.
+- Offline demo: `python scripts/e2e_demo.py` completed. Gate 1 passed; rank status was `unverified`, rank and score unavailable. Verification, benchmark, energy, and carbon were not run. Feedback outputs went to a newly generated OS temporary directory, not a repository feedback file.
+- Traceability: repository search found no separate original Member 1 implementation guide or Prompts 0–16 source. Prompt-level traceability remains unverified; no missing requirements were inferred.
+- Verification (final Phase 5 run): `python -m pytest services/ai-ml/tests/test_detector.py services/ai-ml/tests/test_dataset.py -q --basetemp .tmp/phase5-focused -p no:cacheprovider` — **35 passed in 2.95s**. `python -m pytest services/ai-ml/tests -q --basetemp .tmp/phase5-full-ai -p no:cacheprovider` — **462 passed in 11.74s**. `python -m mypy services/ai-ml --no-incremental` — **Success: no issues found in 82 source files**. `python scripts/e2e_demo.py` exited 0. `git diff --check` reported no whitespace errors (only Git line-ending notices).
+
+Member 3 owns complete Member 1–Member 2 application orchestration. Unavailable metrics remain unavailable; synthetic results do not establish real-code generalization.
+
 **GreenCode AI — AI/ML Intelligence Service (`services/ai-ml/`)**  
 **Auditor**: Member 1 Verification Agent  
 **Date**: 2026-11-01  

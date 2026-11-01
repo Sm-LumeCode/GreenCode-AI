@@ -85,18 +85,45 @@ class TestDetectEndpoint:
 
 class TestGenerateEndpoint:
     @pytest.mark.asyncio
+    async def test_generate_rejects_unsupported_transformation(self, client):
+        resp = await client.post("/generate", json={
+            "opportunity_id": "opp-unsupported",
+            "original_code": "x = 1",
+            "language": "python",
+            "pattern": "R-LOOP-NESTED",
+            "provider": "demo",
+        })
+        assert resp.status_code == 422
+        assert "supported actionable transformation" in resp.json()["detail"]
+
+    @pytest.mark.asyncio
+    async def test_generate_rejects_safety_vetoed_source(self, client):
+        resp = await client.post("/generate", json={
+            "opportunity_id": "opp-unsafe",
+            "original_code": (
+                "def fn(items, allowed):\n"
+                "    for item in items:\n"
+                "        eval('item in allowed')\n"
+            ),
+            "language": "python",
+            "pattern": "PY-MEM-001",
+            "provider": "demo",
+        })
+        assert resp.status_code == 422
+
+    @pytest.mark.asyncio
     async def test_generate_returns_candidate(self, client):
         payload = {
             "opportunity_id": "00000000-0000-0000-0000-000000000001",
-            "original_code": "def fn(x):\n  return x * 2",
+            "original_code": "def fn(items, allowed):\n    for item in items:\n        if item in allowed:\n            pass\n",
             "language": "python",
-            "pattern": "R-LOOP-NESTED",
+            "pattern": "PY-MEM-001",
             "provider": "demo",
         }
         resp = await client.post("/generate", json=payload)
         assert resp.status_code == 200
         data = resp.json()
-        assert data["origin"] == "demo"
+        assert data["origin"] == "demo_template"
         assert data["provider"] == "demo"
         assert data["label"] == "Demo Candidate"
         assert data["value_kind"] == "unavailable"
@@ -105,9 +132,9 @@ class TestGenerateEndpoint:
     async def test_generate_has_service_version(self, client):
         payload = {
             "opportunity_id": "opp-1",
-            "original_code": "x = 1",
+            "original_code": "def fn(items, allowed):\n    for item in items:\n        if item in allowed:\n            pass\n",
             "language": "python",
-            "pattern": "R-COMPLEXITY-HIGH",
+            "pattern": "PY-MEM-001",
             "provider": "demo",
         }
         resp = await client.post("/generate", json=payload)
@@ -124,6 +151,7 @@ class TestRankEndpoint:
                     "opportunity_id": "00000000-0000-0000-0000-000000000001",
                     "safety_vetoed": False,
                     "verification_passed": True,
+                    "runtime_speedup": {"value": 1.8, "value_kind": "measured"},
                 }
             ]
         }
@@ -134,9 +162,26 @@ class TestRankEndpoint:
         assert isinstance(data["ranked"], list)
         ranked = data["ranked"][0]
         assert "score" in ranked
-        assert ranked["score"]["value_kind"] in (
-            "measured", "estimated", "predicted", "unavailable"
-        )
+        assert ranked["status"] == "verified"
+        assert ranked["rank"] == 1
+        assert ranked["score"]["value_kind"] == "measured"
+        assert 0.0 < ranked["score"]["value"] <= 1.0
+        assert ranked["explanation"]
+
+    @pytest.mark.asyncio
+    async def test_rank_does_not_recommend_without_performance_evidence(self, client):
+        payload = {
+            "candidates": [{
+                "candidate_id": "without-evidence",
+                "opportunity_id": "opp",
+                "verification_passed": True,
+            }]
+        }
+        response = await client.post("/rank", json=payload)
+        ranked = response.json()["ranked"][0]
+        assert ranked["status"] == "not_recommended"
+        assert ranked["score"] is None
+        assert ranked["rank"] is None
 
 
 class TestFeedbackEndpoint:

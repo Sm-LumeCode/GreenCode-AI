@@ -17,12 +17,8 @@ async def rank(request: RankRequest) -> RankResponse:
       Gate 2 — verification gate (must pass before scoring)
       Gate 3 — evidence-tier weighted score
 
-    MOCK mode: returns a fixed single-candidate ranking.
+    Mock and live requests use the same deterministic, input-dependent ranker.
     """
-    if settings.greencode_mode == "mock":
-        from mock.responses import mock_rank
-        return mock_rank(candidates=request.candidates)
-
     from ranking.ranker import CandidateRanker
     ranker = CandidateRanker(settings=settings)
     return ranker.rank(request.candidates)

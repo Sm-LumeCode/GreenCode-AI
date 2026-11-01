@@ -5,6 +5,7 @@ import json
 from unittest.mock import AsyncMock, patch
 import httpx
 import pytest
+from pydantic import SecretStr
 
 from app.config import Settings
 from app.schemas.models import GenerateRequest
@@ -13,6 +14,8 @@ from generation.providers.demo import DemoProvider
 from generation.providers.factory import get_provider
 from generation.providers.groq import GroqProvider
 from generation.providers.ollama import OllamaProvider
+from fastapi import HTTPException
+from app.routers.generate import generate as generate_endpoint
 
 
 class TestDemoProvider:
@@ -96,10 +99,70 @@ class TestDemoProvider:
         assert response.value_kind == "unavailable"
 
 
+class TestGenerateTargetRange:
+    @pytest.mark.asyncio
+    async def test_provider_refusal_is_preserved_as_http_domain_response(self, monkeypatch):
+        from app.schemas.models import CandidateResponse
+        import app.routers.generate as generate_module
+
+        refusal = CandidateResponse(
+            opportunity_id="opp-refusal", optimized_code="unsafe code", explanation="Unsafe mutation",
+            origin="groq", provider="groq", refusal="Container is mutated", status="refused",
+        )
+        monkeypatch.setattr(generate_module.settings, "greencode_mode", "live")
+        monkeypatch.setattr(DemoProvider, "generate", AsyncMock(return_value=CandidateResponse(
+            opportunity_id="opp-refusal", optimized_code="allowed = set(allowed)", explanation="preflight",
+            origin="demo_template", provider="demo",
+        )))
+        from generation.providers import factory
+        class RefusingProvider:
+            async def generate(self, request):
+                return refusal
+        monkeypatch.setattr(factory, "get_provider", lambda *args, **kwargs: RefusingProvider())
+        request = GenerateRequest(
+            opportunity_id="opp-refusal",
+            original_code="allowed = [1, 2]\nfor item in items:\n    if item in allowed:\n        pass",
+            pattern="PY-MEM-001",
+        )
+        response = await generate_endpoint(request)
+        assert response.status == "refused"
+        assert response.refusal == "Container is mutated"
+        assert response.optimized_code == ""
+
+    @pytest.mark.asyncio
+    async def test_generation_rejects_modified_code_outside_requested_range(self, monkeypatch):
+        from app.schemas.models import CandidateResponse
+        import app.routers.generate as generate_module
+
+        class UnsafeProvider:
+            async def generate(self, request):
+                return CandidateResponse(
+                    opportunity_id=request.opportunity_id,
+                    optimized_code="header = 99\nallowed = set(allowed)",
+                    explanation="changed outside target",
+                    origin="llm", provider="test",
+                )
+
+        monkeypatch.setattr(generate_module.settings, "greencode_mode", "live")
+        monkeypatch.setattr(DemoProvider, "generate", AsyncMock(return_value=CandidateResponse(
+            opportunity_id="opp-range", optimized_code="allowed = [1, 2]\nfor item in items:\n    if item in allowed:\n        pass",
+            explanation="preflight", origin="demo_template", provider="demo",
+        )))
+        from generation.providers import factory
+        monkeypatch.setattr(factory, "get_provider", lambda *args, **kwargs: UnsafeProvider())
+        request = GenerateRequest(
+            opportunity_id="opp-range",
+            original_code="allowed = [1, 2]\nfor item in items:\n    if item in allowed:\n        pass",
+            pattern="PY-MEM-001", target_start_line=2, target_end_line=2,
+        )
+        with pytest.raises(HTTPException, match="Gate 1"):
+            await generate_endpoint(request)
+
+
 class TestGroqProviderErrors:
     @pytest.mark.asyncio
     async def test_missing_api_key_raises_error(self):
-        settings = Settings(GREENCODE_MODE="live", GROQ_API_KEY="")
+        settings = Settings(GREENCODE_MODE="live", GROQ_API_KEY=SecretStr(""))
         provider = GroqProvider(settings)
         req = GenerateRequest(
             opportunity_id="opp-g1",
@@ -111,7 +174,7 @@ class TestGroqProviderErrors:
 
     @pytest.mark.asyncio
     async def test_placeholder_api_key_raises_error(self):
-        settings = Settings(GREENCODE_MODE="live", GROQ_API_KEY="your-groq-api-key-here")
+        settings = Settings(GREENCODE_MODE="live", GROQ_API_KEY=SecretStr("your-groq-api-key-here"))
         provider = GroqProvider(settings)
         req = GenerateRequest(
             opportunity_id="opp-g2",
@@ -123,7 +186,7 @@ class TestGroqProviderErrors:
 
     @pytest.mark.asyncio
     async def test_connection_failure_raises_error(self):
-        settings = Settings(GREENCODE_MODE="live", GROQ_API_KEY="gsk_actual_key_1234")
+        settings = Settings(GREENCODE_MODE="live", GROQ_API_KEY=SecretStr("gsk_actual_key_1234"))
         provider = GroqProvider(settings)
         req = GenerateRequest(
             opportunity_id="opp-g3",
@@ -138,7 +201,7 @@ class TestGroqProviderErrors:
 
     @pytest.mark.asyncio
     async def test_invalid_api_key_401_raises_error(self):
-        settings = Settings(GREENCODE_MODE="live", GROQ_API_KEY="gsk_invalid_key")
+        settings = Settings(GREENCODE_MODE="live", GROQ_API_KEY=SecretStr("gsk_invalid_key"))
         provider = GroqProvider(settings)
         req = GenerateRequest(
             opportunity_id="opp-g4",
@@ -158,7 +221,7 @@ class TestGroqProviderErrors:
     async def test_invalid_model_404_raises_error(self):
         settings = Settings(
             GREENCODE_MODE="live",
-            GROQ_API_KEY="gsk_valid_key",
+            GROQ_API_KEY=SecretStr("gsk_valid_key"),
             GROQ_MODEL="non-existent-model",
         )
         provider = GroqProvider(settings)
@@ -178,7 +241,7 @@ class TestGroqProviderErrors:
 
     @pytest.mark.asyncio
     async def test_valid_json_response_success(self):
-        settings = Settings(GREENCODE_MODE="live", GROQ_API_KEY="gsk_valid_key")
+        settings = Settings(GREENCODE_MODE="live", GROQ_API_KEY=SecretStr("gsk_valid_key"))
         provider = GroqProvider(settings)
         req = GenerateRequest(
             opportunity_id="opp-g6",
@@ -242,7 +305,7 @@ class TestOllamaProviderErrors:
     @pytest.mark.asyncio
     async def test_ollama_independent_of_groq_key(self):
         """Ollama works even when GROQ_API_KEY is not set."""
-        settings = Settings(GREENCODE_MODE="live", GROQ_API_KEY="")
+        settings = Settings(GREENCODE_MODE="live", GROQ_API_KEY=SecretStr(""))
         provider = OllamaProvider(settings)
         req = GenerateRequest(
             opportunity_id="opp-o3",

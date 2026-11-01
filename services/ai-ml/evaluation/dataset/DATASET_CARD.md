@@ -244,6 +244,16 @@ The following 20 rows were sampled using `df.sample(n=20, random_state=42)` and 
 >
 > **Recommendation**: Treat all rows from `unsafe_reason` families as requiring human review, regardless of empirical `y_safe` label.
 
+### Interpretation of `is_safe_variant` versus `y_safe`
+
+These fields answer different questions. `is_safe_variant` is the synthetic generator's conservative precondition flag for whether set-hoisting is intended to be safe/actionable. `y_safe` is an empirical result for the finite 200-case differential test generated for that row. It is not a proof of semantic equivalence for all inputs. Therefore `y_safe=True` alongside `is_safe_variant=False` is not automatically a labeling error: dict/set containers are already O(1) and can remain behaviorally equivalent while the rewrite is redundant; alias and append/pop mutator cases can pass when sampled queries do not trigger a divergence. The current labeled CSV is preserved. The mutator-family labels remain unsuitable as universal safety ground truth until adversarial mutation-triggering cases or human adjudication are added.
+
+### Real mined examples: annotation status and format
+
+`real_mined_candidates.csv` contains 96 mined candidates. At the latest repository inspection, all seven reviewer/adjudication columns are empty; these rows are **not human-labelled** and were not used as held-out real-code evidence.
+
+For each row, two independent reviewers should fill `annotator_1_safe`, `annotator_1_worth`, and `annotator_1_notes`, and the equivalent `annotator_2_*` fields. Boolean fields must be `true` or `false`; notes should state the semantic preconditions, mutation/alias/hashability analysis, and benchmark basis for worth. A third reviewer should fill `adjudicated_label` with a documented value (`safe_and_worth`, `safe_not_worth`, `unsafe`, or `uncertain`) and rationale. Empty values mean unreviewed; do not infer a human label from `y_safe`.
+
 > [!NOTE]
 > **Performance Measurement Variability**
 >

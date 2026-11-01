@@ -40,9 +40,10 @@ from ranking.tiers import compare_tiers, tier_priority
 # Default weights (used when YAML is unavailable)
 # ─────────────────────────────────────────────────────────────────────────────
 _DEFAULTS = {
-    "w_speed": 0.60,
+    "w_speed": 0.55,
     "w_memory": 0.15,
     "w_energy": 0.25,
+    "w_quality": 0.05,
     "lambda_r": 0.25,
     "lambda_c": 0.10,
 }
@@ -79,6 +80,7 @@ class ScoringResult:
     x_speed: float = 0.0
     x_memory: float = 0.0
     x_energy: float = 0.0
+    x_quality: float = 0.0
     utility: float = 0.0
     risk_penalty: float = 0.0
     complexity_penalty: float = 0.0
@@ -113,7 +115,7 @@ def _compute_x_speed(
 
     Missing / unavailable: returns 0.0.
     """
-    if runtime_speedup is None:
+    if runtime_speedup is None or str(runtime_speedup.value_kind) not in ("measured", "estimated"):
         return 0.0
     kind = str(runtime_speedup.value_kind)
     if kind == "unavailable":
@@ -126,7 +128,7 @@ def _compute_x_speed(
     else:
         raw = speedup_val - 1.0
 
-    return max(0.0, _apply_dead_zone(raw))
+    return min(1.0, max(0.0, _apply_dead_zone(raw)))
 
 
 def _compute_x_memory(memory_reduction: Optional[MetricValue]) -> float:
@@ -137,9 +139,9 @@ def _compute_x_memory(memory_reduction: Optional[MetricValue]) -> float:
     if memory_reduction is None:
         return 0.0
     kind = str(memory_reduction.value_kind)
-    if kind == "unavailable":
+    if kind not in ("measured", "estimated"):
         return 0.0
-    return float(memory_reduction.value)
+    return min(1.0, max(0.0, float(memory_reduction.value)))
 
 
 def _compute_x_energy(energy_saving: Optional[MetricValue]) -> float:
@@ -152,11 +154,18 @@ def _compute_x_energy(energy_saving: Optional[MetricValue]) -> float:
     kind = str(energy_saving.value_kind)
     if kind not in ("measured", "estimated"):
         return 0.0
-    return float(energy_saving.value)
+    return min(1.0, max(0.0, float(energy_saving.value)))
+
+
+def _compute_x_quality(quality_delta: Optional[MetricValue]) -> float:
+    """Use a positive predicted quality delta as a bounded utility component."""
+    if quality_delta is None or str(quality_delta.value_kind) != "predicted":
+        return 0.0
+    return min(1.0, max(0.0, float(quality_delta.value)))
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Risk and complexity scores (placeholder logic, extensible)
+# Explicit caller-supplied risk and complexity signals.
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _compute_risk_score(candidate: CandidateRankInput) -> float:
@@ -164,19 +173,17 @@ def _compute_risk_score(candidate: CandidateRankInput) -> float:
     Risk score in [0, 1] based on verification status and available fields.
     Higher = riskier.
 
-    Currently: 0.0 (all eligible candidates have verification_passed=True).
-    Can be extended with failed_test_count or other risk signals.
+    Unknown risk remains neutral; callers may supply an assessed signal.
     """
-    return 0.0
+    return candidate.risk_score if candidate.risk_score is not None else 0.0
 
 
 def _compute_complexity_score(candidate: CandidateRankInput) -> float:
     """
     Complexity score in [0, 1].
-    Currently: 0.0 (no complexity signals on CandidateRankInput).
-    Can be extended with AST complexity metadata.
+    Unknown complexity remains neutral; callers may supply an assessed signal.
     """
-    return 0.0
+    return candidate.complexity_score if candidate.complexity_score is not None else 0.0
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -187,7 +194,7 @@ class CandidateScorer:
     """
     Score a list of candidates using the Phase 2 scoring formula.
 
-    This is a NEW implementation separate from CandidateRanker in ranker.py.
+    This is the canonical implementation used by the API compatibility ranker.
     """
 
     def __init__(self, weights: Optional[dict[str, float]] = None) -> None:
@@ -228,25 +235,31 @@ class CandidateScorer:
         x_speed = _compute_x_speed(candidate.runtime_speedup, ci_lower)
         x_mem = _compute_x_memory(candidate.memory_reduction)
         x_energy = _compute_x_energy(candidate.energy_saving)
+        x_quality = _compute_x_quality(candidate.quality_delta)
 
         # Determine which weights are "active" (metric is available / contributes)
         speed_available = (
             candidate.runtime_speedup is not None
-            and str(candidate.runtime_speedup.value_kind) != "unavailable"
+            and str(candidate.runtime_speedup.value_kind) in ("measured", "estimated")
         )
         mem_available = (
             candidate.memory_reduction is not None
-            and str(candidate.memory_reduction.value_kind) != "unavailable"
+            and str(candidate.memory_reduction.value_kind) in ("measured", "estimated")
         )
         energy_available = (
             candidate.energy_saving is not None
             and str(candidate.energy_saving.value_kind) in ("measured", "estimated")
+        )
+        quality_available = (
+            candidate.quality_delta is not None
+            and str(candidate.quality_delta.value_kind) == "predicted"
         )
 
         available_weight = (
             (w["w_speed"] if speed_available else 0.0)
             + (w["w_memory"] if mem_available else 0.0)
             + (w["w_energy"] if energy_available else 0.0)
+            + (w["w_quality"] if quality_available else 0.0)
         )
 
         if available_weight > 0:
@@ -254,6 +267,7 @@ class CandidateScorer:
                 w["w_speed"] * x_speed
                 + w["w_memory"] * x_mem
                 + w["w_energy"] * x_energy
+                + w["w_quality"] * x_quality
             ) / available_weight
         else:
             utility = 0.0
@@ -262,6 +276,32 @@ class CandidateScorer:
         complexity_score = _compute_complexity_score(candidate)
 
         final_score = utility - w["lambda_r"] * risk_score - w["lambda_c"] * complexity_score
+        final_score = min(1.0, max(0.0, final_score))
+        if available_weight == 0:
+            return ScoringResult(
+                candidate_id=candidate.candidate_id,
+                eligible=False,
+                ineligibility_reason="no_usable_evidence",
+                tier=eligibility.tier,
+                score=None,
+                weights_used=dict(w),
+            )
+        if final_score <= 0.0:
+            return ScoringResult(
+                candidate_id=candidate.candidate_id,
+                eligible=False,
+                ineligibility_reason="no_positive_benefit",
+                tier=eligibility.tier,
+                score=None,
+                x_speed=x_speed,
+                x_memory=x_mem,
+                x_energy=x_energy,
+                x_quality=x_quality,
+                utility=utility,
+                risk_penalty=w["lambda_r"] * risk_score,
+                complexity_penalty=w["lambda_c"] * complexity_score,
+                weights_used=dict(w),
+            )
 
         return ScoringResult(
             candidate_id=candidate.candidate_id,
@@ -272,6 +312,7 @@ class CandidateScorer:
             x_speed=x_speed,
             x_memory=x_mem,
             x_energy=x_energy,
+            x_quality=x_quality,
             utility=utility,
             risk_penalty=w["lambda_r"] * risk_score,
             complexity_penalty=w["lambda_c"] * complexity_score,
@@ -319,5 +360,6 @@ class CandidateScorer:
                 r.candidate_id,
             )
         )
+        ineligible.sort(key=lambda result: (result.ineligibility_reason or "", result.candidate_id))
 
         return scored + ineligible

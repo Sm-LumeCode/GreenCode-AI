@@ -4,14 +4,16 @@
 
 GreenCode AI is a developer tool that analyzes software repositories to detect computationally inefficient code, generates candidate optimizations, verifies correctness via isolated sandboxes, empirically measures runtime/resource usage, estimates energy and carbon savings, and ranks proposals for developer review.
 
+The Member 1 API supplies detection, candidate-generation, ranking, and feedback interfaces. Member 3 owns the complete Member 1–Member 2 application orchestration. Provider configuration and mock transport tests do not prove real provider connectivity or operation. Synthetic evaluation does not prove generalization to real code; unavailable measurements remain unavailable.
+
 ## Key Features
 
-- **Genuine ML Opportunity Detector**: Scikit-Learn supervised model trained on AST feature vectors (cyclomatic complexity, loop depth, function call frequency, memory allocation, repeated computations).
+- **Rule-based Opportunity Detector**: deterministic rules are authoritative. The evaluated ML model failed the adoption gate and is not adopted; synthetic evaluation does not establish real-code generalization.
 - **Extensible Language Adapter Architecture**: Modular design supporting Python, JavaScript/TypeScript, SQL, Java, etc.
 - **Provider-Agnostic AI Engine**: Clean `AIProvider` interface supporting LLMs (Groq, Ollama) and local template engines.
 - **Strict Sandbox Verification**: Candidates are built and tested in isolated temporary worktrees. Patches that break tests are **immediately discarded**.
 - **Empirical Benchmarking**: Real high-precision runtime measurements, CPU % utilization, and memory usage (MB) using `psutil`.
-- **Software Carbon Intensity (SCI) Energy Modeling**: Defensible TDP-scaled energy (Joules/kWh) and operational carbon ($gCO_2$) impact estimates.
+- **Energy and carbon estimates**: metrics are reported only when supported by the relevant model inputs. Unavailable metrics remain unavailable; estimates are not physical measurements.
 - **Interactive Green Diff**: Clean side-by-side diff with Accept/Reject workflow.
 - **Learning Loop**: Experiment store (`SQLite` / opt-in JSONL) tracking metrics and developer choices for continuous ML retraining.
 

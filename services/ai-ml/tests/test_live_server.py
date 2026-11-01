@@ -5,6 +5,7 @@ import json
 from unittest.mock import patch
 from httpx import ASGITransport, AsyncClient
 import pytest
+from pydantic import SecretStr
 
 from app.config import settings
 from app.main import app
@@ -15,7 +16,7 @@ from generation.providers.groq import GroqProvider
 async def live_client(monkeypatch):
     monkeypatch.setattr(settings, "greencode_mode", "live")
     monkeypatch.setattr(settings, "llm_provider", "groq")
-    monkeypatch.setattr(settings, "groq_api_key", "your-groq-api-key-here")  # placeholder
+    monkeypatch.setattr(settings, "groq_api_key", SecretStr("your-groq-api-key-here"))  # placeholder
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as c:
@@ -23,6 +24,34 @@ async def live_client(monkeypatch):
 
 
 class TestLiveModeEndpoints:
+    @pytest.mark.asyncio
+    async def test_generate_provider_refusal_remains_refusal_over_http(self, live_client, monkeypatch):
+        from app.schemas.models import CandidateResponse
+        from generation.providers import factory
+
+        class RefusingProvider:
+            async def generate(self, request):
+                return CandidateResponse(
+                    opportunity_id=request.opportunity_id,
+                    optimized_code="unsafe candidate that must not escape",
+                    explanation="Unsafe mutation detected",
+                    origin="groq", provider="groq", status="refused",
+                    refusal="Container mutation makes this transformation unsafe.",
+                )
+
+        monkeypatch.setattr(factory, "get_provider", lambda *args, **kwargs: RefusingProvider())
+        response = await live_client.post("/generate", json={
+            "opportunity_id": "opp-http-refusal",
+            "original_code": "allowed = [1, 2]\nfor item in items:\n    if item in allowed:\n        pass\n",
+            "language": "python",
+            "pattern": "PY-MEM-001",
+        })
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["status"] == "refused"
+        assert payload["refusal"] == "Container mutation makes this transformation unsafe."
+        assert payload["optimized_code"] == ""
+
     @pytest.mark.asyncio
     async def test_health_reports_live_mode_and_model_unloaded(self, live_client):
         resp = await live_client.get("/health")
@@ -36,9 +65,9 @@ class TestLiveModeEndpoints:
         """Calling /generate with placeholder/missing key returns 502 with clear error."""
         payload = {
             "opportunity_id": "opp-live-1",
-            "original_code": "def fn(): pass",
+            "original_code": "def fn(items, allowed):\n    for item in items:\n        if item in allowed:\n            pass\n",
             "language": "python",
-            "pattern": "R-LOOP-NESTED",
+            "pattern": "PY-MEM-001",
         }
         resp = await live_client.post("/generate", json=payload)
         assert resp.status_code == 502
@@ -59,12 +88,12 @@ class TestLiveModeEndpoints:
 
     @pytest.mark.asyncio
     async def test_generate_live_success_with_groq(self, live_client, monkeypatch):
-        monkeypatch.setattr(settings, "groq_api_key", "gsk_real_test_key_123")
+        monkeypatch.setattr(settings, "groq_api_key", SecretStr("gsk_real_test_key_123"))
         payload = {
             "opportunity_id": "opp-live-3",
-            "original_code": "def fn(): pass",
+            "original_code": "def fn(items, allowed):\n    for item in items:\n        if item in allowed:\n            pass\n",
             "language": "python",
-            "pattern": "R-LOOP-NESTED",
+            "pattern": "PY-MEM-001",
         }
         groq_resp = json.dumps({
             "optimized_code": "def fn(): return 'optimized'",

@@ -73,11 +73,10 @@ def _assign_tier(candidate: CandidateRankInput) -> EvidenceTier:
     Tier B (estimated):  runtime_speedup.value_kind == "estimated"
     Tier C (demo_only):  no measured/estimated runtime speedup present
     """
-    rt = candidate.runtime_speedup
-    if rt is not None:
-        kind = str(rt.value_kind)
-        if kind == "measured":
-            return "measured"
-        if kind == "estimated":
-            return "estimated"
+    metrics = (candidate.runtime_speedup, candidate.memory_reduction, candidate.energy_saving)
+    kinds = {str(metric.value_kind) for metric in metrics if metric is not None}
+    if "measured" in kinds:
+        return "measured"
+    if "estimated" in kinds:
+        return "estimated"
     return "demo_only"

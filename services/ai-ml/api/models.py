@@ -139,6 +139,9 @@ class GenerateRequest(BaseModel):
     pattern: str
     provider: Optional[ProviderName] = None
     model: Optional[str] = None
+    category: Optional[str] = None
+    target_start_line: Optional[int] = Field(default=None, ge=1)
+    target_end_line: Optional[int] = Field(default=None, ge=1)
 
 
 class Candidate(BaseModel):
@@ -199,6 +202,8 @@ class CandidateRankInput(BaseModel):
     memory_reduction: Optional[MetricValue] = None
     energy_saving: Optional[MetricValue] = None
     quality_delta: Optional[MetricValue] = None
+    risk_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    complexity_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
 
 
 class ScoreBreakdown(BaseModel):
@@ -221,6 +226,7 @@ class RankedCandidate(BaseModel):
     score: Optional[MetricValue] = None
     score_breakdown: Optional[ScoreBreakdown] = None
     rank: Optional[int] = None
+    explanation: str = ""
 
 
 class RankRequest(BaseModel):
@@ -256,6 +262,7 @@ class FeedbackRecord(BaseModel):
 
 class FeedbackRequest(BaseModel):
     """Feedback request received from client extensions."""
+    model_config = ConfigDict(extra="forbid")
     candidate_id: str
     opportunity_id: str
     decision: DecisionKind
@@ -263,6 +270,7 @@ class FeedbackRequest(BaseModel):
     pattern: Optional[str] = None
     score: Optional[float] = None
     features_snapshot: Optional[dict[str, Any]] = None
+    code_region_hash: Optional[str] = Field(default=None, pattern=r"^[0-9a-fA-F]{64}$")
 
 
 class FeedbackResponse(BaseModel):

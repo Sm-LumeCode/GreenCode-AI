@@ -3,39 +3,51 @@
   "total_seeded_cases": 30,
   "providers": {
     "demo": {
+      "status": "SUCCESSFUL",
+      "attempted_calls": 30,
+      "successful_responses": 30,
+      "failed_calls": 0,
       "tested": 30,
       "json_validity_rate": 1.0,
       "guard_pass_rate": 0.7,
       "test_pass_rate": 0.6666666666666666,
       "median_latency_ms": 0.4988000000594184,
-      "median_speedup": 1.4,
+      "median_speedup": null,
       "failure_counts": {
         "generation_refusal_or_empty": 9,
         "execution_error_TypeError": 1
       }
     },
     "groq": {
-      "status": "TESTED",
-      "reason": null,
-      "tested": 30,
-      "json_validity_rate": 0.0,
-      "guard_pass_rate": 0.0,
-      "test_pass_rate": 0.0,
-      "median_latency_ms": 0.0,
-      "median_speedup": 1.0,
+      "status": "ATTEMPTED_FAILED",
+      "reason": "All 30 attempted provider calls failed with ProviderError (401 authentication failure).",
+      "attempted_calls": 30,
+      "successful_responses": 0,
+      "failed_calls": 30,
+      "tested": 0,
+      "not_tested_cases": 0,
+      "json_validity_rate": null,
+      "guard_pass_rate": null,
+      "test_pass_rate": null,
+      "median_latency_ms": null,
+      "median_speedup": null,
       "failure_counts": {
         "provider_error_ProviderError": 30
       }
     },
     "ollama": {
-      "status": "TESTED",
-      "reason": null,
-      "tested": 30,
-      "json_validity_rate": 0.0,
-      "guard_pass_rate": 0.0,
-      "test_pass_rate": 0.0,
-      "median_latency_ms": 0.0,
-      "median_speedup": 1.0,
+      "status": "ATTEMPTED_FAILED",
+      "reason": "All 30 attempted calls failed with ProviderError because the Ollama server was unavailable.",
+      "attempted_calls": 30,
+      "successful_responses": 0,
+      "failed_calls": 30,
+      "tested": 0,
+      "not_tested_cases": 0,
+      "json_validity_rate": null,
+      "guard_pass_rate": null,
+      "test_pass_rate": null,
+      "median_latency_ms": null,
+      "median_speedup": null,
       "failure_counts": {
         "provider_error_ProviderError": 30
       }

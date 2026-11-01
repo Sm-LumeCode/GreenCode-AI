@@ -13,6 +13,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 from app.schemas.models import CandidateResponse, GenerateRequest
+from generation.prompts.builder import PromptBuilder, PromptBundle
 
 
 class ProviderError(RuntimeError):
@@ -24,6 +25,30 @@ class AIProvider(ABC):
 
     #: Set by concrete classes; used to stamp candidate.origin/provider
     PROVIDER_NAME: str = ""
+
+    def _build_prompt(self, request: GenerateRequest) -> PromptBundle:
+        """Build the canonical, budget-limited prompt shared by all providers."""
+        source_lines = request.original_code.splitlines()
+        start = request.target_start_line or 1
+        end = request.target_end_line or max(1, len(source_lines))
+        if end < start or start > max(1, len(source_lines)):
+            raise ProviderError("Invalid target source range")
+        end = min(end, max(1, len(source_lines)))
+        target = "\n".join(source_lines[start - 1:end])
+        if not target.strip():
+            raise ProviderError("Target source range is empty")
+        bundle = PromptBuilder().build(
+            language=request.language,
+            pattern=request.pattern,
+            category=request.category or _category_for_pattern(request.pattern),
+            target_code=target,
+            full_source=request.original_code,
+            target_start_line=start,
+            target_end_line=end,
+        )
+        if bundle.estimated_tokens > PromptBuilder.MAX_TOKEN_BUDGET:
+            raise ProviderError("Prompt exceeds configured token budget")
+        return bundle
 
     @abstractmethod
     async def generate(self, request: GenerateRequest) -> CandidateResponse:
@@ -38,12 +63,10 @@ class AIProvider(ABC):
         """
         ...
 
-    def _build_system_prompt(self, pattern: str, language: str) -> str:
-        return (
-            "You are a code-optimization assistant. "
-            f"You detected pattern '{pattern}' in {language} code. "
-            "Respond ONLY with a valid JSON object containing exactly these keys:\n"
-            '  "optimized_code": "<complete optimized function as a string>",\n'
-            '  "explanation": "<one paragraph plain-text explanation>"\n'
-            "Do NOT include markdown, commentary, or any other keys."
-        )
+def _category_for_pattern(pattern: str) -> str:
+    normalized = pattern.upper()
+    if "MEM" in normalized or "ALLOC" in normalized:
+        return "MEMORY"
+    if "LOOP" in normalized or "CALL" in normalized or "COMPLEX" in normalized:
+        return "RUNTIME"
+    return "GENERAL"

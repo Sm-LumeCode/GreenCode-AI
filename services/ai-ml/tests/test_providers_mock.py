@@ -58,6 +58,15 @@ class TestGroqProviderMock:
         """Groq returns successful response with structured output."""
         def handler(request: httpx.Request) -> httpx.Response:
             payload = json.loads(request.content)
+            system = payload["messages"][0]["content"]
+            prompt = payload["messages"][1]["content"]
+            assert "MANDATORY CONSTRAINTS" in system
+            assert "Prompt template version:" in system
+            assert "PY-MEM-001 (MEMORY) in python" in prompt
+            assert "Target Code to Optimize" in prompt
+            assert "Required Candidate JSON Schema" in prompt
+            assert "Few-Shot Verified Examples" in prompt
+            assert "Respond ONLY" in prompt
             assert "response_format" in payload
             assert payload["response_format"]["type"] == "json_schema"
 
@@ -99,6 +108,13 @@ class TestGroqProviderMock:
             nonlocal call_count
             call_count += 1
             payload = json.loads(request.content)
+            system = payload["messages"][0]["content"]
+            prompt = payload["messages"][1]["content"]
+            assert "MANDATORY CONSTRAINTS" in system
+            assert "Prompt template version:" in system
+            assert "PY-MEM-001 (MEMORY) in python" in prompt
+            assert "Required Candidate JSON Schema" in prompt
+            assert "Few-Shot Verified Examples" in prompt
             if payload.get("response_format", {}).get("type") == "json_schema":
                 # Simulate Groq 400 for models lacking json_schema support
                 return httpx.Response(
@@ -133,6 +149,20 @@ class TestGroqProviderMock:
 
         with pytest.raises(ProviderError, match="401 Unauthorized"):
             await provider.generate(sample_request)
+
+    @pytest.mark.asyncio
+    async def test_groq_refusal_is_returned_as_refusal_not_candidate(self, mock_settings, sample_request):
+        def handler(request: httpx.Request) -> httpx.Response:
+            payload = json.loads(request.content)
+            assert "Prompt template version:" in payload["messages"][0]["content"]
+            refusal = {"refusal": "The target has unsafe side effects."}
+            return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(refusal)}}]})
+
+        provider = GroqProvider(mock_settings, transport=httpx.MockTransport(handler))
+        response = await provider.generate(sample_request)
+        assert response.status == "refused"
+        assert response.optimized_code == ""
+        assert response.refusal == "The target has unsafe side effects."
 
     @pytest.mark.asyncio
     async def test_groq_http_429_rate_limited(self, mock_settings, sample_request):
@@ -191,6 +221,26 @@ class TestOllamaProviderMock:
         assert "target_set" in response.optimized_code
 
     @pytest.mark.asyncio
+    async def test_target_range_and_surrounding_context_reach_ollama(self, mock_settings):
+        source = "header = 1\nfor x in items:\n    pass\nfooter = 2"
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            payload = json.loads(request.content)
+            prompt = payload["messages"][1]["content"]
+            assert "header = 1" in prompt
+            assert "footer = 2" in prompt
+            assert "for x in items:" in prompt
+            assert "category-X" in prompt
+            return httpx.Response(200, json={"message": {"content": json.dumps({"candidate_code": "pass", "explanation": "ok"})}})
+
+        request = GenerateRequest(
+            opportunity_id="range-test", original_code=source, language="python",
+            pattern="PY-MEM-001", category="category-X", target_start_line=2, target_end_line=3,
+        )
+        provider = OllamaProvider(mock_settings, transport=httpx.MockTransport(handler))
+        await provider.generate(request)
+
+    @pytest.mark.asyncio
     async def test_ollama_model_404_error(self, mock_settings, sample_request):
         """Ollama model not found returns ProviderError suggesting ollama pull."""
         def handler(request: httpx.Request) -> httpx.Response:
@@ -204,6 +254,78 @@ class TestOllamaProviderMock:
 
 
 class TestProviderChainMock:
+    @pytest.mark.asyncio
+    async def test_primary_refusal_is_preserved_without_fallback(self, mock_settings, sample_request):
+        from app.schemas.models import CandidateResponse
+        from generation.providers.base import AIProvider
+
+        class Refuser(AIProvider):
+            PROVIDER_NAME = "groq"
+            async def generate(self, request: GenerateRequest) -> CandidateResponse:
+                return CandidateResponse(
+                    opportunity_id=request.opportunity_id, optimized_code="",
+                    explanation="unsafe", origin="llm", provider="groq",
+                    refusal="unsafe target", status="refused",
+                )
+
+        class MustNotRun(AIProvider):
+            PROVIDER_NAME = "ollama"
+            async def generate(self, request: GenerateRequest) -> CandidateResponse:
+                raise AssertionError("fallback must not run after refusal")
+
+        response = await ProviderChain(mock_settings, providers=[Refuser(), MustNotRun()]).generate(sample_request)
+        assert response.refusal == "unsafe target"
+        assert response.status == "refused"
+
+    @pytest.mark.asyncio
+    async def test_fallback_refusal_remains_refusal(self, mock_settings, sample_request):
+        from app.schemas.models import CandidateResponse
+        from generation.providers.base import AIProvider, ProviderError
+
+        class Failing(AIProvider):
+            PROVIDER_NAME = "groq"
+            async def generate(self, request: GenerateRequest) -> CandidateResponse:
+                raise ProviderError("503 server error")
+
+        class Refuser(AIProvider):
+            PROVIDER_NAME = "ollama"
+            async def generate(self, request: GenerateRequest) -> CandidateResponse:
+                return CandidateResponse(
+                    opportunity_id=request.opportunity_id, optimized_code="",
+                    explanation="unsafe", origin="llm", provider="ollama",
+                    refusal="unsafe target", status="refused",
+                )
+
+        response = await ProviderChain(
+            mock_settings, providers=[Failing(), Refuser()], max_retries_per_provider=0,
+        ).generate(sample_request)
+        assert response.refusal == "unsafe target"
+        assert response.status == "refused"
+
+    @pytest.mark.asyncio
+    async def test_malformed_primary_then_fallback_success(self, mock_settings, sample_request):
+        from app.schemas.models import CandidateResponse
+        from generation.providers.base import AIProvider, ProviderError
+
+        class Malformed(AIProvider):
+            PROVIDER_NAME = "groq"
+            async def generate(self, request: GenerateRequest) -> CandidateResponse:
+                raise ProviderError("non-JSON response")
+
+        class Good(AIProvider):
+            PROVIDER_NAME = "ollama"
+            async def generate(self, request: GenerateRequest) -> CandidateResponse:
+                return CandidateResponse(
+                    opportunity_id=request.opportunity_id, optimized_code="x = 1",
+                    explanation="ok", origin="llm", provider="ollama",
+                )
+
+        response = await ProviderChain(
+            mock_settings, providers=[Malformed(), Good()], max_retries_per_provider=0,
+        ).generate(sample_request)
+        assert response.optimized_code == "x = 1"
+        assert response.status.startswith("fallback:")
+
     @pytest.mark.asyncio
     async def test_chain_success_on_primary_groq(self, mock_settings, sample_request):
         """Chain returns 'ok' status when primary provider (Groq) succeeds."""

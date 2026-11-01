@@ -47,6 +47,9 @@ class BakeoffResult:
     provider: str
     total_cases: int = 0
     tested_cases: int = 0
+    attempted_calls: int = 0
+    successful_responses: int = 0
+    failed_calls: int = 0
     not_tested_cases: int = 0
     not_tested_reason: Optional[str] = None
     json_valid_count: int = 0
@@ -57,29 +60,50 @@ class BakeoffResult:
     failure_counts: dict[str, int] = field(default_factory=dict)
 
     @property
-    def json_validity_rate(self) -> float:
-        return (self.json_valid_count / self.tested_cases) if self.tested_cases else 0.0
+    def status(self) -> str:
+        if self.attempted_calls == 0:
+            return "NOT TESTED"
+        if self.successful_responses == 0:
+            return "ATTEMPTED_FAILED"
+        if self.failed_calls:
+            return "PARTIAL"
+        return "SUCCESSFUL"
 
     @property
-    def guard_pass_rate(self) -> float:
-        return (self.guard_pass_count / self.tested_cases) if self.tested_cases else 0.0
+    def status_reason(self) -> Optional[str]:
+        if self.not_tested_reason:
+            return self.not_tested_reason
+        if self.status == "ATTEMPTED_FAILED":
+            kinds = ", ".join(sorted(self.failure_counts))
+            return f"All {self.attempted_calls} attempted provider calls failed ({kinds})."
+        if self.status == "PARTIAL":
+            return f"{self.failed_calls} of {self.attempted_calls} provider calls failed."
+        return None
 
     @property
-    def test_pass_rate(self) -> float:
-        return (self.test_pass_count / self.tested_cases) if self.tested_cases else 0.0
+    def json_validity_rate(self) -> Optional[float]:
+        return (self.json_valid_count / self.tested_cases) if self.tested_cases else None
 
     @property
-    def median_latency_ms(self) -> float:
+    def guard_pass_rate(self) -> Optional[float]:
+        return (self.guard_pass_count / self.tested_cases) if self.tested_cases else None
+
+    @property
+    def test_pass_rate(self) -> Optional[float]:
+        return (self.test_pass_count / self.tested_cases) if self.tested_cases else None
+
+    @property
+    def median_latency_ms(self) -> Optional[float]:
         if not self.latencies_ms:
-            return 0.0
+            return None
         s = sorted(self.latencies_ms)
         n = len(s)
         return (s[n // 2] if n % 2 == 1 else (s[n // 2 - 1] + s[n // 2]) / 2.0)
 
     @property
-    def median_speedup(self) -> float:
+    def median_speedup(self) -> Optional[float]:
         if not self.speedups:
-            return 1.0
+            return None
         s = sorted(self.speedups)
         n = len(s)
         return (s[n // 2] if n % 2 == 1 else (s[n // 2 - 1] + s[n // 2]) / 2.0)
@@ -119,8 +143,6 @@ async def evaluate_provider(
         res.failure_counts["unconfigured_or_offline"] = len(cases)
         return res
 
-    res.tested_cases = len(cases)
-
     for idx, case in enumerate(cases):
         orig_code = case.get("original_code", "")
         print(f"[{provider_name}] Evaluating case {idx+1}/{len(cases)}: {case.get('snippet_id')}", flush=True)
@@ -133,13 +155,16 @@ async def evaluate_provider(
         )
 
         t0 = time.perf_counter()
+        res.attempted_calls += 1
         try:
             cand = await provider_inst.generate(req)
+            res.successful_responses += 1
+            res.tested_cases += 1
             latency = (time.perf_counter() - t0) * 1000.0
             res.latencies_ms.append(latency)
 
             # JSON & Schema validity
-            if cand.status in ("ok", "rejected"):
+            if cand.status in ("ok", "rejected", "refused"):
                 res.json_valid_count += 1
 
             if cand.status != "ok" or not cand.optimized_code.strip():
@@ -193,18 +218,16 @@ async def evaluate_provider(
                     res.failure_counts.get(f"execution_error_{type(exc).__name__}", 0) + 1
                 )
 
-            # Speedup from empirical baseline
-            try:
-                sp = float(case.get("median_speedup", 1.0))
-                res.speedups.append(sp)
-            except ValueError:
-                res.speedups.append(1.0)
+            # This bake-off does not benchmark generated code. Dataset-row
+            # speedups are not attributable to this provider response.
 
         except ProviderError as pe:
+            res.failed_calls += 1
             res.failure_counts[f"provider_error_{type(pe).__name__}"] = (
                 res.failure_counts.get(f"provider_error_{type(pe).__name__}", 0) + 1
             )
         except Exception as exc:
+            res.failed_calls += 1
             res.failure_counts[f"unexpected_{type(exc).__name__}"] = (
                 res.failure_counts.get(f"unexpected_{type(exc).__name__}", 0) + 1
             )
@@ -227,7 +250,7 @@ async def run_bakeoff(output_json: Optional[Path] = None) -> dict[str, Any]:
     demo_res = await evaluate_provider("demo", demo_provider, cases)
 
     # 2. Groq Provider
-    if settings.groq_api_key.get_secret_value().strip():
+    if settings.get_groq_api_key().strip():
         groq_provider = GroqProvider(settings)
         groq_res = await evaluate_provider("groq", groq_provider, cases)
     else:
@@ -264,6 +287,10 @@ async def run_bakeoff(output_json: Optional[Path] = None) -> dict[str, Any]:
         "total_seeded_cases": len(cases),
         "providers": {
             "demo": {
+                "status": demo_res.status,
+                "attempted_calls": demo_res.attempted_calls,
+                "successful_responses": demo_res.successful_responses,
+                "failed_calls": demo_res.failed_calls,
                 "tested": demo_res.tested_cases,
                 "json_validity_rate": demo_res.json_validity_rate,
                 "guard_pass_rate": demo_res.guard_pass_rate,
@@ -273,8 +300,11 @@ async def run_bakeoff(output_json: Optional[Path] = None) -> dict[str, Any]:
                 "failure_counts": demo_res.failure_counts,
             },
             "groq": {
-                "status": "NOT TESTED" if groq_res.not_tested_cases else "TESTED",
-                "reason": groq_res.not_tested_reason,
+                "status": groq_res.status,
+                "reason": groq_res.status_reason,
+                "attempted_calls": groq_res.attempted_calls,
+                "successful_responses": groq_res.successful_responses,
+                "failed_calls": groq_res.failed_calls,
                 "tested": groq_res.tested_cases,
                 "json_validity_rate": groq_res.json_validity_rate,
                 "guard_pass_rate": groq_res.guard_pass_rate,
@@ -284,8 +314,11 @@ async def run_bakeoff(output_json: Optional[Path] = None) -> dict[str, Any]:
                 "failure_counts": groq_res.failure_counts,
             },
             "ollama": {
-                "status": "NOT TESTED" if ollama_res.not_tested_cases else "TESTED",
-                "reason": ollama_res.not_tested_reason,
+                "status": ollama_res.status,
+                "reason": ollama_res.status_reason,
+                "attempted_calls": ollama_res.attempted_calls,
+                "successful_responses": ollama_res.successful_responses,
+                "failed_calls": ollama_res.failed_calls,
                 "tested": ollama_res.tested_cases,
                 "json_validity_rate": ollama_res.json_validity_rate,
                 "guard_pass_rate": ollama_res.guard_pass_rate,
@@ -313,15 +346,23 @@ def main() -> int:
     print("=" * 65)
     for p_name, p_data in results["providers"].items():
         print(f"\nProvider: {p_name}")
-        if p_data.get("status") == "NOT TESTED":
-            print(f"  Status            : NOT TESTED ({p_data.get('reason')})")
+        if p_data.get("status") in ("NOT TESTED", "ATTEMPTED_FAILED"):
+            print(f"  Status            : {p_data.get('status')} ({p_data.get('reason') or 'no successful provider responses'})")
+            print(f"  Calls attempted   : {p_data.get('attempted_calls', 0)}")
+            print(f"  Successful replies: {p_data.get('successful_responses', 0)}")
+            print(f"  Failed calls      : {p_data.get('failed_calls', 0)}")
         else:
+            print(f"  Status            : {p_data['status']}")
+            print(f"  Successful replies: {p_data['successful_responses']}")
+            print(f"  Failed calls      : {p_data['failed_calls']}")
             print(f"  Tested Cases      : {p_data['tested']}")
             print(f"  JSON Validity Rate: {p_data['json_validity_rate']:.1%}")
             print(f"  Guard Pass Rate   : {p_data['guard_pass_rate']:.1%}")
             print(f"  Test Pass Rate    : {p_data['test_pass_rate']:.1%}")
-            print(f"  Median Latency    : {p_data['median_latency_ms']:.2f} ms")
-            print(f"  Median Speedup    : {p_data['median_speedup']:.2f}x")
+            latency = p_data["median_latency_ms"]
+            speedup = p_data["median_speedup"]
+            print(f"  Median Latency    : {latency:.2f} ms" if latency is not None else "  Median Latency    : N/A")
+            print(f"  Median Speedup    : {speedup:.2f}x" if speedup is not None else "  Median Speedup    : N/A (not benchmarked)")
             print(f"  Failure Counts    : {p_data['failure_counts']}")
 
     return 0

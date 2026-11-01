@@ -26,6 +26,9 @@ def _sanitize_secrets(message: str) -> str:
     message = re.sub(r"gsk_[a-zA-Z0-9_-]{20,}", "gsk_***[MASKED]***", message)
     # Mask bearer tokens
     message = re.sub(r"Bearer\s+[a-zA-Z0-9_\-\.]{15,}", "Bearer ***[MASKED]***", message)
+    configured_key = settings.get_groq_api_key()
+    if configured_key:
+        message = message.replace(configured_key, "***[MASKED]***")
     return message
 
 

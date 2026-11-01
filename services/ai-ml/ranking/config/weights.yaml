@@ -1,10 +1,9 @@
 # ranking/config/weights.yaml
-# Scoring weights for new scoring.py implementation (Phase 2, Part B)
-# NOTE: These differ from the existing ranker.py settings (0.4/0.2/0.3/0.1).
-# Do NOT modify ranker.py — scoring.py is a separate implementation.
+# Authoritative API scoring weights (ranking/scoring.py).
 
-w_speed: 0.60     # weight for speed (runtime speedup) component
+w_speed: 0.55     # weight for speed (runtime speedup) component
 w_memory: 0.15    # weight for memory reduction component
 w_energy: 0.25    # weight for energy saving component
+w_quality: 0.05   # weight for predicted positive quality delta
 lambda_r: 0.25    # risk penalty coefficient
 lambda_c: 0.10    # complexity penalty coefficient

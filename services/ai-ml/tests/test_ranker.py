@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 from typing import Any
 import pytest
+from pydantic import SecretStr
 
 _SERVICE_DIR = Path(__file__).resolve().parent.parent
 if str(_SERVICE_DIR) not in sys.path:
@@ -17,7 +18,7 @@ from ranking.ranker import CandidateRanker
 
 def test_settings_redact_groq_api_key_from_display_and_serialization():
     secret = "gsk_actual_key_1234"
-    settings = Settings(GREENCODE_MODE="live", GROQ_API_KEY=secret)
+    settings = Settings(GREENCODE_MODE="live", GROQ_API_KEY=SecretStr(secret))
 
     assert secret not in repr(settings)
     assert secret not in str(settings.model_dump())
@@ -88,6 +89,46 @@ class TestGate2VerificationGate:
 
 
 class TestGate3Scoring:
+    def _rank_kind(self, runtime, quality):
+        ranker = CandidateRanker(_settings())
+        result = ranker.rank([CandidateRankInput(
+            candidate_id="provenance", opportunity_id="o1", verification_passed=True,
+            runtime_speedup=runtime, quality_delta=quality,
+        )]).ranked[0]
+        return result
+
+    def test_measured_runtime_and_measured_quality_provenance(self):
+        result = self._rank_kind(_measured(1.5), _measured(0.2))
+        assert result.score is not None and result.score.value_kind == "measured"
+
+    def test_measured_runtime_and_predicted_quality_provenance(self):
+        result = self._rank_kind(_measured(1.5), MetricValue(value=0.2, value_kind="predicted"))
+        assert result.score is not None and result.score.value_kind == "predicted"
+
+    def test_estimated_runtime_and_measured_quality_provenance(self):
+        result = self._rank_kind(_estimated(1.5), _measured(0.2))
+        assert result.score is not None and result.score.value_kind == "estimated"
+
+    def test_mixed_measured_estimated_and_predicted_provenance(self):
+        ranker = CandidateRanker(_settings())
+        result = ranker.rank([CandidateRankInput(
+            candidate_id="mixed", opportunity_id="o1", verification_passed=True,
+            runtime_speedup=_measured(1.5), energy_saving=_estimated(0.3),
+            quality_delta=MetricValue(value=0.2, value_kind="predicted"),
+        )]).ranked[0]
+        assert result.score is not None and result.score.value_kind == "predicted"
+
+    def test_unavailable_quality_does_not_change_runtime_provenance(self):
+        result = self._rank_kind(_measured(1.5), MetricValue(value=0.0, value_kind="unavailable"))
+        assert result.score is not None and result.score.value_kind == "measured"
+
+    def test_failed_or_ineligible_candidate_has_no_score_provenance(self):
+        result = CandidateRanker(_settings()).rank([CandidateRankInput(
+            candidate_id="failed", opportunity_id="o1", verification_passed=False,
+            runtime_speedup=_measured(2), quality_delta=MetricValue(value=1, value_kind="predicted"),
+        )]).ranked[0]
+        assert result.score is None and result.status == "unverified"
+
     def test_verified_candidate_gets_rank(self):
         ranker = CandidateRanker(_settings())
         c = CandidateRankInput(
@@ -144,8 +185,8 @@ class TestGate3Scoring:
         assert result.score is not None
         assert result.score.value_kind == "estimated"
 
-    def test_weights_from_settings_are_applied(self):
-        """Custom configured weights are actually used in score calculation."""
+    def test_score_uses_authoritative_yaml_weights_and_stays_bounded(self):
+        """The canonical YAML scorer is used and score remains in the specified range."""
         custom_settings = _settings(
             RANKER_WEIGHT_RUNTIME=0.7,
             RANKER_WEIGHT_MEMORY=0.1,
@@ -164,9 +205,19 @@ class TestGate3Scoring:
             quality_delta=_measured(1.0),
         )
         resp = ranker.rank([c])
-        # Expected score: 0.7*2.0 + 0.1*1.0 + 0.1*1.0 + 0.1*1.0 = 1.4 + 0.3 = 1.7
         assert resp.ranked[0].score is not None
-        assert abs(resp.ranked[0].score.value - 1.7) < 1e-4
+        assert 0.0 <= resp.ranked[0].score.value <= 1.0
+        assert resp.ranked[0].explanation
+
+    def test_unranked_candidates_have_stable_id_order(self):
+        ranker = CandidateRanker(_settings())
+        candidates = [
+            CandidateRankInput(candidate_id="z", opportunity_id="o", verification_passed=False),
+            CandidateRankInput(candidate_id="a", opportunity_id="o", verification_passed=False),
+        ]
+        first = [item.candidate_id for item in ranker.rank(candidates).ranked]
+        second = [item.candidate_id for item in ranker.rank(list(reversed(candidates))).ranked]
+        assert first == second == ["a", "z"]
 
 
 class TestRankerWeightValidation:

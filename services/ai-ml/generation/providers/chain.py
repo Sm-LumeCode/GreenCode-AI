@@ -74,6 +74,11 @@ class ProviderChain(AIProvider):
                 provider, p_name, request, failures
             )
             if success_response is not None:
+                if success_response.refusal:
+                    success_response.status = "refused"
+                    success_response.origin = "llm" if p_name != "demo" else "demo_template"
+                    success_response.provider = p_name
+                    return success_response
                 # Stamp status according to whether fallbacks occurred
                 if not failures:
                     success_response.status = "ok"
@@ -94,7 +99,9 @@ class ProviderChain(AIProvider):
                 return success_response
 
         # All providers in chain failed
-        failure_summary = "; ".join(f"{p}: {tag} ({msg})" for p, tag, msg in failures)
+        # Provider exception messages can contain request metadata. Report only
+        # stable provider/error classifications, never exception text or headers.
+        failure_summary = "; ".join(f"{p}: {tag}" for p, tag, _ in failures)
         raise ProviderError(f"All providers in chain failed: {failure_summary}")
 
     async def _try_provider_with_resilience(
@@ -116,8 +123,13 @@ class ProviderChain(AIProvider):
                 # Attempt generation
                 response = await provider.generate(request)
 
-                # Check if response code is empty (or refusal)
-                if not response.optimized_code and not response.refusal:
+                # A refusal is an intentional provider outcome. Preserve it and
+                # stop the chain rather than retrying or treating it as a failure.
+                if response.refusal:
+                    return response
+
+                # Check if response code is empty.
+                if not response.optimized_code:
                     # Empty response might need a repair retry if not already done
                     if not repair_attempted and p_name != "demo":
                         repair_attempted = True
@@ -125,7 +137,8 @@ class ProviderChain(AIProvider):
                         repair_req = self._build_repair_request(
                             request, "Returned empty code. Candidate code must be provided."
                         )
-                        return await provider.generate(repair_req)
+                        repaired = await provider.generate(repair_req)
+                        return repaired
 
                 return response
 
@@ -153,7 +166,7 @@ class ProviderChain(AIProvider):
                         repaired = await provider.generate(repair_req)
                         return repaired
                     except Exception as rep_exc:
-                        failures.append((p_name, f"{p_name}_repair_failed", str(rep_exc)))
+                        failures.append((p_name, f"{p_name}_repair_failed", "redacted"))
                         return None
 
                 # 3. Rate limiting (429) & Server Errors (5xx) -> Backoff with jitter
@@ -192,7 +205,7 @@ class ProviderChain(AIProvider):
                 return None
 
             except Exception as exc:
-                failures.append((p_name, f"{p_name}_unexpected_error", str(exc)))
+                failures.append((p_name, f"{p_name}_unexpected_error", "redacted"))
                 return None
 
         return None
@@ -243,5 +256,8 @@ class ProviderChain(AIProvider):
             pattern=original_req.pattern,
             provider=original_req.provider,
             model=original_req.model,
+            category=original_req.category,
+            target_start_line=original_req.target_start_line,
+            target_end_line=original_req.target_end_line,
         )
 
