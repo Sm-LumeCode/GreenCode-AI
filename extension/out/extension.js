@@ -161,6 +161,42 @@ function activate(context) {
             triggerAutoAnalysis(editor.document);
         }
     });
+    // 12b. Handle document edits & Undo (Ctrl+Z): clear stale accepted decorations and re-analyze live
+    let changeDebounceTimer = null;
+    const changeDocDisposable = vscode.workspace.onDidChangeTextDocument((event) => {
+        const doc = event.document;
+        if (doc.languageId !== 'python' || doc.uri.scheme !== 'file') {
+            return;
+        }
+        // Clear any stale green applied highlights/badges from earlier accept
+        diffManager.clearAppliedDecorations(doc.uri);
+        if (changeDebounceTimer) {
+            clearTimeout(changeDebounceTimer);
+        }
+        changeDebounceTimer = setTimeout(async () => {
+            try {
+                const res = await pythonService.analyzeFile(doc.fileName, doc.getText());
+                if (res && res.status === 'success') {
+                    const opps = res.opportunities || [];
+                    if (opps.length > 0) {
+                        storageService.setOptimizations(doc.uri, opps);
+                        diagnosticsManager.updateDiagnostics(doc, opps);
+                        fileDecorationProvider.updateFile(doc.uri, opps.length);
+                    }
+                    else {
+                        storageService.clearOptimizations(doc.uri);
+                        diagnosticsManager.clearDiagnostics(doc.uri);
+                        fileDecorationProvider.updateFile(doc.uri, 0);
+                    }
+                    codeLensProvider.refresh();
+                    updateStatusBar();
+                }
+            }
+            catch (e) {
+                outputChannel.appendLine(`[Live Change Warning] ${doc.fileName}: ${e.message}`);
+            }
+        }, 350);
+    });
     // Safe document close: do NOT clear optimizations if just switching tabs or viewing diff
     const closeDocDisposable = vscode.workspace.onDidCloseTextDocument((doc) => {
         const isStillVisible = vscode.window.visibleTextEditors.some((e) => e.document.uri.toString() === doc.uri.toString());
@@ -227,7 +263,7 @@ function activate(context) {
     const statusEditorChange = vscode.window.onDidChangeActiveTextEditor(() => updateStatusBar());
     updateStatusBar();
     // 15. Push all disposables into context subscriptions
-    context.subscriptions.push(outputChannel, pythonService, diagnosticsManager, diffManager, fileDecorationProvider, fileDecorationDisposable, diffProviderDisposable, codeLensDisposable, analyzeCmdDisposable, scanWorkspaceCmdDisposable, scanFolderCmdDisposable, viewDiffCmdDisposable, acceptPatchCmdDisposable, rejectPatchCmdDisposable, clearDiagnosticsCmdDisposable, closeDocDisposable, openDocDisposable, saveDocDisposable, activeChangeDisposable, codeActionDisposable, selectionDisposable, statusBarItem, statusEditorChange);
+    context.subscriptions.push(outputChannel, pythonService, diagnosticsManager, diffManager, fileDecorationProvider, fileDecorationDisposable, diffProviderDisposable, codeLensDisposable, analyzeCmdDisposable, scanWorkspaceCmdDisposable, scanFolderCmdDisposable, viewDiffCmdDisposable, acceptPatchCmdDisposable, rejectPatchCmdDisposable, clearDiagnosticsCmdDisposable, closeDocDisposable, openDocDisposable, saveDocDisposable, activeChangeDisposable, changeDocDisposable, codeActionDisposable, selectionDisposable, statusBarItem, statusEditorChange);
 }
 function deactivate() {
     // Cleanup executed automatically via subscriptions

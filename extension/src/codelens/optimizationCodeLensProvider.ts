@@ -41,14 +41,14 @@ export class OptimizationCodeLensProvider implements vscode.CodeLensProvider {
       0
     );
 
-    // Top-of-file Lens: Prominent Energy Saved indicator at line 1
+    // Top-of-file Lens: Prominent Potential Energy Savings indicator at line 1
     const topRange = new vscode.Range(0, 0, 0, 0);
     lenses.push(
       new vscode.CodeLens(topRange, {
-        title: `⚡ Energy Saved by Optimizing: ~${totalJoules.toFixed(2)} Joules | ~${totalCarbon.toFixed(5)} g CO₂e avoided`,
+        title: `⚡ Potential Energy Savings: ~${totalJoules.toFixed(2)} Joules | ~${totalCarbon.toFixed(5)} g CO₂e (Click to Optimize)`,
         command: COMMANDS.VIEW_DIFF,
         arguments: [document.uri, activeOpt.opportunities[0].id],
-        tooltip: `GreenCode AI: Optimizing this file saves an estimated ${totalJoules.toFixed(2)} Joules and avoids ${totalCarbon.toFixed(5)} g CO₂e emissions. Click to review diff.`,
+        tooltip: `GreenCode AI: Optimizing this file can save an estimated ${totalJoules.toFixed(2)} Joules and avoid ${totalCarbon.toFixed(5)} g CO₂e emissions. Click to review diff.`,
       })
     );
 

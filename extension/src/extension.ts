@@ -201,6 +201,42 @@ export function activate(context: vscode.ExtensionContext): void {
     }
   });
 
+  // 12b. Handle document edits & Undo (Ctrl+Z): clear stale accepted decorations and re-analyze live
+  let changeDebounceTimer: NodeJS.Timeout | null = null;
+  const changeDocDisposable = vscode.workspace.onDidChangeTextDocument((event) => {
+    const doc = event.document;
+    if (doc.languageId !== 'python' || doc.uri.scheme !== 'file') {
+      return;
+    }
+    // Clear any stale green applied highlights/badges from earlier accept
+    diffManager.clearAppliedDecorations(doc.uri);
+
+    if (changeDebounceTimer) {
+      clearTimeout(changeDebounceTimer);
+    }
+    changeDebounceTimer = setTimeout(async () => {
+      try {
+        const res = await pythonService.analyzeFile(doc.fileName, doc.getText());
+        if (res && res.status === 'success') {
+          const opps = res.opportunities || [];
+          if (opps.length > 0) {
+            storageService.setOptimizations(doc.uri, opps);
+            diagnosticsManager.updateDiagnostics(doc, opps);
+            fileDecorationProvider.updateFile(doc.uri, opps.length);
+          } else {
+            storageService.clearOptimizations(doc.uri);
+            diagnosticsManager.clearDiagnostics(doc.uri);
+            fileDecorationProvider.updateFile(doc.uri, 0);
+          }
+          codeLensProvider.refresh();
+          updateStatusBar();
+        }
+      } catch (e) {
+        outputChannel.appendLine(`[Live Change Warning] ${doc.fileName}: ${(e as Error).message}`);
+      }
+    }, 350);
+  });
+
   // Safe document close: do NOT clear optimizations if just switching tabs or viewing diff
   const closeDocDisposable = vscode.workspace.onDidCloseTextDocument((doc) => {
     const isStillVisible = vscode.window.visibleTextEditors.some(
@@ -316,6 +352,7 @@ export function activate(context: vscode.ExtensionContext): void {
     openDocDisposable,
     saveDocDisposable,
     activeChangeDisposable,
+    changeDocDisposable,
     codeActionDisposable,
     selectionDisposable,
     statusBarItem,

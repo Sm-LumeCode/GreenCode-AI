@@ -118,18 +118,19 @@ export class DiagnosticsManager {
       {
         range: new vscode.Range(0, 0, 0, 0),
         hoverMessage: new vscode.MarkdownString(
-          `### ⚡ GreenCode AI: Energy Savings\n\n` +
-          `- **Energy Saved by Optimizing:** ~${totalJoules.toFixed(2)} Joules\n` +
-          `- **Carbon Avoided:** ~${totalCarbon.toFixed(5)} g CO₂e\n` +
-          `- **Opportunities:** ${opportunities.length} bottleneck(s) detected\n\n` +
-          `*Click "Review Diff" or CodeLens to inspect and accept candidate patches.*`
+          `### ⚡ GreenCode AI: Potential Energy Savings\n\n` +
+          `This file contains computational bottleneck(s) that are wasting energy.\n\n` +
+          `- **Potential Energy Savings:** ~${totalJoules.toFixed(2)} Joules\n` +
+          `- **Carbon Emissions Avoidable:** ~${totalCarbon.toFixed(5)} g CO₂e\n` +
+          `- **Bottlenecks Detected:** ${opportunities.length} issue(s)\n\n` +
+          `*Click "Review Diff" or CodeLens to inspect and accept the optimized code.*`
         ),
         renderOptions: {
           after: {
-            contentText: `   ⚡ Energy Saved by Optimizing: ~${totalJoules.toFixed(2)} J | ~${totalCarbon.toFixed(5)} g CO₂e`,
-            color: '#22c55e',
-            backgroundColor: 'rgba(34, 197, 94, 0.15)',
-            border: '1px solid rgba(34, 197, 94, 0.5)',
+            contentText: `   ⚡ Potential Savings: ~${totalJoules.toFixed(2)} J | ~${totalCarbon.toFixed(5)} g CO₂e (Not Optimized)`,
+            color: '#f59e0b',
+            backgroundColor: 'rgba(245, 158, 11, 0.15)',
+            border: '1px solid rgba(245, 158, 11, 0.55)',
             fontWeight: 'bold',
             fontStyle: 'normal',
             margin: '0 0 0 24px',

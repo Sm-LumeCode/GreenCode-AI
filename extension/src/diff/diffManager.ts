@@ -423,6 +423,18 @@ export class DiffManager implements vscode.TextDocumentContentProvider {
     );
   }
 
+  /**
+   * Clears applied green highlights and green badges when the user undos or edits code
+   */
+  public clearAppliedDecorations(documentUri: vscode.Uri): void {
+    for (const editor of vscode.window.visibleTextEditors) {
+      if (editor.document.uri.toString() === documentUri.toString()) {
+        editor.setDecorations(this.greenHighlightDecorationType, []);
+        editor.setDecorations(this.topCornerEnergyDecorationType, []);
+      }
+    }
+  }
+
   public dispose(): void {
     this.diffContentMap.clear();
     this.greenHighlightDecorationType.dispose();

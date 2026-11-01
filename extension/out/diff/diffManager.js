@@ -337,6 +337,17 @@ class DiffManager {
         }
         vscode.window.showInformationMessage(`GreenCode AI optimization rejected. Source code remains unchanged.`);
     }
+    /**
+     * Clears applied green highlights and green badges when the user undos or edits code
+     */
+    clearAppliedDecorations(documentUri) {
+        for (const editor of vscode.window.visibleTextEditors) {
+            if (editor.document.uri.toString() === documentUri.toString()) {
+                editor.setDecorations(this.greenHighlightDecorationType, []);
+                editor.setDecorations(this.topCornerEnergyDecorationType, []);
+            }
+        }
+    }
     dispose() {
         this.diffContentMap.clear();
         this.greenHighlightDecorationType.dispose();

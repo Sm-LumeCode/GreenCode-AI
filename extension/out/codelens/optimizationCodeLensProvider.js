@@ -60,13 +60,13 @@ class OptimizationCodeLensProvider {
         // Calculate total estimated energy and carbon savings for this file
         const totalJoules = activeOpt.opportunities.reduce((acc, o) => acc + (o.energy?.energy_joules || 3.42), 0);
         const totalCarbon = activeOpt.opportunities.reduce((acc, o) => acc + (o.carbon?.carbon_g_co2 || 0.000355), 0);
-        // Top-of-file Lens: Prominent Energy Saved indicator at line 1
+        // Top-of-file Lens: Prominent Potential Energy Savings indicator at line 1
         const topRange = new vscode.Range(0, 0, 0, 0);
         lenses.push(new vscode.CodeLens(topRange, {
-            title: `⚡ Energy Saved by Optimizing: ~${totalJoules.toFixed(2)} Joules | ~${totalCarbon.toFixed(5)} g CO₂e avoided`,
+            title: `⚡ Potential Energy Savings: ~${totalJoules.toFixed(2)} Joules | ~${totalCarbon.toFixed(5)} g CO₂e (Click to Optimize)`,
             command: constants_1.COMMANDS.VIEW_DIFF,
             arguments: [document.uri, activeOpt.opportunities[0].id],
-            tooltip: `GreenCode AI: Optimizing this file saves an estimated ${totalJoules.toFixed(2)} Joules and avoids ${totalCarbon.toFixed(5)} g CO₂e emissions. Click to review diff.`,
+            tooltip: `GreenCode AI: Optimizing this file can save an estimated ${totalJoules.toFixed(2)} Joules and avoid ${totalCarbon.toFixed(5)} g CO₂e emissions. Click to review diff.`,
         }));
         for (const opp of activeOpt.opportunities) {
             const line = Math.max(0, Math.min(opp.line_start - 1, document.lineCount - 1));
