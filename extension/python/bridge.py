@@ -14,6 +14,9 @@ import os
 import json
 import argparse
 import asyncio
+import re
+import ast
+import logging
 from typing import Dict, Any, List, Optional
 
 # Ensure UTF-8 output encoding across platforms
@@ -85,6 +88,20 @@ def resolve_greencode_path(custom_backend_path: str = "", target_file: str = "")
 _REPO_ROOT = resolve_greencode_path()
 
 
+def _safe_error_message(error: Exception) -> str:
+    """Redact credentials before errors cross the bridge JSON boundary."""
+    message = str(error)
+    message = re.sub(r"gsk_[A-Za-z0-9_-]{20,}", "gsk_***[REDACTED]***", message)
+    key = os.environ.get("GROQ_API_KEY", "").strip()
+    if not key:
+        try:
+            from app.config import Settings
+            key = Settings().get_groq_api_key().strip()
+        except Exception:
+            key = ""
+    return message.replace(key, "***[REDACTED]***") if key else message
+
+
 def cmd_check_env(args):
     """Verifies Python runtime environment, dependencies, and backend services availability."""
     repo_path = resolve_greencode_path(args.backend_path)
@@ -97,6 +114,21 @@ def cmd_check_env(args):
         "ready": False,
         "services": {},
     }
+
+    try:
+        from app.config import Settings
+        effective = Settings()
+        selected_provider = "demo" if effective.greencode_mode == "mock" else effective.llm_provider
+        report["generation"] = {
+            "mode": effective.greencode_mode,
+            "requested_provider": effective.llm_provider,
+            "selected_provider": selected_provider,
+            "model": effective.groq_model if selected_provider == "groq" else effective.ollama_model if selected_provider == "ollama" else None,
+            "api_key_configured": bool(effective.get_groq_api_key().strip()) if selected_provider == "groq" else None,
+            "env_file": str(effective.model_config.get("env_file")),
+        }
+    except Exception as exc:
+        report["generation"] = {"status": "error", "message": _safe_error_message(exc)}
 
     # Check external dependencies
     for dep in ("sklearn", "psutil", "numpy", "radon", "pydantic", "pydantic_settings"):
@@ -156,10 +188,12 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
     from services.analysis.verification.patch_builder import reconstruct_patch
     from services.analysis.verification import verify_candidate_patch
     from services.analysis.schemas import PatchCandidate, PowerModelConfig
-    from services.analysis.energy.registry import get_grid_intensity_preset
-    from generation.providers.demo import DemoProvider
     from app.schemas.models import GenerateRequest
 
+    def trace(message: str) -> None:
+        print(f"[GreenCode trace] {message}", file=sys.stderr, flush=True)
+
+    trace(f"analysis_start file={filepath} backend_root={repo_path} source_chars={len(code)}")
     adapter = PythonLanguageAdapter()
     parsed = adapter.parse_string(code, file_path=filepath)
 
@@ -186,57 +220,223 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
     # 1. Run Member 2 ListToSetDetector (PY-MEM-001)
     detector = ListToSetDetector()
     findings = detector.detect(parsed)
+    trace(f"detection findings={len(findings)}")
+
+    def finding_diagnostics(items: List[Any]) -> List[Dict[str, Any]]:
+        from opportunity.scorer_v1 import score_opportunity
+        from app.config import Settings
+        effective_settings = Settings()
+        selected_provider = "demo" if effective_settings.greencode_mode == "mock" else effective_settings.llm_provider
+        result = []
+        for finding in items:
+            fn_meta = next((fn for fn in parsed.functions if fn.name == finding.symbol), None)
+            feature_vector = fn_meta.to_member1_feature_vector(file_path=filepath) if fn_meta else None
+            score = score_opportunity(finding, feature_vector)
+            result.append({
+                "id": finding.finding_id,
+                "pattern": finding.rule_id,
+                "detector": "services.analysis.detectors.list_to_set_detector.ListToSetDetector",
+                "provider_selected": selected_provider,
+                "provider_called": False,
+                "symbol": finding.symbol,
+                "start_line": finding.range.start_line,
+                "end_line": finding.range.end_line,
+                "score": score.opportunity_score,
+                "score_bucket": score.bucket,
+                "scorer_suppression_reasons": [e.removeprefix("Suppressed: ") for e in score.evidence if e.startswith("Suppressed:")],
+                "safety_status": finding.safety.status,
+                "safety_reasons": finding.safety.reasons,
+            })
+        return result
+
+    # The detector's original rule covers ``item in list`` only. Recognize the
+    # narrowly supported nested-record equality shape via the same deterministic
+    # rewriter used as generation preflight; no finding is emitted unless that
+    # rewriter proves its structural preconditions.
+    if not findings:
+        from generation.providers.demo import DemoProvider
+        probe = asyncio.run(DemoProvider().generate(GenerateRequest(
+            opportunity_id="record-index-preflight", original_code=code,
+            pattern="PY-INDEX-001", provider="demo",
+        )))
+        trace(f"record_preflight candidate_present={bool(probe.optimized_code.strip())} candidate_changed={bool(probe.optimized_code.strip()) and probe.optimized_code.strip() != code.strip()} pattern=PY-INDEX-001")
+        if probe.optimized_code.strip():
+            from services.analysis.schemas import AnalysisFinding, SafetyReport, SourceRange, VSCodePosition
+            tree = ast.parse(code)
+            fn = next((node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))), None)
+            if fn is not None:
+                lines = code.splitlines()
+                findings = [AnalysisFinding(
+                    finding_id=f"opp-{fn.name}-record-index", file_path=filepath,
+                    symbol=fn.name, language="python", rule_id="PY-INDEX-001",
+                    category="INEFFICIENT_LOOP",
+                    range=SourceRange(start_line=fn.lineno, start_col=1,
+                        end_line=fn.end_lineno or fn.lineno, end_col=len(lines[(fn.end_lineno or fn.lineno)-1]) + 1,
+                        vscode_start=VSCodePosition(line=fn.lineno-1, character=0),
+                        vscode_end=VSCodePosition(line=(fn.end_lineno or fn.lineno)-1,
+                            character=len(lines[(fn.end_lineno or fn.lineno)-1]))),
+                    snippet="\n".join(lines[fn.lineno-1:fn.end_lineno]),
+                    description="Repeated nested record scan can use a precomputed dictionary index.",
+                    safety=SafetyReport(is_safe=True, status="safe", reasons=[], assumptions=[]),
+                )]
+
+    # Independent narrow rules for the supported demo patterns. Each preflight
+    # uses the same deterministic rewriter used by the Demo provider; no finding
+    # is emitted unless that rule can identify and transform a complete function.
+    from generation.providers.demo import DemoProvider, detect_supported_rule_shape
+    from services.analysis.schemas import AnalysisFinding, SafetyReport, SourceRange, VSCodePosition
+    supported_rules = {
+        "PY-EVENT-SET-001": "Build a set of active user IDs once, then filter events while preserving event order and duplicates.",
+        "PY-INVARIANT-HOIST-001": "Hoist a pure, invariant surcharge sum out of the per-order loop without changing the rounding expression.",
+        "PY-CATEGORY-COUNT-001": "Count statically safe string categories in one product pass while preserving category key order.",
+    }
+    tree_for_rules = ast.parse(code)
+    original_functions = {
+        node.name: node for node in ast.walk(tree_for_rules)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    }
+    present_rule_ids = {finding.rule_id for finding in findings}
+    for pattern, description in supported_rules.items():
+        if pattern in present_rule_ids:
+            continue
+        try:
+            probe = asyncio.run(DemoProvider().generate(GenerateRequest(
+                opportunity_id=f"{pattern}-preflight", original_code=code,
+                pattern=pattern, provider="demo",
+            )))
+        except Exception as exc:
+            trace(f"rule_preflight pattern={pattern} failed={_safe_error_message(exc)}")
+            continue
+        shape = detect_supported_rule_shape(code, pattern)
+        changed_name = None
+        if probe.optimized_code.strip():
+            try:
+                candidate_tree = ast.parse(probe.optimized_code)
+                candidate_functions = {
+                    node.name: node for node in ast.walk(candidate_tree)
+                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                }
+                changed_name = next((name for name, node in original_functions.items()
+                                     if name in candidate_functions
+                                     and ast.dump(node, include_attributes=False)
+                                     != ast.dump(candidate_functions[name], include_attributes=False)), None)
+            except SyntaxError:
+                pass
+        fn = original_functions.get(changed_name or (shape[0] if shape else ""))
+        if fn is None or fn.end_lineno is None:
+            continue
+        lines = code.splitlines()
+        end_line = fn.end_lineno
+        finding_id = f"opp-{fn.name}-{pattern}"
+        safe_candidate = bool(probe.optimized_code.strip() and changed_name)
+        unsupported_reason = probe.explanation or f"No safe {pattern} transformation is available for this source shape."
+        findings.append(AnalysisFinding(
+            finding_id=finding_id, file_path=filepath, symbol=fn.name,
+            language="python", rule_id=pattern, category="INEFFICIENT_LOOP",
+            range=SourceRange(start_line=fn.lineno, start_col=1, end_line=end_line,
+                end_col=len(lines[end_line - 1]) + 1,
+                vscode_start=VSCodePosition(line=fn.lineno - 1, character=0),
+                vscode_end=VSCodePosition(line=end_line - 1, character=len(lines[end_line - 1]))),
+            snippet="\n".join(lines[fn.lineno - 1:end_line]), description=description,
+            safety=SafetyReport(is_safe=safe_candidate,
+                status="safe" if safe_candidate else "uncertain",
+                reasons=[] if safe_candidate else [unsupported_reason],
+                assumptions=["The rule-specific static preconditions were proven for the supported source shape."] if safe_candidate else []),
+        ))
+        present_rule_ids.add(pattern)
+        trace(f"rule_detected id={finding_id} pattern={pattern} symbol={fn.name}")
 
     opportunities: List[Dict[str, Any]] = []
-    try:
-        from app.config import Settings
-        from generation.providers.chain import ProviderChain
-        ai_provider = ProviderChain(Settings())
-    except Exception:
-        ai_provider = DemoProvider()
-
-    # Pre-configure SCI Energy & Carbon metrics (45W TDP, US grid preset)
-    carbon_preset = get_grid_intensity_preset("US")
-    grid_rate = carbon_preset.intensity_g_per_kwh if carbon_preset else 373.35
+    withheld_findings: List[Dict[str, str]] = []
+    from app.config import Settings
+    from app.routers.generate import generate as generate_candidate
+    settings = Settings()
+    mode = settings.greencode_mode
+    provider_name = "demo" if mode == "mock" else settings.llm_provider
+    trace(f"generation_config env_file={settings.model_config.get('env_file')} mode={mode} selected_provider={provider_name}")
+    trace(f"detector=ListToSetDetector detector_thresholds_applied=false configured_complexity_threshold={settings.detector_complexity_threshold} configured_loop_depth_threshold={settings.detector_loop_depth_threshold}")
+    if mode == "live" and provider_name == "demo":
+        raise RuntimeError("Demo generation is disabled in live mode; select GREENCODE_MODE=mock to use demo.")
 
     for idx, finding in enumerate(findings):
-        # Generate optimized candidate patch using ProviderChain (Groq LLM -> Ollama LLM -> Demo fallback)
+        trace(f"finding id={finding.finding_id} pattern={finding.rule_id} symbol={finding.symbol}")
+        # Unknown or unsafe hashability/mutation semantics cannot be reported as safe.
+        if finding.safety.status != "safe":
+            reasons = "; ".join(finding.safety.reasons) or finding.safety.status
+            withheld_findings.append({"id": finding.finding_id, "reason": f"Safety could not be proven: {reasons}"})
+            continue
+        target_fn = next((node for node in ast.walk(ast.parse(code))
+                          if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                          and node.name == finding.symbol), None)
+        if target_fn is None or target_fn.end_lineno is None:
+            withheld_findings.append({"id": finding.finding_id, "reason": f"No safe complete function range for {finding.symbol}; module-level candidates are not currently supported."})
+            continue
+        target_start = target_fn.lineno
+        target_end = target_fn.end_lineno
+        original_fragment = "\n".join(code.splitlines()[target_start - 1:target_end])
         req = GenerateRequest(
             opportunity_id=finding.finding_id,
             original_code=code,
-            pattern="PY-MEM-001",
-            provider=None,
+            pattern=finding.rule_id if finding.rule_id in ("PY-INDEX-001", *supported_rules.keys()) else "PY-MEM-001",
+            provider=provider_name,
+            target_start_line=target_start,
+            target_end_line=target_end,
         )
+        trace(f"generation_request pattern={req.pattern} provider={provider_name} target={target_start}-{target_end} original_chars={len(code)}")
         try:
-            cand_resp = asyncio.run(ai_provider.generate(req))
-        except Exception:
-            cand_resp = asyncio.run(DemoProvider().generate(req))
+            # Invoke the same validated generation route used by the AI/ML API.
+            cand_resp = asyncio.run(generate_candidate(req))
+        except Exception as exc:
+            reason = _safe_error_message(exc)
+            withheld_findings.append({"id": finding.finding_id, "reason": f"{provider_name} generation failed: {reason}"})
+            trace(f"candidate_withheld id={finding.finding_id} reason={reason}")
+            continue
 
-        total_lines = len(code.splitlines())
+        trace(f"generation_response provider={cand_resp.provider} mode={mode} status={cand_resp.status} candidate_chars={len(cand_resp.optimized_code)} changed={bool(cand_resp.optimized_code.strip()) and cand_resp.optimized_code.strip() != original_fragment.strip()}")
+
+        if cand_resp.refusal or cand_resp.status == "refused":
+            withheld_findings.append({"id": finding.finding_id, "reason": f"Provider {provider_name} refused: {cand_resp.refusal or cand_resp.explanation}"})
+            continue
+        if cand_resp.status == "no_change":
+            withheld_findings.append({"id": finding.finding_id, "reason": cand_resp.explanation or "No code transformation was generated."})
+            continue
+        if not cand_resp.optimized_code.strip():
+            withheld_findings.append({"id": finding.finding_id, "reason": f"Provider {provider_name} returned an empty candidate."})
+            continue
+        if cand_resp.optimized_code.strip() == original_fragment.strip():
+            withheld_findings.append({"id": finding.finding_id, "reason": f"Provider {provider_name} returned code unchanged."})
+            continue
+
         patch_cand = PatchCandidate(
             original_source=code,
             optimized_snippet=cand_resp.optimized_code,
             file_path=filepath,
-            start_line=1,
-            end_line=total_lines,
+            start_line=target_start,
+            end_line=target_end,
             candidate_id=cand_resp.candidate_id,
             opportunity_id=finding.finding_id,
         )
 
-        reconstructed = reconstruct_patch(patch_cand)
-        verif = verify_candidate_patch(patch_cand)
-
-        # Calculate estimated energy and carbon savings (SCI TDP model for 45W CPU)
-        joules_diff = 3.42  # Typical saving for loop membership elimination across 10k iterations
-        kwh_diff = joules_diff / 3_600_000.0
-        carbon_diff_g = kwh_diff * grid_rate
-
-        # Map to extension's OptimizationOpportunity schema
-        category_name = "REPEATED_COMPUTATION"
-        confidence_val = 0.85
+        try:
+            reconstructed = reconstruct_patch(patch_cand)
+            verif = verify_candidate_patch(patch_cand)
+        except Exception as exc:
+            withheld_findings.append({"id": finding.finding_id, "reason": f"Candidate verification failed: {_safe_error_message(exc)}"})
+            continue
+        trace(f"candidate_validation syntax={'passed' if not verif.checks or all(c.passed for c in verif.checks if c.check_name == 'syntax') else 'failed'} verification={verif.verification_passed} checks={[(c.check_name, c.passed, c.message) for c in verif.checks]}")
+        if not verif.verification_passed or not reconstructed.patched_source.strip():
+            reason = "; ".join(c.message for c in verif.checks if not c.passed) or "Generated candidate failed static verification."
+            withheld_findings.append({"id": finding.finding_id, "reason": reason})
+            continue
 
         # Format features from function metadata
         matched_fn = next((fn for fn in parsed.functions if fn.name == finding.symbol), None)
+        total_lines = len(code.splitlines())
+        from opportunity.scorer_v1 import score_opportunity
+        feature_vector = matched_fn.to_member1_feature_vector(file_path=filepath) if matched_fn else None
+        score = score_opportunity(finding, feature_vector)
+        category_name = finding.category
+        confidence_val = score.opportunity_score / 100.0
         features_dict = {
             "cyclomatic_complexity": matched_fn.cyclomatic_complexity if matched_fn else 1,
             "loop_depth": matched_fn.loop_depth if matched_fn else 1,
@@ -250,94 +450,56 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
             "raw_ast_tokens": total_lines * 4,
         }
 
-        explanation_text = f"Hoisted set conversion outside loop for '{finding.symbol}'. Replaced linear O(n) list scan with O(1) set lookup."
-        reason_text = f"Linear search in loop inside '{finding.symbol}'. Replace with O(1) set lookup to reduce energy."
+        reason_text = finding.description
 
         opp_dict = {
-            "id": f"opp-{idx}-{finding.symbol}",
+            "id": finding.finding_id,
             "function_name": finding.symbol,
             "line_start": finding.range.start_line,
             "line_end": finding.range.end_line,
             "category": category_name,
-            "priority": "HIGH" if finding.safety.status == "safe" else "MEDIUM",
+            "priority": "HIGH" if score.bucket == "High" else "MEDIUM" if score.bucket == "Medium" else "LOW",
             "confidence": confidence_val,
             "reason": reason_text,
             "features": features_dict,
             "patch": {
-                "line_start": 1,
-                "line_end": total_lines,
+                "line_start": target_start,
+                "line_end": target_end,
                 "original_code": code,
                 "optimized_code": reconstructed.patched_source,
-                "explanation": explanation_text,
+                "explanation": cand_resp.explanation,
                 "category": category_name,
                 "confidence": confidence_val,
                 "provider": getattr(cand_resp, "provider", "demo"),
                 "origin": getattr(cand_resp, "origin", "demo_template"),
-            },
-            "energy": {
-                "energy_joules": round(joules_diff, 4),
-                "energy_kwh": round(kwh_diff, 8),
-                "is_estimated": True,
-                "methodology": "SCI TDP Model (45W CPU, DDR4 RAM)",
-            },
-            "carbon": {
-                "carbon_g_co2": round(carbon_diff_g, 6),
-                "grid_intensity_g_kwh": 373.35,
-                "is_estimated": True,
+                "generation_status": cand_resp.status,
+                "provider_mode": mode,
             },
             "unified_diff": reconstructed.unified_diff,
             "verification_passed": verif.verification_passed,
+            "provider": cand_resp.provider,
+            "origin": cand_resp.origin,
+            "generation_status": cand_resp.status,
         }
+        trace(f"candidate_to_extension changed={opp_dict['patch']['optimized_code'] != code} candidate_chars={len(opp_dict['patch']['optimized_code'])} verification={verif.verification_passed}")
         opportunities.append(opp_dict)
 
-    # 2. Check rule-based opportunities for high complexity or nested loops if no list-to-set fired
+    # Do not create detector-only rows that masquerade as optimization candidates.
     if not opportunities:
-        from detector.rules import evaluate_rules
-        for idx, fn in enumerate(parsed.functions):
-            feat_vec = fn.to_member1_feature_vector(file_path=filepath)
-            rule_res = evaluate_rules(feat_vec)
-            if rule_res.fired and not rule_res.safety_vetoed:
-                opportunities.append({
-                    "id": f"rule-{idx}-{fn.name}",
-                    "function_name": fn.name,
-                    "line_start": fn.range.start_line,
-                    "line_end": fn.range.end_line,
-                    "category": "INEFFICIENT_LOOP" if "LOOP" in (rule_res.pattern or "") else "ALGORITHMIC_COMPLEXITY",
-                    "priority": "MEDIUM",
-                    "confidence": round(rule_res.confidence, 4),
-                    "reason": f"[{rule_res.pattern}] High computational overhead detected in {fn.name}.",
-                    "features": {
-                        "cyclomatic_complexity": fn.cyclomatic_complexity,
-                        "loop_depth": fn.loop_depth,
-                        "nested_loops": 1 if fn.has_nested_loops else 0,
-                        "function_calls": 1,
-                        "memory_allocations": 1 if fn.large_alloc_in_loop else 0,
-                        "io_operations": 0,
-                        "db_calls": 0,
-                        "code_size_loc": fn.loc,
-                        "repeated_computations": 0,
-                        "raw_ast_tokens": fn.loc * 4,
-                    },
-                    "patch": {
-                        "line_start": fn.range.start_line,
-                        "line_end": fn.range.end_line,
-                        "original_code": code,
-                        "optimized_code": code,
-                        "explanation": f"Rule {rule_res.pattern} flagged opportunity. Consider refactoring loop hierarchy or reducing nesting.",
-                        "category": "INEFFICIENT_LOOP",
-                        "confidence": round(rule_res.confidence, 4),
-                    },
-                })
+        pass
 
     return {
-        "status": "success",
+        "status": "warning" if withheld_findings or (findings and not opportunities) else "success",
         "file": filepath,
+        "message": "; ".join(f"{item['id']}: {item['reason']}" for item in withheld_findings) or None,
         "language": "Python",
         "summary": {
             "total_functions_analyzed": len(parsed.functions),
             "opportunities_found": len(opportunities),
         },
         "opportunities": opportunities,
+        "detected_findings": finding_diagnostics(findings),
+        "withheld_findings": withheld_findings,
         "all_features": [
             {
                 "symbol": fn.name,
@@ -391,7 +553,7 @@ def cmd_analyze(args):
         print(json.dumps({
             "status": "error",
             "error_code": "ANALYSIS_ERROR",
-            "message": f"Analysis failed: {str(e)}",
+            "message": f"Analysis failed: {_safe_error_message(e)}",
         }))
 
 
@@ -423,23 +585,37 @@ def cmd_scan_workspace(args):
     }
 
     files_report: Dict[str, Any] = {}
+    skipped_files: Dict[str, str] = {}
+    skipped_directories: Dict[str, str] = {}
+    discovered_files = 0
     total_files = 0
     files_with_bottlenecks = 0
     total_opportunities = 0
+    total_findings = 0
+    files_with_suppressed_findings = 0
+    files_with_analysis_warnings = 0
+    files_with_errors = 0
+    files_with_no_findings = 0
 
     for root, dirs, files in os.walk(target_dir):
+        for dirname in list(dirs):
+            if dirname.lower() in ignore_dirs or dirname.startswith("."):
+                skipped_directories[os.path.join(root, dirname)] = "Ignored directory by workspace scan policy."
         dirs[:] = [d for d in dirs if d.lower() not in ignore_dirs and not d.startswith(".")]
         for f in sorted(files):
             if not f.endswith(".py"):
                 continue
-            if f.startswith(".") or f.startswith("test_") or f.endswith("_test.py"):
+            filepath = os.path.abspath(os.path.join(root, f))
+            discovered_files += 1
+            if f.startswith("."):
+                skipped_files[filepath] = "Hidden Python file."
                 continue
-
-            filepath = os.path.join(root, f)
             try:
                 if os.path.getsize(filepath) > 2 * 1024 * 1024:
+                    skipped_files[filepath] = "File exceeds the 2 MiB scan limit."
                     continue
             except OSError:
+                skipped_files[filepath] = "File could not be accessed for size check."
                 continue
 
             total_files += 1
@@ -449,93 +625,135 @@ def cmd_scan_workspace(args):
                     code = fp.read()
 
                 res = _analyze_code_content(repo_path, filepath, code)
-                if res.get("status") == "success":
-                    opps = res.get("opportunities", [])
-                    if opps:
-                        files_with_bottlenecks += 1
-                        total_opportunities += len(opps)
+                def unique_rows(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+                    seen = set()
+                    unique = []
+                    for row in rows:
+                        key = (row.get("id"), row.get("pattern"), row.get("symbol"), row.get("start_line"), row.get("end_line"))
+                        if key in seen:
+                            continue
+                        seen.add(key)
+                        unique.append(row)
+                    return unique
 
-                    files_report[filepath] = {
-                        "opportunities_count": len(opps),
-                        "opportunities": opps,
-                        "functions_analyzed": res.get("summary", {}).get("total_functions_analyzed", 0),
-                    }
-            except Exception:
-                continue
+                opps = unique_rows(res.get("opportunities", []))
+                findings = unique_rows(res.get("detected_findings", []))
+                if opps:
+                    files_with_bottlenecks += 1
+                    total_opportunities += len(opps)
+                total_findings += len(findings)
+                if res.get("status") == "success" and not findings:
+                    files_with_no_findings += 1
+                if res.get("status") == "warning":
+                    files_with_analysis_warnings += 1
+                    if findings and not opps:
+                        files_with_suppressed_findings += 1
+                elif res.get("status") in {"error", "syntax_error"}:
+                    files_with_errors += 1
+
+                files_report[filepath] = {
+                    "opportunities_count": len(opps),
+                    "opportunities": opps,
+                    "functions_analyzed": res.get("summary", {}).get("total_functions_analyzed", 0),
+                    "analysis_status": res.get("status", "unknown"),
+                    "analysis_message": res.get("message") or res.get("error_message"),
+                    "detected_findings": findings,
+                    "withheld_findings": res.get("withheld_findings", []),
+                }
+            except Exception as exc:
+                files_with_errors += 1
+                files_report[filepath] = {
+                    "opportunities_count": 0,
+                    "opportunities": [],
+                    "functions_analyzed": 0,
+                    "analysis_status": "error",
+                    "analysis_message": _safe_error_message(exc),
+                    "detected_findings": [],
+                }
 
     result = {
-        "status": "success",
+        "status": "warning" if files_with_analysis_warnings or files_with_errors else "success",
         "root_dir": target_dir,
         "summary": {
             "total_files_analyzed": total_files,
+            "total_python_files_discovered": discovered_files,
+            "total_files_skipped": len(skipped_files),
+            "files_with_no_findings": files_with_no_findings,
             "files_with_bottlenecks": files_with_bottlenecks,
             "total_opportunities": total_opportunities,
+            "total_findings": total_findings,
+            "files_with_suppressed_findings": files_with_suppressed_findings,
+            "files_with_analysis_warnings": files_with_analysis_warnings,
+            "files_with_errors": files_with_errors,
         },
         "files": files_report,
+        "skipped_files": skipped_files,
+        "skipped_directories": skipped_directories,
+        "message": (
+            f"Analysis reported {files_with_analysis_warnings} warning file(s) and {files_with_errors} error file(s); "
+            f"{total_findings} finding(s) were detected, {files_with_suppressed_findings} file(s) had findings withheld."
+            if files_with_analysis_warnings or files_with_errors else None
+        ),
     }
 
     print(json.dumps(result))
 
 
 def cmd_record_feedback(args):
-    """Records developer Accept/Reject decision into SQLite experiment store and telemetry."""
-    repo_path = resolve_greencode_path(args.backend_path, args.file)
+    """Record consent-gated, privacy-preserving feedback; never invent metrics."""
+    repo_path = resolve_greencode_path(args.backend_path)
     if not repo_path:
         print(json.dumps({"status": "error", "message": "Backend not found."}))
         return
 
-    filepath = os.path.abspath(args.file)
-    accepted = (args.decision.lower() in ("accept", "1", "true"))
-
-    # 1. Record to SQLite Database (ExperimentStore)
     try:
-        from greencode.storage.database import ExperimentStore
-        from greencode.core.types import (
-            VerifiedCandidate, CandidatePatch, TestResult,
-            BenchmarkMetrics, EnergyEstimate, CarbonEstimate, OptimizationCategory
+        from app.config import settings
+        from app.schemas.models import FeedbackRequest
+        from feedback.logger import FeedbackLogger
+
+        request = FeedbackRequest(
+            candidate_id=args.candidate_id,
+            opportunity_id=args.opportunity_id,
+            decision=args.decision,
+            consent=args.consent,
+            pattern=args.pattern,
+            score=args.score,
         )
+        response = FeedbackLogger(settings=settings).log(request)
+        print(json.dumps({"status": "success", "logged": response.logged, "message": response.message}))
+    except Exception as exc:
+        print(json.dumps({"status": "error", "logged": False, "message": _safe_error_message(exc)}))
 
-        db_path = os.path.join(repo_path, "greencode_experiments.db")
-        store = ExperimentStore(db_path)
 
-        cand = CandidatePatch(
-            filepath=filepath,
-            line_start=args.line_start or 1,
-            line_end=args.line_end or 1,
-            original_code="",
-            optimized_code="",
-            explanation=args.explanation or "",
-            optimization_category=OptimizationCategory(args.category) if hasattr(OptimizationCategory, args.category) else OptimizationCategory.GENERAL,
-            confidence=float(args.confidence or 0.0),
-        )
-        test_res = TestResult(passed=True, total_tests=1, passed_tests=1, failed_tests=0, output="Applied in editor")
-        metrics = BenchmarkMetrics(median_time_ms=0.0, cpu_percent=0.0, peak_memory_mb=0.0, runs=1)
-        energy = EnergyEstimate(energy_joules=0.0, energy_kwh=0.0)
-        carbon = CarbonEstimate(carbon_g_co2=0.0, grid_intensity_g_kwh=373.35)
-
-        verified = VerifiedCandidate(
-            candidate=cand,
-            test_result=test_res,
-            original_metrics=metrics,
-            optimized_metrics=metrics,
-            original_energy=energy,
-            optimized_energy=energy,
-            original_carbon=carbon,
-            optimized_carbon=carbon,
-            runtime_diff_pct=0.0,
-            energy_diff_pct=0.0,
-            carbon_diff_pct=0.0,
-        )
-
-        store.record_experiment(verified, accepted=accepted)
-        stats = store.get_summary_stats()
-        print(json.dumps({"status": "success", "stats": stats}))
+def cmd_verify_candidate(args):
+    """Re-run analysis-service static syntax, structure and safety gates before Accept."""
+    repo_path = resolve_greencode_path(args.backend_path, args.file)
+    if not repo_path:
+        print(json.dumps({"status": "error", "verification_passed": False, "message": "Backend not found."}))
         return
-    except Exception as e:
-        pass
-
-    # Fallback response
-    print(json.dumps({"status": "success", "message": f"Recorded feedback '{args.decision}' for {filepath}"}))
+    try:
+        payload = json.load(sys.stdin)
+        from services.analysis.schemas import PatchCandidate
+        from services.analysis.verification import verify_candidate_patch
+        candidate = PatchCandidate(
+            original_source=payload["original_source"],
+            optimized_snippet=payload["optimized_snippet"],
+            file_path=args.file,
+            start_line=int(payload["start_line"]),
+            end_line=int(payload["end_line"]),
+            candidate_id=payload.get("candidate_id"),
+            opportunity_id=payload.get("opportunity_id"),
+        )
+        result = verify_candidate_patch(candidate)
+        checks = [check.model_dump() for check in result.checks]
+        print(json.dumps({
+            "status": result.status,
+            "verification_passed": result.verification_passed,
+            "checks": checks,
+            "message": None if result.verification_passed else "; ".join(check.message for check in result.checks if not check.passed),
+        }))
+    except Exception as exc:
+        print(json.dumps({"status": "error", "verification_passed": False, "message": _safe_error_message(exc)}))
 
 
 def main():
@@ -558,13 +776,16 @@ def main():
 
     # Command: record-feedback
     fb_parser = subparsers.add_parser("record-feedback", help="Record accept/reject feedback")
-    fb_parser.add_argument("--file", type=str, required=True)
     fb_parser.add_argument("--decision", type=str, required=True, choices=["accept", "reject"])
-    fb_parser.add_argument("--category", type=str, default="GENERAL")
-    fb_parser.add_argument("--confidence", type=float, default=0.0)
-    fb_parser.add_argument("--explanation", type=str, default="")
-    fb_parser.add_argument("--line-start", type=int, default=1)
-    fb_parser.add_argument("--line-end", type=int, default=1)
+    fb_parser.add_argument("--candidate-id", required=True)
+    fb_parser.add_argument("--opportunity-id", required=True)
+    fb_parser.add_argument("--pattern", default=None)
+    fb_parser.add_argument("--score", type=float, default=None)
+    fb_parser.add_argument("--consent", action="store_true")
+
+    verify_parser = subparsers.add_parser("verify-candidate", help="Re-run candidate safety and syntax verification")
+    verify_parser.add_argument("--file", required=True)
+    verify_parser.add_argument("--stdin", action="store_true", required=True)
 
     args = parser.parse_args()
 
@@ -576,10 +797,13 @@ def main():
         cmd_scan_workspace(args)
     elif args.command == "record-feedback":
         cmd_record_feedback(args)
+    elif args.command == "verify-candidate":
+        cmd_verify_candidate(args)
     else:
         parser.print_help(sys.stderr)
         sys.exit(1)
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, stream=sys.stderr, format="%(levelname)s %(name)s %(message)s")
     main()

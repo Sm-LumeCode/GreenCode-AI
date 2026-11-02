@@ -73,6 +73,27 @@ export class GreenCodeFileDecorationProvider
           }
           parentDir = nextParent;
         }
+      } else if (result.detected_findings?.length) {
+        const count = result.detected_findings.length;
+        this.decorations.set(fileKey, {
+          badge: '!',
+          tooltip: `GreenCode AI: ${count} finding(s) detected; candidate withheld or unsupported. See Problems and the GreenCode AI Output channel.`,
+          color: new vscode.ThemeColor('charts.orange'),
+        });
+        let parentDir = path.dirname(path.resolve(filePath));
+        while (parentDir.toLowerCase().startsWith(rootNorm) && parentDir.length >= rootNorm.length) {
+          const parentKey = parentDir.toLowerCase();
+          if (!this.decorations.has(parentKey)) {
+            this.decorations.set(parentKey, {
+              badge: '!',
+              tooltip: 'GreenCode AI: Contains detected findings without a verified candidate.',
+              color: new vscode.ThemeColor('charts.orange'),
+            });
+          }
+          const nextParent = path.dirname(parentDir);
+          if (nextParent === parentDir) break;
+          parentDir = nextParent;
+        }
       } else {
         // Clean, energy-efficient file (no badge needed)
         // No decoration is added for clean files; only bottleneck files get the ⚡ badge.

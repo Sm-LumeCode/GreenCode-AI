@@ -78,6 +78,24 @@ To compile the TypeScript source into `out/`:
 npm run compile
 ```
 
+### 3. Package an installable VSIX
+Install the project packaging tool once, then build and package from the same source tree:
+```bash
+npm install
+npm run package
+```
+The output is `greencode-ai-0.1.0.vsix` in this directory. Installing a VSIX does not rebuild it.
+
+## Runtime architecture and configuration
+
+The supported extension path is a **local Python subprocess bridge**. The extension launches `extension/python/bridge.py` with the configured Python executable and repository path. The bridge imports `services.analysis` and `services/ai-ml` directly; it does not require the FastAPI server to be running. Analysis invokes the shared detector/scorer, the AI/ML generation route and provider factory, then the analysis patch reconstruction and static safety verifier. Benchmarking and energy/carbon estimation are not run by this extension path and remain unavailable.
+
+Configuration precedence is: explicitly set `greencode.mode` / `greencode.provider` in IDE settings, inherited process environment, then the absolute `services/ai-ml/.env` file. Packaged extension defaults do not override `.env`. For a normally installed extension analyzing an unrelated workspace such as `D:\demo`, set `greencode.backendPath` to this repository root (`D:\GreenCode-AI`). Set `greencode.pythonPath` if `python` is not the interpreter with the repository dependencies installed.
+
+`services/ai-ml/.env` is git-ignored. Copy `.env.example` only if no `.env` exists, then configure `GREENCODE_MODE=live`, `LLM_PROVIDER=groq`, and your `GROQ_API_KEY` locally. Never put the key in VS Code settings. Provider fallback is disabled by default; selecting Groq means a Groq failure is reported and no Demo candidate is substituted. Feedback logging is also disabled by default and requires explicit consent.
+
+The bridge Output panel reports the effective provider, model and whether a key is configured (boolean only). It never logs candidate source or secrets. Static syntax/safety verification is not a proof of equivalence; the opt-in smoke test separately compares the exact demo function's outputs. No benchmark or energy/carbon savings are claimed unless separately measured.
+
 To run continuous compilation during development:
 ```bash
 npm run watch

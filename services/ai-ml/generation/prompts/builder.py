@@ -54,11 +54,12 @@ class PromptBuilder:
         has_calls: bool = False,
         prefer_refusal: bool = False,
         k_examples: int = 2,
+        output_schema: Optional[dict[str, Any]] = None,
     ) -> PromptBundle:
         """
         Assemble the complete optimization prompt bundle enforcing token budget.
         """
-        schema = strict_json_schema(Candidate)
+        schema = output_schema or strict_json_schema(Candidate)
         schema_str = json.dumps(schema, indent=2)
 
         # 1. Retrieve 1–3 few-shot examples

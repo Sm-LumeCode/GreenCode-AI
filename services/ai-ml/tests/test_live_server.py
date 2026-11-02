@@ -96,7 +96,7 @@ class TestLiveModeEndpoints:
             "pattern": "PY-MEM-001",
         }
         groq_resp = json.dumps({
-            "optimized_code": "def fn(): return 'optimized'",
+            "candidate_code": "def fn(): return 'optimized'",
             "explanation": "Optimized via Groq live provider",
         })
         with patch.object(GroqProvider, "_call_api", return_value=groq_resp):

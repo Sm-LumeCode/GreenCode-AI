@@ -1,5 +1,5 @@
-"""
-Demo provider — deterministic AST-based rewriter for PY-MEM-001.
+﻿"""
+Demo provider â€” deterministic AST-based rewriter for PY-MEM-001.
 
 Rewrites list membership tests (``x in my_list``) to set lookups
 (``x in my_list_set``) using AST analysis plus exact source-segment
@@ -641,7 +641,7 @@ def _is_mutated_in_loop(loop: ast.AST, name: str) -> bool:
 # ---------------------------------------------------------------------------
 
 class _RewriteError(Exception):
-    """A precondition failed — carry a human-readable reason."""
+    """A precondition failed â€” carry a human-readable reason."""
 
 
 # ---------------------------------------------------------------------------
@@ -658,6 +658,14 @@ def _detect_and_rewrite(source: str, pattern: str) -> tuple[str, str]:
     SyntaxError    if *source* does not parse.
     _RewriteError  if no actionable opportunity is found or a precondition fails.
     """
+    if pattern == "PY-INDEX-001":
+        return _rewrite_nested_record_lookup(source)
+    if pattern == "PY-EVENT-SET-001":
+        return _rewrite_matching_events(source)
+    if pattern == "PY-INVARIANT-HOIST-001":
+        return _rewrite_shipping_surcharge(source)
+    if pattern == "PY-CATEGORY-COUNT-001":
+        return _rewrite_category_counts(source)
     if pattern != "PY-MEM-001":
         raise _RewriteError(
             f"Pattern '{pattern}' is not handled by the demo provider "
@@ -873,13 +881,458 @@ def _detect_and_rewrite(source: str, pattern: str) -> tuple[str, str]:
     )
 
 
+def _rewrite_nested_record_lookup(source: str) -> tuple[str, str]:
+    """Safely index the supported nested ``records`` / ``requested_ids`` idiom.
+
+    The loop inputs must either be explicitly typed parameters or local,
+    side-effect-free integer-range comprehensions. The latter is the supported
+    local form used by the demo. It proves record IDs are hashable integers.
+    setdefault preserves first match, iteration over requested IDs preserves
+    request order, and membership omits missing IDs.
+    """
+    tree = ast.parse(source)
+    parents = _build_parent_map(tree)
+
+    for outer in ast.walk(tree):
+        if not isinstance(outer, ast.For) or not isinstance(outer.target, ast.Name):
+            continue
+        if not isinstance(outer.iter, ast.Name) or len(outer.body) != 1:
+            continue
+        inner = outer.body[0]
+        if not isinstance(inner, ast.For) or not isinstance(inner.target, ast.Name):
+            continue
+        if not isinstance(inner.iter, ast.Name) or len(inner.body) != 1:
+            continue
+        conditional = inner.body[0]
+        if not isinstance(conditional, ast.If) or len(conditional.body) != 2 or conditional.orelse:
+            continue
+        test = conditional.test
+        if not (isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], ast.Eq)):
+            continue
+        left, right = test.left, test.comparators[0]
+        if not (isinstance(left, ast.Subscript) and isinstance(left.value, ast.Name)
+                and left.value.id == inner.target.id and isinstance(left.slice, ast.Constant)
+                and left.slice.value == "id" and isinstance(right, ast.Name)
+                and right.id == outer.target.id):
+            continue
+        append, breaker = conditional.body
+        if not (isinstance(append, ast.Expr) and isinstance(append.value, ast.Call)
+                and isinstance(append.value.func, ast.Attribute) and append.value.func.attr == "append"
+                and isinstance(append.value.func.value, ast.Name) and isinstance(breaker, ast.Break)):
+            continue
+        value = append.value
+        if (len(value.args) != 1 or not isinstance(value.args[0], ast.Subscript)
+                or not isinstance(value.args[0].value, ast.Name)
+                or value.args[0].value.id != inner.target.id
+                or not isinstance(value.args[0].slice, ast.Constant)
+                or value.args[0].slice.value != "name"):
+            continue
+        if not isinstance(value.func.value, ast.Name) or value.func.value.id != "found":
+            continue
+        fn = parents.get(id(outer))
+        while fn is not None and not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            fn = parents.get(id(fn))
+        if fn is None:
+            continue
+        if len(fn.body) < 4 or outer not in fn.body:
+            continue
+        outer_index = fn.body.index(outer)
+        init = next((statement for statement in fn.body[:outer_index]
+                     if isinstance(statement, ast.Assign) and len(statement.targets) == 1
+                     and isinstance(statement.targets[0], ast.Name) and statement.targets[0].id == "found"), None)
+        if not (isinstance(init, ast.Assign) and isinstance(init.value, ast.List) and not init.value.elts):
+            continue
+        if not isinstance(fn.body[-1], ast.Return):
+            continue
+        if not (isinstance(fn.body[-1].value, ast.Name) and fn.body[-1].value.id == "found"):
+            continue
+        if len(outer.body) != 1 or outer.body[0] is not inner:
+            continue
+        if inner.iter.id == outer.iter.id:
+            continue
+
+        # Support locally-built lists when their values are a restricted,
+        # side-effect-free integer range comprehension (and literal integer IDs).
+        assignments: dict[str, ast.expr] = {}
+        for statement in fn.body:
+            if isinstance(statement, ast.Assign) and len(statement.targets) == 1 and isinstance(statement.targets[0], ast.Name):
+                assignments[statement.targets[0].id] = statement.value
+        tracked = {inner.iter.id, outer.iter.id}
+        inputs_safe = (
+            _is_safe_integer_list_source(assignments.get(outer.iter.id))
+            and _record_ids_are_safe(assignments.get(inner.iter.id))
+        )
+        # Reject rebinding, mutation, deletion, or escaping references to
+        # either local collection; indexing must observe the same values.
+        if inputs_safe:
+            for node in ast.walk(fn):
+                if isinstance(node, (ast.AnnAssign, ast.AugAssign, ast.Delete)):
+                    inputs_safe = False
+                if isinstance(node, ast.Call):
+                    if isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id in tracked:
+                        inputs_safe = False
+                    if any(isinstance(child, ast.Name) and child.id in tracked for arg in node.args for child in ast.walk(arg)):
+                        inputs_safe = False
+            for name in tracked:
+                if sum(1 for node in ast.walk(fn) if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store) and node.id == name) != 1:
+                    inputs_safe = False
+        if not inputs_safe:
+            continue
+        if any(name not in assignments or fn.body.index(next((statement for statement in fn.body
+               if isinstance(statement, ast.Assign) and len(statement.targets) == 1
+               and isinstance(statement.targets[0], ast.Name) and statement.targets[0].id == name), fn.body[-1])) >= outer_index
+               for name in tracked):
+            continue
+        lines = source.splitlines(keepends=True)
+        base_indent = " " * outer.col_offset
+        index_name = f"{inner.iter.id}_by_id"
+        replacement = (
+            f"{base_indent}{index_name} = {{}}\n"
+            f"{base_indent}for {inner.target.id} in {inner.iter.id}:\n"
+            f"{base_indent}    {index_name}.setdefault({inner.target.id}[\"id\"], {inner.target.id}[\"name\"])\n"
+            f"{base_indent}for {outer.target.id} in {outer.iter.id}:\n"
+            f"{base_indent}    if {outer.target.id} in {index_name}:\n"
+            f"{base_indent}        found.append({index_name}[{outer.target.id}])\n"
+        )
+        lines[outer.lineno - 1:outer.end_lineno] = [replacement]
+        optimized = "".join(lines)
+        ast.parse(optimized)
+        return optimized, (
+            "Replaced repeated nested record scans with a dictionary lookup. "
+            "setdefault preserves the first duplicate ID; request order and "
+            "missing-ID omission are preserved."
+        )
+    raise _RewriteError("No statically safe nested record lookup pattern was found.")
+
+
+def _function_local_assignments(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> dict[str, ast.expr]:
+    assignments: dict[str, ast.expr] = {}
+    for statement in fn.body:
+        if isinstance(statement, ast.Assign) and len(statement.targets) == 1 and isinstance(statement.targets[0], ast.Name):
+            assignments[statement.targets[0].id] = statement.value
+    return assignments
+
+
+def _safe_string_range_list(node: Optional[ast.expr]) -> bool:
+    if not isinstance(node, ast.ListComp) or not _safe_integer_generators(node.generators):
+        return False
+    gen_names = {gen.target.id for gen in node.generators if isinstance(gen.target, ast.Name)}
+    elt = node.elt
+    return (
+        isinstance(elt, ast.JoinedStr)
+        and all(isinstance(value, ast.Constant) or (
+            isinstance(value, ast.FormattedValue) and value.format_spec is None
+            and _is_safe_integer_expr(value.value, gen_names)
+        ) for value in elt.values)
+    )
+
+
+def _safe_event_list(node: Optional[ast.expr]) -> bool:
+    if not isinstance(node, ast.ListComp) or not _safe_integer_generators(node.generators):
+        return False
+    if not isinstance(node.elt, ast.Tuple) or len(node.elt.elts) != 2:
+        return False
+    gen_names = {gen.target.id for gen in node.generators if isinstance(gen.target, ast.Name)}
+    return (
+        isinstance(node.elt.elts[0], ast.JoinedStr)
+        and all(isinstance(value, ast.Constant) or (
+            isinstance(value, ast.FormattedValue) and value.format_spec is None
+            and _is_safe_integer_expr(value.value, gen_names)
+        ) for value in node.elt.elts[0].values)
+        and isinstance(node.elt.elts[1], ast.Name) and node.elt.elts[1].id in gen_names
+    )
+
+
+def _rewrite_matching_events(source: str) -> tuple[str, str]:
+    tree = ast.parse(source)
+    for fn in (n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))):
+        assignments = _function_local_assignments(fn)
+        if not _safe_string_range_list(assignments.get("active_ids")) or not _safe_event_list(assignments.get("events")):
+            continue
+        for outer in (n for n in ast.walk(fn) if isinstance(n, ast.For) and isinstance(n.target, ast.Name)
+                      and isinstance(n.iter, ast.Name) and n.iter.id == "events" and len(n.body) == 1):
+            inner = outer.body[0]
+            if not (isinstance(inner, ast.For) and isinstance(inner.iter, ast.Name) and inner.iter.id == "active_ids"
+                    and isinstance(inner.target, ast.Name) and len(inner.body) == 1):
+                continue
+            cond = inner.body[0]
+            if not (isinstance(cond, ast.If) and len(cond.body) == 2 and not cond.orelse):
+                continue
+            test, append, breaker = cond.test, cond.body[0], cond.body[1]
+            if not (isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], ast.Eq)
+                    and isinstance(test.left, ast.Subscript) and isinstance(test.left.value, ast.Name)
+                    and test.left.value.id == outer.target.id and isinstance(test.left.slice, ast.Constant)
+                    and test.left.slice.value == 0 and isinstance(test.comparators[0], ast.Name)
+                    and test.comparators[0].id == inner.target.id and isinstance(append, ast.Expr)
+                    and isinstance(append.value, ast.Call) and isinstance(append.value.func, ast.Attribute)
+                    and append.value.func.attr == "append" and isinstance(append.value.func.value, ast.Name)
+                    and isinstance(breaker, ast.Break) and len(append.value.args) == 1
+                    and isinstance(append.value.args[0], ast.Name) and append.value.args[0].id == outer.target.id):
+                continue
+            if any(isinstance(n, (ast.AnnAssign, ast.AugAssign, ast.Delete)) for n in ast.walk(fn)):
+                continue
+            if any(isinstance(n, ast.Call) and (
+                (isinstance(n.func, ast.Attribute) and isinstance(n.func.value, ast.Name)
+                 and n.func.value.id == "active_ids" and n.func.attr in _MUTATION_METHODS)
+                or any(isinstance(arg, ast.Name) and arg.id == "active_ids" for arg in n.args)
+            ) for n in ast.walk(fn)):
+                continue
+            if any(isinstance(n, ast.Assign) and any(isinstance(t, ast.Subscript)
+                   and isinstance(t.value, ast.Name) and t.value.id == "active_ids" for t in n.targets)
+                   for n in ast.walk(fn)):
+                continue
+            # Require the active list to be assigned once and never mutated or rebound.
+            if sum(isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store) and n.id == "active_ids" for n in ast.walk(fn)) != 1:
+                continue
+            base = " " * outer.col_offset
+            replacement = (
+                f"{base}active_ids_set = set(active_ids)\n"
+                f"{base}for {outer.target.id} in events:\n"
+                f"{base}    if {outer.target.id}[0] in active_ids_set:\n"
+                f"{base}        matches.append({outer.target.id})\n"
+            )
+            lines = source.splitlines(keepends=True)
+            lines[outer.lineno - 1:outer.end_lineno] = [replacement]
+            optimized = "".join(lines)
+            ast.parse(optimized)
+            return optimized, "Built one set of safe string user IDs and filtered events in input order; duplicate events are preserved."
+    raise _RewriteError("Unsupported or unsafe event/user matching shape; requires local range-built strings and a direct equality/break loop.")
+
+
+def _rewrite_shipping_surcharge(source: str) -> tuple[str, str]:
+    tree = ast.parse(source)
+    for fn in (n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))):
+        assignments = _function_local_assignments(fn)
+        if not _is_safe_integer_list_source(assignments.get("orders")):
+            # This demo stores integer-valued floats; allow only range-derived arithmetic too.
+            orders = assignments.get("orders")
+            if not (isinstance(orders, ast.ListComp) and _safe_integer_generators(orders.generators)
+                    and isinstance(orders.elt, ast.BinOp)
+                    and isinstance(orders.elt.op, ast.Mult)
+                    and isinstance(orders.elt.right, ast.Constant)
+                    and isinstance(orders.elt.right.value, (int, float))
+                    and _is_safe_integer_expr(orders.elt.left, {g.target.id for g in orders.generators if isinstance(g.target, ast.Name)})):
+                continue
+        if _is_shadowed_name("sum", tree) or _is_shadowed_name("range", tree):
+            continue
+        for loop in (n for n in ast.walk(fn) if isinstance(n, ast.For) and isinstance(n.iter, ast.Name) and n.iter.id == "orders"):
+            rate = next((stmt for stmt in loop.body if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1
+                         and isinstance(stmt.targets[0], ast.Name) and stmt.targets[0].id == "surcharge_rate"), None)
+            if rate is None or not isinstance(rate.value, ast.Call) or not isinstance(rate.value.func, ast.Name) or rate.value.func.id != "sum" or len(rate.value.args) != 1:
+                continue
+            if (not loop.body or loop.body[0] is not rate or len(loop.body) != 3
+                    or not isinstance(loop.body[1], ast.Assign)
+                    or not any(isinstance(target, ast.Name) and target.id == "tax_rate" for target in loop.body[1].targets)
+                    or not isinstance(loop.body[1].value, ast.Constant)
+                    or not isinstance(loop.body[2], ast.Expr)
+                    or not isinstance(loop.body[2].value, ast.Call)
+                    or not isinstance(loop.body[2].value.func, ast.Attribute)
+                    or loop.body[2].value.func.attr != "append"
+                    or not isinstance(loop.body[2].value.func.value, ast.Name)
+                    or not isinstance(loop.body[2].value.func.value.id, str)
+                    or len(loop.body[2].value.args) != 1
+                    or not isinstance(loop.body[2].value.args[0], ast.Call)
+                    or not isinstance(loop.body[2].value.args[0].func, ast.Name)
+                    or loop.body[2].value.args[0].func.id != "round"
+                    or len(loop.body[2].value.args) != 1
+                    or len(loop.body[2].value.args[0].args) != 2
+                    or not isinstance(loop.body[2].value.args[0].args[1], ast.Constant)
+                    or loop.body[2].value.args[0].args[1].value != 2):
+                continue
+            gen = rate.value.args[0]
+            if not (isinstance(gen, ast.GeneratorExp) and len(gen.generators) == 1 and not gen.generators[0].ifs
+                    and isinstance(gen.generators[0].iter, ast.Call) and isinstance(gen.generators[0].iter.func, ast.Name)
+                    and gen.generators[0].iter.func.id == "range" and all(isinstance(a, ast.Constant) and isinstance(a.value, int) for a in gen.generators[0].iter.args)
+                    and isinstance(gen.generators[0].target, ast.Name) and isinstance(gen.elt, ast.BinOp)
+                    and isinstance(gen.elt.op, ast.Mult) and isinstance(gen.elt.left, ast.Name)
+                    and gen.elt.left.id == gen.generators[0].target.id and isinstance(gen.elt.right, ast.Constant)
+                    and isinstance(gen.elt.right.value, (int, float))):
+                continue
+            indent = " " * loop.col_offset
+            expression = ast.unparse(rate.value)
+            lines = source.splitlines(keepends=True)
+            rate_start, rate_end = rate.lineno - 1, rate.end_lineno
+            rate_line = lines[rate_start]
+            lines[rate_start:rate_end] = []
+            loop_line = loop.lineno - 1
+            if rate_start < loop_line:
+                loop_line -= rate_end - rate_start
+            lines.insert(loop_line, f"{indent}surcharge_rate = {expression}\n")
+            optimized = "".join(lines)
+            ast.parse(optimized)
+            return optimized, "Hoisted the pure, range-based surcharge sum out of the order loop; arithmetic and rounding expressions are unchanged."
+    raise _RewriteError("Unsupported or unsafe surcharge expression; only pure constant range sums can be hoisted.")
+
+
+def _safe_category_product_list(node: Optional[ast.expr]) -> bool:
+    if not isinstance(node, ast.ListComp) or not _safe_integer_generators(node.generators):
+        return False
+    if not isinstance(node.elt, ast.Dict):
+        return False
+    category_value = next((v for k, v in zip(node.elt.keys, node.elt.values)
+                           if isinstance(k, ast.Constant) and k.value == "category"), None)
+    if not isinstance(category_value, ast.JoinedStr):
+        return False
+    names = {g.target.id for g in node.generators if isinstance(g.target, ast.Name)}
+    return all(isinstance(value, ast.Constant) or (
+        isinstance(value, ast.FormattedValue) and isinstance(value.value, ast.BinOp)
+        and isinstance(value.value.op, ast.Mod) and isinstance(value.value.left, ast.Name)
+        and value.value.left.id in names and isinstance(value.value.right, ast.Constant)
+        and isinstance(value.value.right.value, int)
+    ) for value in category_value.values)
+
+
+def _rewrite_category_counts(source: str) -> tuple[str, str]:
+    tree = ast.parse(source)
+    for fn in (n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))):
+        assignments = _function_local_assignments(fn)
+        products, categories = assignments.get("products"), assignments.get("categories")
+        if not _safe_category_product_list(products) or not _safe_string_range_list(categories):
+            continue
+        outer = next((n for n in ast.walk(fn) if isinstance(n, ast.For) and isinstance(n.iter, ast.Name)
+                      and n.iter.id == "categories" and len(n.body) == 3), None)
+        if outer is None:
+            continue
+        if outer not in fn.body or fn.body.index(outer) != len(fn.body) - 2:
+            continue
+        final_return = fn.body[-1]
+        if not (isinstance(final_return, ast.Return) and isinstance(final_return.value, ast.Name)
+                and final_return.value.id == "counts"):
+            continue
+        init, inner, store = outer.body
+        if not (isinstance(init, ast.Assign) and len(init.targets) == 1 and isinstance(init.targets[0], ast.Name)
+                and isinstance(init.value, ast.Constant) and init.value.value == 0
+                and isinstance(init.targets[0], ast.Name) and init.targets[0].id == "count"
+                and isinstance(inner, ast.For) and isinstance(inner.iter, ast.Name) and inner.iter.id == "products"
+                and len(inner.body) == 1 and isinstance(inner.body[0], ast.If) and len(inner.body[0].body) == 1
+                and isinstance(inner.body[0].test, ast.Compare) and len(inner.body[0].test.ops) == 1
+                and isinstance(inner.body[0].test.ops[0], ast.Eq)
+                and isinstance(inner.body[0].test.left, ast.Subscript)
+                and isinstance(inner.body[0].test.left.value, ast.Name) and inner.body[0].test.left.value.id == inner.target.id
+                and isinstance(inner.body[0].test.left.slice, ast.Constant) and inner.body[0].test.left.slice.value == "category"
+                and isinstance(inner.body[0].test.comparators[0], ast.Name) and inner.body[0].test.comparators[0].id == outer.target.id
+                and isinstance(inner.body[0].body[0], ast.AugAssign) and isinstance(inner.body[0].body[0].target, ast.Name)
+                and inner.body[0].body[0].target.id == "count" and isinstance(inner.body[0].body[0].op, ast.Add)
+                and isinstance(store, ast.Assign) and isinstance(store.targets[0], ast.Subscript)
+                and isinstance(store.targets[0].value, ast.Name) and store.targets[0].value.id == "counts"
+                and isinstance(store.targets[0].slice, ast.Name) and store.targets[0].slice.id == outer.target.id
+                and isinstance(store.value, ast.Name) and store.value.id == "count"):
+            continue
+        # Existing dict-key semantics require categories hashable. Restrict all category values to generated strings.
+        indent = " " * outer.col_offset
+        product_category_name = _pick_set_var("product_category", _names_in_source(source))
+        replacement = (
+            f"{indent}counts = {{category: 0 for category in categories}}\n"
+            f"{indent}for product in products:\n"
+            f"{indent}    {product_category_name} = product[\"category\"]\n"
+            f"{indent}    if {product_category_name} in counts:\n"
+            f"{indent}        counts[{product_category_name}] += 1\n"
+        )
+        lines = source.splitlines(keepends=True)
+        # The existing counts = {} initialization is before the outer loop; replace loop and remove redundant init.
+        counts_init = next((stmt for stmt in fn.body if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1
+                            and isinstance(stmt.targets[0], ast.Name) and stmt.targets[0].id == "counts"
+                            and isinstance(stmt.value, ast.Dict) and not stmt.value.keys), None)
+        if counts_init is None:
+            continue
+        lines[counts_init.lineno - 1:counts_init.end_lineno] = []
+        loop_start = outer.lineno - 1 - (counts_init.end_lineno - counts_init.lineno + 1 if counts_init.lineno < outer.lineno else 0)
+        lines[loop_start:loop_start + (outer.end_lineno - outer.lineno + 1)] = [replacement]
+        optimized = "".join(lines)
+        ast.parse(optimized)
+        return optimized, "Counted safely generated string categories in one product pass while preserving category order, zero counts, and missing-key errors."
+    raise _RewriteError("Unsupported or unsafe product category counting shape; category and product values must be statically proven strings.")
+
+
+def detect_supported_rule_shape(source: str, pattern: str) -> tuple[str, ast.AST] | None:
+    """Identify a rule shape even when its rewrite preconditions fail, for explicit warnings."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return None
+    for fn in (n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))):
+        nodes = list(ast.walk(fn))
+        if pattern == "PY-EVENT-SET-001":
+            for outer in (n for n in nodes if isinstance(n, ast.For) and isinstance(n.target, ast.Name)):
+                for inner in outer.body:
+                    if not isinstance(inner, ast.For):
+                        continue
+                    if any(isinstance(n, ast.Compare) and isinstance(n.left, ast.Subscript)
+                           and isinstance(n.left.value, ast.Name) and n.left.value.id == outer.target.id
+                           and isinstance(n.left.slice, ast.Constant) and n.left.slice.value == 0
+                           and len(n.ops) == 1 and isinstance(n.ops[0], ast.Eq)
+                           for n in ast.walk(inner)):
+                        return fn.name, fn
+        elif pattern == "PY-INVARIANT-HOIST-001":
+            for loop in (n for n in nodes if isinstance(n, ast.For)):
+                if any(isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "surcharge_rate" for t in n.targets)
+                       for n in ast.walk(loop)):
+                    return fn.name, fn
+        elif pattern == "PY-CATEGORY-COUNT-001":
+            for loop in (n for n in nodes if isinstance(n, ast.For)):
+                if any(isinstance(n, ast.Compare) and isinstance(n.left, ast.Subscript)
+                       and isinstance(n.left.slice, ast.Constant) and n.left.slice.value == "category"
+                       for n in ast.walk(loop)) and any(isinstance(n, ast.AugAssign) for n in ast.walk(loop)):
+                    return fn.name, fn
+    return None
+
+
+def _is_safe_integer_expr(node: ast.expr, names: set[str]) -> bool:
+    if isinstance(node, ast.Constant):
+        return isinstance(node.value, int) and not isinstance(node.value, bool)
+    if isinstance(node, ast.Name):
+        return node.id in names
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.FloorDiv, ast.Mod)):
+        return _is_safe_integer_expr(node.left, names) and _is_safe_integer_expr(node.right, names)
+    return False
+
+
+def _is_safe_integer_list_source(node: Optional[ast.expr]) -> bool:
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        return _is_safe_integer_list_source(node.left) and _is_safe_integer_list_source(node.right)
+    if isinstance(node, ast.List):
+        return all(_is_safe_integer_expr(value, set()) for value in node.elts)
+    if not isinstance(node, ast.ListComp) or not _safe_integer_generators(node.generators):
+        return False
+    names: set[str] = set()
+    for generator in node.generators:
+        names.add(generator.target.id)
+    return _is_safe_integer_expr(node.elt, names)
+
+
+def _safe_integer_generators(generators: list[ast.comprehension]) -> bool:
+    for generator in generators:
+        if generator.ifs or generator.is_async or not isinstance(generator.target, ast.Name):
+            return False
+        call = generator.iter
+        if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "range"
+                and 1 <= len(call.args) <= 3 and all(isinstance(arg, ast.Constant) and isinstance(arg.value, int) for arg in call.args)
+                and not call.keywords):
+            return False
+    return bool(generators)
+
+
+def _record_ids_are_safe(node: Optional[ast.expr]) -> bool:
+    if not isinstance(node, ast.ListComp) or not _safe_integer_generators(node.generators):
+        return False
+    if not isinstance(node.elt, ast.Dict):
+        return False
+    keys = {key.value for key in node.elt.keys if isinstance(key, ast.Constant)}
+    if not {"id", "name"}.issubset(keys):
+        return False
+    id_value = next((value for key, value in zip(node.elt.keys, node.elt.values)
+                     if isinstance(key, ast.Constant) and key.value == "id"), None)
+    names = {generator.target.id for generator in node.generators if isinstance(generator.target, ast.Name)}
+    return id_value is not None and _is_safe_integer_expr(id_value, names)
+
+
 # ---------------------------------------------------------------------------
 # DemoProvider
 # ---------------------------------------------------------------------------
 
 class DemoProvider(AIProvider):
     """
-    Deterministic demo provider — no external calls, no API key required.
+    Deterministic demo provider â€” no external calls, no API key required.
 
     For pattern PY-MEM-001: performs an AST-based list->set membership rewrite.
     For all other patterns: returns a graceful 'not applicable' response.
@@ -908,7 +1361,7 @@ class DemoProvider(AIProvider):
                 ),
                 origin="demo_template",
                 provider=self.PROVIDER_NAME,
-                label="Demo Candidate — Precondition Failed",
+                label="Demo Candidate â€” Precondition Failed",
                 value_kind="unavailable",
             )
         except _RewriteError as exc:
@@ -918,14 +1371,34 @@ class DemoProvider(AIProvider):
                 opportunity_id=request.opportunity_id,
                 optimized_code="",
                 explanation=(
-                    f"[Demo] Precondition not met — rewrite aborted. "
+                    f"[Demo] Precondition not met â€” rewrite aborted. "
                     f"Reason: {exc}"
                 ),
                 origin="demo_template",
                 provider=self.PROVIDER_NAME,
-                label="Demo Candidate — Precondition Failed",
+                label="Demo Candidate â€” Precondition Failed",
                 value_kind="unavailable",
             )
+
+        if request.target_start_line is not None and request.target_end_line is not None:
+            try:
+                optimized = _extract_target_function(
+                    source, optimized, request.target_start_line, request.target_end_line
+                )
+            except ValueError as exc:
+                return CandidateResponse(
+                    service_version="0.1.0",
+                    candidate_id=str(uuid4()),
+                    opportunity_id=request.opportunity_id,
+                    optimized_code="",
+                    explanation=str(exc),
+                    origin="demo_template",
+                    provider=self.PROVIDER_NAME,
+                    label="Demo Candidate â€” Precondition Failed",
+                    value_kind="unavailable",
+                    status="refused",
+                    refusal=str(exc),
+                )
 
         return CandidateResponse(
             service_version="0.1.0",
@@ -938,3 +1411,19 @@ class DemoProvider(AIProvider):
             label="Demo Candidate",
             value_kind="unavailable",
         )
+
+
+def _extract_target_function(source: str, optimized_source: str, start_line: int, end_line: int) -> str:
+    """Return the rewritten function body for a requested 1-based source range."""
+    original_tree = ast.parse(source)
+    optimized_tree = ast.parse(optimized_source)
+    original_fn = next((node for node in ast.walk(original_tree)
+                        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                        and node.lineno <= start_line and (node.end_lineno or node.lineno) >= end_line), None)
+    if original_fn is None:
+        raise ValueError("Requested candidate range does not identify a complete function.")
+    optimized_fn = next((node for node in ast.walk(optimized_tree)
+                         if isinstance(node, type(original_fn)) and node.name == original_fn.name), None)
+    if optimized_fn is None:
+        raise ValueError("Rewritten candidate omitted the target function.")
+    return "\n".join(optimized_source.splitlines()[optimized_fn.lineno - 1:optimized_fn.end_lineno])

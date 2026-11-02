@@ -11,6 +11,7 @@ HARD RULES for all implementations:
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from typing import Any, Optional
 
 from app.schemas.models import CandidateResponse, GenerateRequest
 from generation.prompts.builder import PromptBuilder, PromptBundle
@@ -26,7 +27,13 @@ class AIProvider(ABC):
     #: Set by concrete classes; used to stamp candidate.origin/provider
     PROVIDER_NAME: str = ""
 
-    def _build_prompt(self, request: GenerateRequest) -> PromptBundle:
+    def _build_prompt(
+        self,
+        request: GenerateRequest,
+        *,
+        output_schema: Optional[dict[str, Any]] = None,
+        k_examples: int = 2,
+    ) -> PromptBundle:
         """Build the canonical, budget-limited prompt shared by all providers."""
         source_lines = request.original_code.splitlines()
         start = request.target_start_line or 1
@@ -45,6 +52,8 @@ class AIProvider(ABC):
             full_source=request.original_code,
             target_start_line=start,
             target_end_line=end,
+            output_schema=output_schema,
+            k_examples=k_examples,
         )
         if bundle.estimated_tokens > PromptBuilder.MAX_TOKEN_BUDGET:
             raise ProviderError("Prompt exceeds configured token budget")

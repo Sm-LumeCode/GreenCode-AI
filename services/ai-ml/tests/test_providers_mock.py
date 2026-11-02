@@ -27,18 +27,18 @@ from generation.providers.rate_limiter import TokenBucketLimiter
 
 @pytest.fixture
 def mock_settings() -> Settings:
-    return Settings.model_validate(
-        {
-            "greencode_mode": "live",
-            "llm_provider": "groq",
-            "groq_api_key": "gsk_mock_test_key_12345",
-            "groq_model": "llama3-8b-8192",
-            "groq_base_url": "https://api.groq.com/openai/v1",
-            "groq_tpm": 8000,
-            "ollama_base_url": "http://localhost:11434",
-            "ollama_model": "codellama",
-            "provider_chain": "groq,ollama,demo",
-        }
+    return Settings(
+        _env_file=None,
+        GREENCODE_MODE="live",
+        LLM_PROVIDER="groq",
+        GROQ_API_KEY="gsk_mock_test_key_12345",
+        GROQ_MODEL="llama3-8b-8192",
+        GROQ_BASE_URL="https://api.groq.com/openai/v1",
+        GROQ_TPM=8000,
+        OLLAMA_BASE_URL="http://localhost:11434",
+        OLLAMA_MODEL="codellama",
+        GREENCODE_PROVIDER_CHAIN="groq,ollama,demo",
+        GREENCODE_GENERATION_FALLBACK_ENABLED=True,
     )
 
 
@@ -60,29 +60,21 @@ class TestGroqProviderMock:
             payload = json.loads(request.content)
             system = payload["messages"][0]["content"]
             prompt = payload["messages"][1]["content"]
-            assert "MANDATORY CONSTRAINTS" in system
-            assert "Prompt template version:" in system
+            assert "Preserve program behavior" in system
+            assert "candidate_code" in system
             assert "PY-MEM-001 (MEMORY) in python" in prompt
             assert "Target Code to Optimize" in prompt
             assert "Required Candidate JSON Schema" in prompt
-            assert "Few-Shot Verified Examples" in prompt
+            assert '"candidate_code"' in prompt
             assert "Respond ONLY" in prompt
             assert "response_format" in payload
             assert payload["response_format"]["type"] == "json_schema"
+            assert payload["reasoning_effort"] == "low"
+            assert payload["max_tokens"] == 2048
 
             resp_content = {
-                "candidate_id": "cand-groq-01",
                 "candidate_code": "targets_set = set(targets)\nfor x in items:\n    if x in targets_set:\n        pass\n",
-                "transformation": "list_to_set",
                 "explanation": "Converted list to set for O(1) membership lookups.",
-                "preconditions": ["targets is invariant"],
-                "assumptions": ["targets items are hashable"],
-                "expected_benefit": "O(N) to O(1) loop speedup",
-                "risks": [],
-                "required_verification": ["unit_tests"],
-                "origin": "llm",
-                "provider": "groq",
-                "model": "llama3-8b-8192",
             }
             body = {
                 "choices": [{"message": {"content": json.dumps(resp_content)}}]
@@ -99,6 +91,13 @@ class TestGroqProviderMock:
         assert "targets_set = set(targets)" in response.optimized_code
         assert "Converted list to set" in response.explanation
 
+    def test_demo_fallback_requires_explicit_configuration(self, mock_settings):
+        mock_settings.generation_fallback_enabled = False
+        chain = ProviderChain(mock_settings, providers=[], provider_names=[])
+        assert "demo" not in chain._resolve_chain_names()
+        mock_settings.generation_fallback_enabled = True
+        assert "demo" in chain._resolve_chain_names()
+
     @pytest.mark.asyncio
     async def test_groq_fallback_to_json_object_when_schema_unsupported(self, mock_settings, sample_request):
         """When model rejects json_schema (HTTP 400), provider falls back to json_object."""
@@ -110,11 +109,11 @@ class TestGroqProviderMock:
             payload = json.loads(request.content)
             system = payload["messages"][0]["content"]
             prompt = payload["messages"][1]["content"]
-            assert "MANDATORY CONSTRAINTS" in system
-            assert "Prompt template version:" in system
+            assert "Preserve program behavior" in system
+            assert "candidate_code" in system
             assert "PY-MEM-001 (MEMORY) in python" in prompt
             assert "Required Candidate JSON Schema" in prompt
-            assert "Few-Shot Verified Examples" in prompt
+            assert '"candidate_code"' in prompt
             if payload.get("response_format", {}).get("type") == "json_schema":
                 # Simulate Groq 400 for models lacking json_schema support
                 return httpx.Response(
@@ -154,15 +153,18 @@ class TestGroqProviderMock:
     async def test_groq_refusal_is_returned_as_refusal_not_candidate(self, mock_settings, sample_request):
         def handler(request: httpx.Request) -> httpx.Response:
             payload = json.loads(request.content)
-            assert "Prompt template version:" in payload["messages"][0]["content"]
-            refusal = {"refusal": "The target has unsafe side effects."}
+            assert "Preserve program behavior" in payload["messages"][0]["content"]
+            refusal = {
+                "candidate_code": "",
+                "explanation": "Refused because of unsafe side effects.",
+            }
             return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(refusal)}}]})
 
         provider = GroqProvider(mock_settings, transport=httpx.MockTransport(handler))
         response = await provider.generate(sample_request)
         assert response.status == "refused"
         assert response.optimized_code == ""
-        assert response.refusal == "The target has unsafe side effects."
+        assert "unsafe side effects" in (response.refusal or "")
 
     @pytest.mark.asyncio
     async def test_groq_http_429_rate_limited(self, mock_settings, sample_request):
@@ -367,8 +369,8 @@ class TestProviderChainMock:
         assert response.optimized_code == "res = 2"
 
     @pytest.mark.asyncio
-    async def test_chain_fallback_on_401_skips_retry_to_demo(self, mock_settings, sample_request):
-        """When Groq returns 401, chain does NOT retry Groq, falls back to Demo, retaining origin='demo_template'."""
+    async def test_live_chain_does_not_fallback_to_demo_on_401(self, mock_settings, sample_request):
+        """A live chain reports Groq auth failure instead of silently returning demo code."""
         groq_calls = 0
 
         def groq_handler(request: httpx.Request) -> httpx.Response:
@@ -385,14 +387,10 @@ class TestProviderChainMock:
             providers=[groq, demo],
             max_retries_per_provider=3,
         )
-        response = await chain.generate(sample_request)
+        with pytest.raises(ProviderError, match="All providers in chain failed"):
+            await chain.generate(sample_request)
 
-        # 401 must fail immediately without exhausting retries
         assert groq_calls == 1
-        assert response.provider == "demo"
-        # Demo fallback must strictly retain origin='demo_template'
-        assert response.origin == "demo_template"
-        assert "fallback:groq_auth_failed" in response.status
 
     @pytest.mark.asyncio
     async def test_chain_repair_retry_on_malformed_json(self, mock_settings, sample_request):

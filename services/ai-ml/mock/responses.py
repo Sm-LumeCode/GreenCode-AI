@@ -109,7 +109,7 @@ def mock_rank(candidates: list[CandidateRankInput] | None = None) -> RankRespons
 def mock_feedback() -> FeedbackResponse:
     return FeedbackResponse(
         service_version=SERVICE_VERSION,
-        logged=True,
+        logged=False,
         message="Mock mode: feedback acknowledged but not persisted.",
     )
 

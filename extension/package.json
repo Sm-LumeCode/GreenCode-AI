@@ -71,6 +71,21 @@
         "category": "GreenCode"
       },
       {
+        "command": "greencode.reviewNextOptimization",
+        "title": "Next Workspace Optimization",
+        "category": "GreenCode"
+      },
+      {
+        "command": "greencode.reviewPreviousOptimization",
+        "title": "Previous Workspace Optimization",
+        "category": "GreenCode"
+      },
+      {
+        "command": "greencode.resumeWorkspaceReview",
+        "title": "Resume Workspace Optimization Review",
+        "category": "GreenCode"
+      },
+      {
         "command": "greencode.clearDiagnostics",
         "title": "Clear Diagnostics",
         "category": "GreenCode"
@@ -126,6 +141,15 @@
           "when": "greencode.hasActiveOptimization"
         },
         {
+          "command": "greencode.reviewNextOptimization"
+        },
+        {
+          "command": "greencode.reviewPreviousOptimization"
+        },
+        {
+          "command": "greencode.resumeWorkspaceReview"
+        },
+        {
           "command": "greencode.clearDiagnostics"
         }
       ]
@@ -153,10 +177,24 @@
           "default": "",
           "description": "Optional custom path to GreenCode Python root repository. Automatically detected if left empty."
         },
-        "greencode.groqApiKey": {
+        "greencode.mode": {
           "type": "string",
-          "default": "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",
-          "description": "Groq Cloud API key for live LLM candidate generation."
+          "enum": [
+            "live",
+            "mock"
+          ],
+          "default": "live",
+          "description": "Generation mode. Live requires a configured provider; mock explicitly selects the deterministic demo provider."
+        },
+        "greencode.provider": {
+          "type": "string",
+          "enum": [
+            "groq",
+            "ollama",
+            "demo"
+          ],
+          "default": "groq",
+          "description": "Provider used in live mode. The demo provider is available only when explicitly selected."
         }
       }
     }
@@ -164,13 +202,16 @@
   "scripts": {
     "vscode:prepublish": "npm run compile",
     "compile": "tsc -p ./",
+    "package": "npm run compile && vsce package",
     "watch": "tsc -watch -p ./",
+    "test:unit": "npm run compile && node --test test/*.test.cjs",
     "pretest": "npm run compile",
     "lint": "tsc --noEmit"
   },
   "devDependencies": {
     "@types/node": "^20.10.0",
     "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^4.1.0",
     "typescript": "^5.3.3"
   }
 }

@@ -4,3 +4,4 @@ src/**
 .gitignore
 tsconfig.json
 **/*.map
+**/__pycache__/**

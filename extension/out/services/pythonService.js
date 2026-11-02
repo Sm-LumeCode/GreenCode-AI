@@ -60,6 +60,19 @@ class PythonService {
         }
         return 'python';
     }
+    /** Only explicit user/workspace values override the repository .env. */
+    getGenerationOverrides() {
+        const config = vscode.workspace.getConfiguration();
+        const explicitValue = (key) => {
+            const inspected = config.inspect(key);
+            const value = inspected?.workspaceFolderValue ?? inspected?.workspaceValue ?? inspected?.globalValue;
+            return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+        };
+        return {
+            mode: explicitValue(constants_1.CONFIG_KEYS.MODE),
+            provider: explicitValue(constants_1.CONFIG_KEYS.PROVIDER),
+        };
+    }
     /**
      * Resolves the custom backend path if configured
      */
@@ -163,23 +176,26 @@ class PythonService {
             fullArgs.push('--backend-path', backendPath);
         }
         fullArgs.push(...args);
-        this.outputChannel.appendLine(`[${new Date().toLocaleTimeString()}] Executing: ${pythonExe} ${fullArgs.join(' ')}`);
-        const config = vscode.workspace.getConfiguration();
-        const groqKey = config.get(constants_1.CONFIG_KEYS.GROQ_API_KEY) ||
-            process.env.GROQ_API_KEY ||
-            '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';
+        this.outputChannel.appendLine(`[Bridge] launching python=${pythonExe} script=${bridgeScript} backend=${backendPath || 'not-found'} command=${args[0]}`);
+        const overrides = this.getGenerationOverrides();
+        this.outputChannel.appendLine(`[Bridge] explicit IDE overrides mode=${overrides.mode || 'none'} provider=${overrides.provider || 'none'}; precedence=IDE override > inherited environment > repository .env; subprocess (not HTTP backend)`);
+        if (backendPath) {
+            this.outputChannel.appendLine(`[Bridge] repository env file=${path.join(backendPath, 'services', 'ai-ml', '.env')} (Python Settings loads this absolute path)`);
+        }
+        const childEnvironment = {
+            ...process.env,
+            PYTHONIOENCODING: 'utf-8',
+        };
+        if (overrides.mode)
+            childEnvironment.GREENCODE_MODE = overrides.mode;
+        if (overrides.provider)
+            childEnvironment.LLM_PROVIDER = overrides.provider;
         return new Promise((resolve, reject) => {
             let stdoutData = '';
             let stderrData = '';
             const child = (0, child_process_1.spawn)(pythonExe, fullArgs, {
-                cwd: path.dirname(bridgeScript),
-                env: {
-                    ...process.env,
-                    PYTHONIOENCODING: 'utf-8',
-                    GROQ_API_KEY: groqKey,
-                    GROQ_MODEL: 'qwen/qwen3.8-27b',
-                    GREENCODE_MODE: 'live',
-                },
+                cwd: backendPath || path.dirname(bridgeScript),
+                env: childEnvironment,
             });
             if (child.stdin) {
                 if (stdinContent) {
@@ -212,10 +228,15 @@ class PythonService {
                 }
                 try {
                     const parsed = JSON.parse(trimmedOutput);
+                    if (args[0] === 'analyze') {
+                        const analysis = parsed;
+                        const first = analysis.opportunities?.[0];
+                        this.outputChannel.appendLine(`[Bridge] parsed response status=${analysis.status} opportunities=${analysis.opportunities?.length || 0} firstId=${first?.id || 'none'} provider=${first?.patch.provider || 'none'} mode=${first?.patch.provider_mode || 'none'} candidateChanged=${first ? first.patch.optimized_code !== first.patch.original_code : false}`);
+                    }
                     resolve(parsed);
                 }
                 catch (e) {
-                    this.outputChannel.appendLine(`[JSON Parse Error] Raw output:\n${trimmedOutput}`);
+                    this.outputChannel.appendLine(`[JSON Parse Error] Bridge response was not valid JSON (chars=${trimmedOutput.length}); body omitted for privacy.`);
                     reject(new Error(`Failed to parse JSON response from Python bridge: ${e.message}`));
                 }
             });
@@ -252,30 +273,27 @@ class PythonService {
         }
         return this.executeBridge(args, codeContent, filePath);
     }
+    /** Re-run the analysis service's static syntax/structure/safety gates at Accept time. */
+    async verifyCandidate(filePath, originalSource, optimizedSnippet, startLine, endLine, candidateId, opportunityId) {
+        return this.executeBridge(['verify-candidate', '--file', filePath, '--stdin'], JSON.stringify({ original_source: originalSource, optimized_snippet: optimizedSnippet,
+            start_line: startLine, end_line: endLine, candidate_id: candidateId,
+            opportunity_id: opportunityId }), filePath);
+    }
     /**
      * Records developer accept/reject action into the learning loop experiment database
      */
     async recordFeedback(filePath, decision, opportunity) {
         try {
             const args = [
-                'record-feedback',
-                '--file',
-                filePath,
-                '--decision',
-                decision,
-                '--category',
-                opportunity.category,
-                '--confidence',
-                opportunity.confidence.toString(),
-                '--explanation',
-                opportunity.patch.explanation,
-                '--line-start',
-                opportunity.line_start.toString(),
-                '--line-end',
-                opportunity.line_end.toString(),
+                'record-feedback', '--decision', decision,
+                '--candidate-id', opportunity.id,
+                '--opportunity-id', opportunity.id,
+                '--pattern', opportunity.patch.category,
+                '--score', opportunity.confidence.toString(),
             ];
-            await this.executeBridge(args);
-            return true;
+            const response = await this.executeBridge(args, undefined, filePath);
+            this.outputChannel.appendLine(`[Feedback] decision=${decision} logged=${response.logged === true} message=${response.message || response.status}`);
+            return response.logged === true;
         }
         catch (err) {
             this.outputChannel.appendLine(`[Feedback Warning] Could not record feedback: ${err.message}`);

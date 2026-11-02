@@ -12,18 +12,42 @@ from __future__ import annotations
 
 import json
 import logging
+import textwrap
+import ast
 from typing import Any, Optional
 from uuid import uuid4
 
 import httpx
 
-from api.models import Candidate, strict_json_schema
+from api.models import strict_json_schema
 from app.config import Settings
 from app.schemas.models import CandidateResponse, GenerateRequest
 from generation.providers.base import AIProvider, ProviderError
 from generation.providers.rate_limiter import TokenBucketLimiter
+from pydantic import BaseModel, ConfigDict
 
 logger = logging.getLogger(__name__)
+
+
+class GroqCandidateOutput(BaseModel):
+    """Minimal model-authored payload; provider metadata is stamped locally."""
+    model_config = ConfigDict(extra="forbid")
+    candidate_code: str
+    explanation: str
+
+
+_GROQ_SYSTEM_PROMPT = """You are GreenCode AI, a careful Python optimization assistant.
+Preserve program behavior, function signatures, return values, ordering, duplicate handling,
+exceptions, mutations, and empty-input behavior. Refuse when a transformation cannot be
+shown safe. Never invent benchmark, energy, or carbon values. Return only JSON with the
+required fields candidate_code and explanation. candidate_code must be the COMPLETE
+replacement text for the requested target range, not a diff or an indented fragment. Preserve
+all definitions and surrounding code inside that range. Match the first line's indentation
+exactly to the supplied target range (a top-level def starts at column zero); indent its body
+one level deeper. Keep module-level statements at column zero and preserve valid Python
+indentation for nested statements. Do not use markdown fences. If unsafe, return an empty
+candidate_code and state the specific refusal reason in explanation. Put assumptions and
+verification limitations in explanation."""
 
 
 class GroqProvider(AIProvider):
@@ -54,35 +78,70 @@ class GroqProvider(AIProvider):
                 "GROQ_MODEL is not configured. Please specify a valid model in your .env file."
             )
 
-        prompt = self._build_prompt(request)
-        system_prompt = prompt.system_prompt
+        logger.info("groq_config mode=%s requested_provider=groq actual_provider=groq api_key_configured=true model=%s",
+                    self._settings.greencode_mode, model)
+        schema = strict_json_schema(GroqCandidateOutput)
+        prompt = self._build_prompt(request, output_schema=schema, k_examples=0)
+        system_prompt = _GROQ_SYSTEM_PROMPT
         user_message = prompt.user_prompt
+        if request.pattern == "PY-INDEX-001":
+            required_signature = self._target_function_signature(request)
+            user_message += (
+                "\n\nPY-INDEX-001 SEMANTIC REQUIREMENTS: Build the ID index by iterating records "
+                "in their existing order and inserting with dict.setdefault so the FIRST "
+                "record for duplicate IDs wins. Do not use a dict comprehension or assignment "
+                "that overwrites an existing ID. Iterate requested_ids in their original order. "
+                "Check `requested_id in index` before indexing so missing IDs remain omitted. "
+                "Preserve the original found list and append only the matching record name."
+            )
+            if required_signature:
+                user_message += (
+                    f" Include the complete replacement function with this exact definition line: "
+                    f"{required_signature} The candidate must define that function; returning only its body is invalid."
+                )
+        elif request.pattern == "PY-EVENT-SET-001":
+            user_message += (
+                "\n\nPY-EVENT-SET-001 REQUIREMENTS: Build set(active_ids) once before the events loop. "
+                "Filter each event using event[0] membership. Append the original event object in input order; "
+                "preserve duplicate events and empty-input behavior. Do not reorder or deduplicate events."
+            )
+        elif request.pattern == "PY-INVARIANT-HOIST-001":
+            user_message += (
+                "\n\nPY-INVARIANT-HOIST-001 REQUIREMENTS: Move the exact surcharge_rate sum expression "
+                "before the orders loop only. Keep the per-order multiplication and round(..., 2) expression "
+                "unchanged so floating-point results remain identical. Do not simplify or reassociate arithmetic."
+            )
+        elif request.pattern == "PY-CATEGORY-COUNT-001":
+            user_message += (
+                "\n\nPY-CATEGORY-COUNT-001 REQUIREMENTS: Initialize counts with every category in its original "
+                "order and a zero count, then make one pass over products and increment only keys present in "
+                "counts. Preserve the original product['category'] KeyError behavior and category key order."
+            )
 
         messages = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_message},
         ]
 
-        candidate_schema = strict_json_schema(Candidate)
-
         # 1. First attempt with structured json_schema
         payload: dict[str, Any] = {
             "model": model,
             "messages": messages,
             "temperature": 0.2,
-            "max_tokens": 1024,
+            "max_tokens": 2048,
+            "reasoning_effort": "low",
             "response_format": {
                 "type": "json_schema",
                 "json_schema": {
                     "name": "Candidate",
                     "strict": True,
-                    "schema": candidate_schema,
+                    "schema": schema,
                 },
             },
         }
 
         # Estimate tokens and acquire from TPM limiter
-        estimated_tokens = self._estimate_tokens(messages, max_tokens=1024)
+        estimated_tokens = self._estimate_tokens(messages, max_tokens=2048)
         await self.limiter.acquire(estimated_tokens)
 
         try:
@@ -98,25 +157,31 @@ class GroqProvider(AIProvider):
 
         parsed = self._parse_json(raw_content)
         if not parsed:
-            raise ProviderError(f"Groq returned non-JSON response: {raw_content[:200]}")
+            logger.warning("groq_response_parse status=failed reason=invalid_json")
+            raise ProviderError("Groq returned a malformed non-JSON candidate response.")
+        logger.info("groq_response_parse status=parsed")
 
         # Validate with Pydantic
         try:
-            # If parsed dictionary has candidate fields
-            if "candidate_code" in parsed or "optimized_code" in parsed:
-                code_val = parsed.get("candidate_code") or parsed.get("optimized_code", "")
-                expl_val = parsed.get("explanation", "")
-                refusal_val = parsed.get("refusal")
-                status_val = "ok" if not refusal_val else "refused"
-            elif "refusal" in parsed and parsed["refusal"]:
-                code_val = ""
-                expl_val = str(parsed["refusal"])
-                refusal_val = str(parsed["refusal"])
-                status_val = "refused"
+            if "refusal" in parsed and parsed["refusal"]:
+                code_val, expl_val = "", str(parsed["refusal"])
+                refusal_val, status_val = expl_val, "refused"
             else:
-                raise ValueError("Response missing candidate_code/optimized_code and refusal")
+                output = GroqCandidateOutput.model_validate(parsed)
+                # Models sometimes indent an otherwise complete replacement
+                # uniformly. Normalize only common leading whitespace; preserve
+                # relative indentation and still require all downstream gates.
+                code_val = textwrap.dedent(output.candidate_code).strip("\n")
+                expl_val = output.explanation
+                refusal_val = None
+                status_val = "ok" if code_val.strip() else "refused"
+                if status_val == "refused":
+                    refusal_val = expl_val or "Provider returned no applicable candidate."
         except Exception as exc:
-            raise ProviderError(f"Groq output validation failed: {exc}") from exc
+            logger.warning("groq_candidate_schema status=failed reason=%s", type(exc).__name__)
+            raise ProviderError(f"Groq output validation failed ({type(exc).__name__}).") from exc
+
+        logger.info("groq_candidate_schema status=passed candidate_chars=%s", len(str(code_val)))
 
         return CandidateResponse(
             service_version=self._settings.service_version,
@@ -138,6 +203,7 @@ class GroqProvider(AIProvider):
         if self._transport is not None:
             client_kwargs["transport"] = self._transport
 
+        logger.info("groq_request_start model=%s api_key_configured=true", self._settings.groq_model)
         try:
             async with httpx.AsyncClient(**client_kwargs) as client:
                 response = await client.post(
@@ -148,16 +214,22 @@ class GroqProvider(AIProvider):
                     },
                     json=payload,
                 )
+                logger.info("groq_http_response status=%s model=%s", response.status_code, self._settings.groq_model)
         except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+            logger.warning("groq_request_complete status=network_error error=%s", type(exc).__name__)
             raise ProviderError(
-                f"Failed to connect to Groq at {self._settings.groq_base_url}: connection failed ({exc})."
+                f"Failed to connect to Groq at {self._settings.groq_base_url}: connection failed ({type(exc).__name__})."
             ) from exc
         except httpx.TimeoutException as exc:
+            logger.warning("groq_request_complete status=timeout")
             raise ProviderError(
-                f"Groq API request timed out after 30 seconds ({exc})."
+                "Groq API request timed out after 30 seconds."
             ) from exc
         except httpx.RequestError as exc:
-            raise ProviderError(f"Network error while connecting to Groq: {exc}") from exc
+            logger.warning("groq_request_complete status=network_error error=%s", type(exc).__name__)
+            raise ProviderError(f"Network error while connecting to Groq ({type(exc).__name__}).") from exc
+
+        logger.info("groq_request_complete status=http_%s model=%s", response.status_code, self._settings.groq_model)
 
         if response.status_code == 401:
             raise ProviderError(
@@ -178,28 +250,38 @@ class GroqProvider(AIProvider):
             )
         if response.is_error:
             err_msg = f"HTTP {response.status_code}"
-            try:
-                err_data = response.json()
-                if isinstance(err_data, dict) and "error" in err_data:
-                    err_detail = err_data["error"]
-                    if isinstance(err_detail, dict) and "message" in err_detail:
-                        err_msg = f"{err_msg}: {err_detail['message']}"
-                    elif isinstance(err_detail, str):
-                        err_msg = f"{err_msg}: {err_detail}"
-            except Exception:
-                err_msg = f"{err_msg}: {response.text[:200]}"
             raise ProviderError(f"Groq API error ({err_msg}).")
 
         try:
             data = response.json()
             return str(data["choices"][0]["message"]["content"])
         except (KeyError, IndexError, json.JSONDecodeError) as exc:
-            raise ProviderError(f"Unexpected response structure from Groq: {exc}") from exc
+            raise ProviderError(f"Unexpected response structure from Groq ({type(exc).__name__}).") from exc
 
     @staticmethod
     def _estimate_tokens(messages: list[dict[str, str]], max_tokens: int = 1024) -> int:
         char_count = sum(len(m.get("content", "")) for m in messages)
         return (char_count // 4) + max_tokens
+
+    @staticmethod
+    def _target_function_signature(request: GenerateRequest) -> str | None:
+        """Return the AST-derived function signature in the requested source range."""
+        try:
+            tree = ast.parse(request.original_code)
+        except SyntaxError:
+            return None
+        start = request.target_start_line or 1
+        end = request.target_end_line or len(request.original_code.splitlines())
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if node.lineno <= start <= (node.end_lineno or node.lineno) and (node.end_lineno or node.lineno) <= end:
+                prefix = "async " if isinstance(node, ast.AsyncFunctionDef) else ""
+                signature = f"{prefix}def {node.name}({ast.unparse(node.args)})"
+                if node.returns is not None:
+                    signature += f" -> {ast.unparse(node.returns)}"
+                return signature + ":"
+        return None
 
     @staticmethod
     def _parse_json(raw: str) -> dict[str, Any] | None:

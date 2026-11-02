@@ -16,7 +16,10 @@ _ENV_FILE = _SERVICE_DIR / ".env"
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=(_ENV_FILE, ".env"),
+        # Resolve only the repository-owned file. A relative .env would make
+        # behavior depend on whether Python was launched by VS Code, a shell,
+        # or a service manager.
+        env_file=_ENV_FILE,
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -25,19 +28,20 @@ class Settings(BaseSettings):
     greencode_mode: Literal["mock", "live"] = Field(
         default="mock", alias="GREENCODE_MODE"
     )
+    generation_fallback_enabled: bool = Field(default=False, alias="GREENCODE_GENERATION_FALLBACK_ENABLED")
     service_version: str = Field(default="0.1.0", alias="SERVICE_VERSION")
 
     # ── LLM Configuration ─────────────────────────────────────
     llm_provider: Literal["demo", "groq", "ollama", "chain"] = Field(
-        default="chain", alias="LLM_PROVIDER"
+        default="groq", alias="LLM_PROVIDER"
     )
     provider_chain: str = Field(
-        default="groq,ollama,demo", alias="GREENCODE_PROVIDER_CHAIN"
+        default="groq,ollama", alias="GREENCODE_PROVIDER_CHAIN"
     )
 
     # ── Groq provider ─────────────────────────────────────────
     groq_api_key: SecretStr = Field(default=SecretStr(""), alias="GROQ_API_KEY")
-    groq_model: str = Field(default="llama3-8b-8192", alias="GROQ_MODEL")
+    groq_model: str = Field(default="openai/gpt-oss-20b", alias="GROQ_MODEL")
     groq_base_url: str = Field(
         default="https://api.groq.com/openai/v1", alias="GROQ_BASE_URL"
     )

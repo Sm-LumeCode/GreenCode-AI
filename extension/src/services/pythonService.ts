@@ -35,6 +35,20 @@ export class PythonService {
     return 'python';
   }
 
+  /** Only explicit user/workspace values override the repository .env. */
+  public getGenerationOverrides(): { mode?: string; provider?: string } {
+    const config = vscode.workspace.getConfiguration();
+    const explicitValue = (key: string): string | undefined => {
+      const inspected = config.inspect<string>(key);
+      const value = inspected?.workspaceFolderValue ?? inspected?.workspaceValue ?? inspected?.globalValue;
+      return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+    };
+    return {
+      mode: explicitValue(CONFIG_KEYS.MODE),
+      provider: explicitValue(CONFIG_KEYS.PROVIDER),
+    };
+  }
+
   /**
    * Resolves the custom backend path if configured
    */
@@ -154,28 +168,29 @@ export class PythonService {
     fullArgs.push(...args);
 
     this.outputChannel.appendLine(
-      `[${new Date().toLocaleTimeString()}] Executing: ${pythonExe} ${fullArgs.join(' ')}`
+        `[Bridge] launching python=${pythonExe} script=${bridgeScript} backend=${backendPath || 'not-found'} command=${args[0]}`
     );
 
-    const config = vscode.workspace.getConfiguration();
-    const groqKey =
-      config.get<string>(CONFIG_KEYS.GROQ_API_KEY) ||
-      process.env.GROQ_API_KEY ||
-      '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';
+    const overrides = this.getGenerationOverrides();
+    this.outputChannel.appendLine(`[Bridge] explicit IDE overrides mode=${overrides.mode || 'none'} provider=${overrides.provider || 'none'}; precedence=IDE override > inherited environment > repository .env; subprocess (not HTTP backend)`);
+    if (backendPath) {
+      this.outputChannel.appendLine(`[Bridge] repository env file=${path.join(backendPath, 'services', 'ai-ml', '.env')} (Python Settings loads this absolute path)`);
+    }
+
+    const childEnvironment: NodeJS.ProcessEnv = {
+      ...process.env,
+      PYTHONIOENCODING: 'utf-8',
+    };
+    if (overrides.mode) childEnvironment.GREENCODE_MODE = overrides.mode;
+    if (overrides.provider) childEnvironment.LLM_PROVIDER = overrides.provider;
 
     return new Promise<T>((resolve, reject) => {
       let stdoutData = '';
       let stderrData = '';
 
       const child = spawn(pythonExe, fullArgs, {
-        cwd: path.dirname(bridgeScript),
-        env: {
-          ...process.env,
-          PYTHONIOENCODING: 'utf-8',
-          GROQ_API_KEY: groqKey,
-          GROQ_MODEL: 'qwen/qwen3.8-27b',
-          GREENCODE_MODE: 'live',
-        },
+        cwd: backendPath || path.dirname(bridgeScript),
+        env: childEnvironment,
       });
 
       if (child.stdin) {
@@ -225,11 +240,16 @@ export class PythonService {
 
         try {
           const parsed = JSON.parse(trimmedOutput) as T;
+          if (args[0] === 'analyze') {
+            const analysis = parsed as AnalysisResponse;
+            const first = analysis.opportunities?.[0];
+            this.outputChannel.appendLine(
+              `[Bridge] parsed response status=${analysis.status} opportunities=${analysis.opportunities?.length || 0} firstId=${first?.id || 'none'} provider=${first?.patch.provider || 'none'} mode=${first?.patch.provider_mode || 'none'} candidateChanged=${first ? first.patch.optimized_code !== first.patch.original_code : false}`
+            );
+          }
           resolve(parsed);
         } catch (e) {
-          this.outputChannel.appendLine(
-            `[JSON Parse Error] Raw output:\n${trimmedOutput}`
-          );
+          this.outputChannel.appendLine(`[JSON Parse Error] Bridge response was not valid JSON (chars=${trimmedOutput.length}); body omitted for privacy.`);
           reject(
             new Error(
               `Failed to parse JSON response from Python bridge: ${(e as Error).message}`
@@ -278,6 +298,25 @@ export class PythonService {
     return this.executeBridge<AnalysisResponse>(args, codeContent, filePath);
   }
 
+  /** Re-run the analysis service's static syntax/structure/safety gates at Accept time. */
+  public async verifyCandidate(
+    filePath: string,
+    originalSource: string,
+    optimizedSnippet: string,
+    startLine: number,
+    endLine: number,
+    candidateId: string,
+    opportunityId: string
+  ): Promise<{ status: string; verification_passed: boolean; message?: string }> {
+    return this.executeBridge(
+      ['verify-candidate', '--file', filePath, '--stdin'],
+      JSON.stringify({ original_source: originalSource, optimized_snippet: optimizedSnippet,
+        start_line: startLine, end_line: endLine, candidate_id: candidateId,
+        opportunity_id: opportunityId }),
+      filePath
+    );
+  }
+
   /**
    * Records developer accept/reject action into the learning loop experiment database
    */
@@ -288,24 +327,15 @@ export class PythonService {
   ): Promise<boolean> {
     try {
       const args = [
-        'record-feedback',
-        '--file',
-        filePath,
-        '--decision',
-        decision,
-        '--category',
-        opportunity.category,
-        '--confidence',
-        opportunity.confidence.toString(),
-        '--explanation',
-        opportunity.patch.explanation,
-        '--line-start',
-        opportunity.line_start.toString(),
-        '--line-end',
-        opportunity.line_end.toString(),
+        'record-feedback', '--decision', decision,
+        '--candidate-id', opportunity.id,
+        '--opportunity-id', opportunity.id,
+        '--pattern', opportunity.patch.category,
+        '--score', opportunity.confidence.toString(),
       ];
-      await this.executeBridge<{ status: string }>(args);
-      return true;
+      const response = await this.executeBridge<{ status: string; logged?: boolean; message?: string }>(args, undefined, filePath);
+      this.outputChannel.appendLine(`[Feedback] decision=${decision} logged=${response.logged === true} message=${response.message || response.status}`);
+      return response.logged === true;
     } catch (err) {
       this.outputChannel.appendLine(
         `[Feedback Warning] Could not record feedback: ${(err as Error).message}`

@@ -101,6 +101,24 @@ class TestDemoProvider:
 
 class TestGenerateTargetRange:
     @pytest.mark.asyncio
+    async def test_live_mode_rejects_explicit_demo_provider(self, monkeypatch):
+        from app.schemas.models import CandidateResponse
+        import app.routers.generate as generate_module
+        monkeypatch.setattr(generate_module.settings, "greencode_mode", "live")
+        monkeypatch.setattr(DemoProvider, "generate", AsyncMock(return_value=CandidateResponse(
+            opportunity_id="opp-demo", optimized_code="allowed_set = set(allowed)",
+            explanation="preflight", origin="demo_template", provider="demo",
+        )))
+        request = GenerateRequest(
+            opportunity_id="opp-demo",
+            original_code="allowed = [1, 2]\nfor item in items:\n    if 1 in allowed:\n        pass",
+            pattern="PY-MEM-001",
+            provider="demo",
+        )
+        with pytest.raises(HTTPException, match="only when GREENCODE_MODE=mock"):
+            await generate_endpoint(request)
+
+    @pytest.mark.asyncio
     async def test_provider_refusal_is_preserved_as_http_domain_response(self, monkeypatch):
         from app.schemas.models import CandidateResponse
         import app.routers.generate as generate_module
@@ -160,6 +178,28 @@ class TestGenerateTargetRange:
 
 
 class TestGroqProviderErrors:
+    def test_target_function_signature_uses_requested_range(self):
+        request = GenerateRequest(
+            opportunity_id="opp-signature",
+            original_code="before = 1\ndef find_records(items):\n    return items\nafter = 2\n",
+            pattern="PY-INDEX-001", target_start_line=2, target_end_line=3,
+        )
+        assert GroqProvider._target_function_signature(request) == "def find_records(items):"
+
+    @pytest.mark.asyncio
+    async def test_candidate_schema_rejects_extras_and_dedents_whole_candidate(self):
+        settings = Settings(GREENCODE_MODE="live", GROQ_API_KEY=SecretStr("gsk_valid_key"), _env_file=None)
+        provider = GroqProvider(settings)
+        req = GenerateRequest(opportunity_id="opp-dedent", original_code="def f(): pass", pattern="R-LOOP-NESTED")
+        content = json.dumps({
+            "candidate_code": "    def f():\n        return True",
+            "explanation": "Candidate",
+        })
+        response = httpx.Response(200, json={"choices": [{"message": {"content": content}}]}, request=httpx.Request("POST", "http://test"))
+        with patch.object(httpx.AsyncClient, "post", return_value=response):
+            result = await provider.generate(req)
+        assert result.optimized_code == "def f():\n    return True"
+
     @pytest.mark.asyncio
     async def test_missing_api_key_raises_error(self):
         settings = Settings(GREENCODE_MODE="live", GROQ_API_KEY=SecretStr(""))
@@ -249,7 +289,7 @@ class TestGroqProviderErrors:
             pattern="R-LOOP-NESTED",
         )
         payload_content = json.dumps({
-            "optimized_code": "def f(): return True",
+            "candidate_code": "def f(): return True",
             "explanation": "Optimized by Groq LLM",
         })
         mock_resp = httpx.Response(

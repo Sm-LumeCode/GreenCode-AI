@@ -12,6 +12,9 @@ export const COMMANDS = {
   VIEW_DIFF: 'greencode.viewDiff',
   ACCEPT_PATCH: 'greencode.acceptPatch',
   REJECT_PATCH: 'greencode.rejectPatch',
+  REVIEW_NEXT: 'greencode.reviewNextOptimization',
+  REVIEW_PREVIOUS: 'greencode.reviewPreviousOptimization',
+  REVIEW_RESUME: 'greencode.resumeWorkspaceReview',
   CLEAR_DIAGNOSTICS: 'greencode.clearDiagnostics',
 } as const;
 
@@ -29,5 +32,6 @@ export const CONFIG_KEYS = {
   ENABLE_DIAGNOSTICS: 'greencode.enableDiagnostics',
   ENABLE_CODELENS: 'greencode.enableCodeLens',
   BACKEND_PATH: 'greencode.backendPath',
-  GROQ_API_KEY: 'greencode.groqApiKey',
+  MODE: 'greencode.mode',
+  PROVIDER: 'greencode.provider',
 } as const;

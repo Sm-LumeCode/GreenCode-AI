@@ -55,10 +55,16 @@ function activate(context) {
     const fileDecorationProvider = new fileDecorationProvider_1.GreenCodeFileDecorationProvider();
     const diffManager = new diffManager_1.DiffManager(storageService, pythonService, diagnosticsManager, codeLensProvider, fileDecorationProvider);
     const outputChannel = pythonService.getOutputChannel();
+    const overrides = pythonService.getGenerationOverrides();
     outputChannel.appendLine('========================================');
     outputChannel.appendLine('GreenCode AI Extension Activated');
-    outputChannel.appendLine(`Version: 0.1.0`);
+    outputChannel.appendLine(`Version: ${context.extension.packageJSON.version}`);
     outputChannel.appendLine(`Extension Path: ${context.extensionPath}`);
+    outputChannel.appendLine(`Workspace Folders: ${(vscode.workspace.workspaceFolders || []).map((folder) => folder.uri.fsPath).join('; ') || 'none'}`);
+    outputChannel.appendLine(`Backend Path: ${pythonService.getBackendPath() || 'not resolved'}`);
+    outputChannel.appendLine(`Python Executable: ${pythonService.getPythonExecutable()}`);
+    outputChannel.appendLine(`Bridge Script: ${pythonService.getBridgeScriptPath()}`);
+    outputChannel.appendLine(`Mode/Provider overrides: ${overrides.mode || 'from process/.env'}/${overrides.provider || 'from process/.env'}`);
     outputChannel.appendLine('========================================');
     // 2. Register Diff Provider (greencode-diff scheme)
     const diffProviderDisposable = vscode.workspace.registerTextDocumentContentProvider(constants_1.SCHEMES.DIFF, diffManager);
@@ -110,6 +116,9 @@ function activate(context) {
         }
         await diffManager.rejectPatch(targetUri, oppId);
     });
+    const reviewNextDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.REVIEW_NEXT, () => diffManager.navigateWorkspaceReview(1));
+    const reviewPreviousDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.REVIEW_PREVIOUS, () => diffManager.navigateWorkspaceReview(-1));
+    const reviewResumeDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.REVIEW_RESUME, () => diffManager.resumeWorkspaceReviewQueue());
     // 11. Register Command: Clear Diagnostics
     const clearDiagnosticsCmdDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.CLEAR_DIAGNOSTICS, () => {
         diagnosticsManager.clearAll();
@@ -149,6 +158,8 @@ function activate(context) {
         triggerAutoAnalysis(doc);
     });
     const saveDocDisposable = vscode.workspace.onDidSaveTextDocument((doc) => {
+        if (diffManager.consumeAcceptedSave(doc.uri))
+            return;
         triggerAutoAnalysis(doc);
     });
     // Automatically analyze current active document on startup
@@ -249,10 +260,8 @@ function activate(context) {
         }
         const activeOpt = storageService.getOptimizations(editor.document.uri);
         if (activeOpt && activeOpt.opportunities.length > 0) {
-            const totalJoules = activeOpt.opportunities.reduce((acc, o) => acc + (o.energy?.energy_joules || 3.42), 0);
-            const totalCarbon = activeOpt.opportunities.reduce((acc, o) => acc + (o.carbon?.carbon_g_co2 || 0.000355), 0);
-            statusBarItem.text = `$(zap) GreenCode: ~${totalJoules.toFixed(2)} J saved`;
-            statusBarItem.tooltip = `GreenCode AI: Optimizing this file saves an estimated ${totalJoules.toFixed(2)} Joules and avoids ${totalCarbon.toFixed(5)} g CO₂e emissions. Click to review diff.`;
+            statusBarItem.text = `$(zap) GreenCode: ${activeOpt.opportunities.length} candidate(s)`;
+            statusBarItem.tooltip = 'Benchmark metrics are unavailable until an actual benchmark is run. Click to review the candidate.';
             statusBarItem.color = '#22c55e';
             statusBarItem.show();
         }
@@ -263,7 +272,7 @@ function activate(context) {
     const statusEditorChange = vscode.window.onDidChangeActiveTextEditor(() => updateStatusBar());
     updateStatusBar();
     // 15. Push all disposables into context subscriptions
-    context.subscriptions.push(outputChannel, pythonService, diagnosticsManager, diffManager, fileDecorationProvider, fileDecorationDisposable, diffProviderDisposable, codeLensDisposable, analyzeCmdDisposable, scanWorkspaceCmdDisposable, scanFolderCmdDisposable, viewDiffCmdDisposable, acceptPatchCmdDisposable, rejectPatchCmdDisposable, clearDiagnosticsCmdDisposable, closeDocDisposable, openDocDisposable, saveDocDisposable, activeChangeDisposable, changeDocDisposable, codeActionDisposable, selectionDisposable, statusBarItem, statusEditorChange);
+    context.subscriptions.push(outputChannel, pythonService, diagnosticsManager, diffManager, fileDecorationProvider, fileDecorationDisposable, diffProviderDisposable, codeLensDisposable, analyzeCmdDisposable, scanWorkspaceCmdDisposable, scanFolderCmdDisposable, viewDiffCmdDisposable, acceptPatchCmdDisposable, rejectPatchCmdDisposable, reviewNextDisposable, reviewPreviousDisposable, reviewResumeDisposable, clearDiagnosticsCmdDisposable, closeDocDisposable, openDocDisposable, saveDocDisposable, activeChangeDisposable, changeDocDisposable, codeActionDisposable, selectionDisposable, statusBarItem, statusEditorChange);
 }
 function deactivate() {
     // Cleanup executed automatically via subscriptions

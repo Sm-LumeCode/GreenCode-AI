@@ -35,6 +35,10 @@ export interface CandidatePatch {
   explanation: string;
   category: OptimizationCategory;
   confidence: number;
+  provider?: string;
+  provider_mode?: string;
+  origin?: string;
+  generation_status?: string;
 }
 
 export interface EnergyEstimate {
@@ -78,9 +82,27 @@ export interface AnalysisResponse {
   language?: string;
   summary?: AnalysisSummary;
   opportunities?: OptimizationOpportunity[];
+  detected_findings?: DetectedFinding[];
+  withheld_findings?: Array<{ id: string; reason: string }>;
   all_features?: CodeFeatureVector[];
   error_code?: string;
   message?: string;
+}
+
+export interface DetectedFinding {
+  id: string;
+  pattern: string;
+  detector: string;
+  provider_selected: string;
+  provider_called: boolean;
+  symbol: string;
+  start_line: number;
+  end_line: number;
+  score: number;
+  score_bucket: string;
+  scorer_suppression_reasons: string[];
+  safety_status: string;
+  safety_reasons: string[];
 }
 
 export interface DependencyStatus {
@@ -122,19 +144,32 @@ export interface FileScanResult {
   opportunities_count: number;
   opportunities: OptimizationOpportunity[];
   functions_analyzed: number;
+  analysis_status?: 'success' | 'warning' | 'error' | 'syntax_error' | 'unknown';
+  analysis_message?: string | null;
+  detected_findings?: DetectedFinding[];
+  withheld_findings?: Array<{ id: string; reason: string }>;
 }
 
 export interface WorkspaceScanSummary {
+  total_python_files_discovered?: number;
   total_files_analyzed: number;
+  total_files_skipped?: number;
+  files_with_no_findings?: number;
   files_with_bottlenecks: number;
   total_opportunities: number;
+  total_findings?: number;
+  files_with_suppressed_findings?: number;
+  files_with_analysis_warnings?: number;
+  files_with_errors?: number;
 }
 
 export interface WorkspaceScanResponse {
-  status: 'success' | 'error';
+  status: 'success' | 'warning' | 'error';
   root_dir: string;
   summary: WorkspaceScanSummary;
   files: Record<string, FileScanResult>;
+  skipped_files?: Record<string, string>;
+  skipped_directories?: Record<string, string>;
   message?: string;
 }
 

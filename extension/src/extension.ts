@@ -26,10 +26,16 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 
   const outputChannel = pythonService.getOutputChannel();
+  const overrides = pythonService.getGenerationOverrides();
   outputChannel.appendLine('========================================');
   outputChannel.appendLine('GreenCode AI Extension Activated');
-  outputChannel.appendLine(`Version: 0.1.0`);
+  outputChannel.appendLine(`Version: ${context.extension.packageJSON.version}`);
   outputChannel.appendLine(`Extension Path: ${context.extensionPath}`);
+  outputChannel.appendLine(`Workspace Folders: ${(vscode.workspace.workspaceFolders || []).map((folder) => folder.uri.fsPath).join('; ') || 'none'}`);
+  outputChannel.appendLine(`Backend Path: ${pythonService.getBackendPath() || 'not resolved'}`);
+  outputChannel.appendLine(`Python Executable: ${pythonService.getPythonExecutable()}`);
+  outputChannel.appendLine(`Bridge Script: ${pythonService.getBridgeScriptPath()}`);
+  outputChannel.appendLine(`Mode/Provider overrides: ${overrides.mode || 'from process/.env'}/${overrides.provider || 'from process/.env'}`);
   outputChannel.appendLine('========================================');
 
   // 2. Register Diff Provider (greencode-diff scheme)
@@ -142,6 +148,19 @@ export function activate(context: vscode.ExtensionContext): void {
     }
   );
 
+  const reviewNextDisposable = vscode.commands.registerCommand(
+    COMMANDS.REVIEW_NEXT,
+    () => diffManager.navigateWorkspaceReview(1)
+  );
+  const reviewPreviousDisposable = vscode.commands.registerCommand(
+    COMMANDS.REVIEW_PREVIOUS,
+    () => diffManager.navigateWorkspaceReview(-1)
+  );
+  const reviewResumeDisposable = vscode.commands.registerCommand(
+    COMMANDS.REVIEW_RESUME,
+    () => diffManager.resumeWorkspaceReviewQueue()
+  );
+
   // 11. Register Command: Clear Diagnostics
   const clearDiagnosticsCmdDisposable = vscode.commands.registerCommand(
     COMMANDS.CLEAR_DIAGNOSTICS,
@@ -186,6 +205,7 @@ export function activate(context: vscode.ExtensionContext): void {
   });
 
   const saveDocDisposable = vscode.workspace.onDidSaveTextDocument((doc) => {
+    if (diffManager.consumeAcceptedSave(doc.uri)) return;
     triggerAutoAnalysis(doc);
   });
 
@@ -311,16 +331,8 @@ export function activate(context: vscode.ExtensionContext): void {
     }
     const activeOpt = storageService.getOptimizations(editor.document.uri);
     if (activeOpt && activeOpt.opportunities.length > 0) {
-      const totalJoules = activeOpt.opportunities.reduce(
-        (acc, o) => acc + (o.energy?.energy_joules || 3.42),
-        0
-      );
-      const totalCarbon = activeOpt.opportunities.reduce(
-        (acc, o) => acc + (o.carbon?.carbon_g_co2 || 0.000355),
-        0
-      );
-      statusBarItem.text = `$(zap) GreenCode: ~${totalJoules.toFixed(2)} J saved`;
-      statusBarItem.tooltip = `GreenCode AI: Optimizing this file saves an estimated ${totalJoules.toFixed(2)} Joules and avoids ${totalCarbon.toFixed(5)} g CO₂e emissions. Click to review diff.`;
+      statusBarItem.text = `$(zap) GreenCode: ${activeOpt.opportunities.length} candidate(s)`;
+      statusBarItem.tooltip = 'Benchmark metrics are unavailable until an actual benchmark is run. Click to review the candidate.';
       statusBarItem.color = '#22c55e';
       statusBarItem.show();
     } else {
@@ -347,6 +359,9 @@ export function activate(context: vscode.ExtensionContext): void {
     viewDiffCmdDisposable,
     acceptPatchCmdDisposable,
     rejectPatchCmdDisposable,
+    reviewNextDisposable,
+    reviewPreviousDisposable,
+    reviewResumeDisposable,
     clearDiagnosticsCmdDisposable,
     closeDocDisposable,
     openDocDisposable,

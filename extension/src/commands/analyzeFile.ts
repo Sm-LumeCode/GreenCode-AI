@@ -67,6 +67,8 @@ export async function analyzeCurrentFileCommand(
 
   // 3. Execute analysis with progress indicator
   let response: any;
+  const output = pythonService.getOutputChannel();
+  output.appendLine(`[Analyze] command invoked file=${document.fileName} dirty=${document.isDirty}`);
 
   try {
     await vscode.window.withProgress(
@@ -81,6 +83,11 @@ export async function analyzeCurrentFileCommand(
         response = await pythonService.analyzeFile(
           document.fileName,
           codeContent
+        );
+        const first = response?.opportunities?.[0];
+        const firstFinding = response?.detected_findings?.[0];
+        output.appendLine(
+          `[Analyze] bridge response status=${response?.status || 'missing'} findings=${response?.detected_findings?.length || 0} firstFinding=${firstFinding?.id || 'none'} pattern=${firstFinding?.pattern || 'none'} score=${firstFinding?.score ?? 'none'} safety=${firstFinding?.safety_status || 'none'} providerSelected=${firstFinding?.provider_selected || first?.patch?.provider || 'none'} providerCalled=${firstFinding?.provider_called ?? (first ? true : false)} opportunities=${response?.opportunities?.length || 0} candidateChanged=${first ? first.patch.optimized_code !== first.patch.original_code : false}`
         );
       }
     );
@@ -103,6 +110,32 @@ export async function analyzeCurrentFileCommand(
     return;
   }
 
+  if (response.status === 'warning') {
+    const message = response.message || 'No verified optimization candidate was generated.';
+    output.appendLine(`[Analyze] candidate unavailable; status=warning reason=${message}`);
+    vscode.window.showWarningMessage(`GreenCode AI: ${message}`);
+    storageService.clearOptimizations(document.uri);
+    if (response.detected_findings?.length) {
+      diagnosticsManager.updateFindingWarnings(document, response.detected_findings);
+    } else {
+      diagnosticsManager.clearDiagnostics(document.uri);
+    }
+    codeLensProvider.refresh();
+    fileDecorationProvider?.updateFile(document.uri, 0);
+    return;
+  }
+
+  if (response.status === 'warning') {
+    vscode.window.showWarningMessage(
+      `GreenCode AI: ${response.message || 'No verified optimization candidate was generated.'}`
+    );
+    storageService.clearOptimizations(document.uri);
+    diagnosticsManager.clearDiagnostics(document.uri);
+    codeLensProvider.refresh();
+    fileDecorationProvider?.updateFile(document.uri, 0);
+    return;
+  }
+
   const opportunities = response.opportunities || [];
 
   if (opportunities.length === 0) {
@@ -112,7 +145,7 @@ export async function analyzeCurrentFileCommand(
     fileDecorationProvider?.updateFile(document.uri, 0);
 
     vscode.window.showInformationMessage(
-      `GreenCode AI: Analyzed ${response.summary?.total_functions_analyzed || 0} functions in ${fileName}. No computational bottlenecks detected. Your code is energy efficient.`
+      `GreenCode AI: Analyzed ${response.summary?.total_functions_analyzed || 0} functions in ${fileName}. No actionable pattern was reported by the configured detector.`
     );
     return;
   }

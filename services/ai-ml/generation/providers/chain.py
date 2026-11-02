@@ -52,7 +52,11 @@ class ProviderChain(AIProvider):
     def _resolve_chain_names(self) -> List[str]:
         raw = getattr(self._settings, "provider_chain", "groq,ollama,demo")
         names = [p.strip().lower() for p in raw.split(",") if p.strip()]
-        return names or ["groq", "ollama", "demo"]
+        if "demo" in names and not getattr(self._settings, "generation_fallback_enabled", False):
+            names = [name for name in names if name != "demo"]
+        if getattr(self._settings, "generation_fallback_enabled", False) and "demo" not in names:
+            names.append("demo")
+        return names or ["groq", "ollama"]
 
     def _build_providers(self, names: List[str]) -> List[AIProvider]:
         from generation.providers.factory import get_provider
@@ -60,7 +64,11 @@ class ProviderChain(AIProvider):
         for name in names:
             if name == "chain":
                 continue  # Avoid recursion
+            if name == "demo" and self._settings.greencode_mode != "mock":
+                continue
             instances.append(get_provider(name, self._settings))
+        if not instances:
+            raise ValueError("No eligible providers are configured for the selected mode.")
         return instances
 
     async def generate(self, request: GenerateRequest) -> CandidateResponse:
@@ -68,6 +76,8 @@ class ProviderChain(AIProvider):
 
         for provider in self._providers:
             p_name = getattr(provider, "PROVIDER_NAME", provider.__class__.__name__.lower())
+            if p_name == "demo" and self._settings.greencode_mode != "mock":
+                continue
             logger.info("Attempting candidate generation via provider: %s", p_name)
 
             success_response = await self._try_provider_with_resilience(

@@ -42,6 +42,7 @@ class DiagnosticsManager {
     topCornerEnergyDecorationType;
     decorationMap = new Map();
     energyBadgeMap = new Map();
+    activeEditorListener;
     constructor() {
         this.diagnosticCollection =
             vscode.languages.createDiagnosticCollection('greencode');
@@ -68,7 +69,7 @@ class DiagnosticsManager {
                 rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
             });
         // Reapply decorations if user switches tabs
-        vscode.window.onDidChangeActiveTextEditor((editor) => {
+        this.activeEditorListener = vscode.window.onDidChangeActiveTextEditor((editor) => {
             if (editor) {
                 this.applyDecorations(editor);
             }
@@ -117,24 +118,19 @@ class DiagnosticsManager {
             diagnostics.push(diagnostic);
             highlightRanges.push(range);
         }
-        // Calculate total energy and carbon savings for the top-of-file corner badge
-        const totalJoules = opportunities.reduce((acc, o) => acc + (o.energy?.energy_joules || 3.42), 0);
-        const totalCarbon = opportunities.reduce((acc, o) => acc + (o.carbon?.carbon_g_co2 || 0.000355), 0);
         const cornerBadges = [
             {
                 range: new vscode.Range(0, 0, 0, 0),
-                hoverMessage: new vscode.MarkdownString(`### ⚡ GreenCode AI: Potential Energy Savings\n\n` +
-                    `This file contains computational bottleneck(s) that are wasting energy.\n\n` +
-                    `- **Potential Energy Savings:** ~${totalJoules.toFixed(2)} Joules\n` +
-                    `- **Carbon Emissions Avoidable:** ~${totalCarbon.toFixed(5)} g CO₂e\n` +
-                    `- **Bottlenecks Detected:** ${opportunities.length} issue(s)\n\n` +
-                    `*Click "Review Diff" or CodeLens to inspect and accept the optimized code.*`),
+                hoverMessage: new vscode.MarkdownString(`### GreenCode AI: Optimization Opportunity\n\n` +
+                    `- **Runtime, energy, and carbon:** Unavailable (benchmark not run)\n` +
+                    `- **Opportunities:** ${opportunities.length} bottleneck(s) detected\n\n` +
+                    `*Click "Review Diff" or CodeLens to inspect and accept candidate patches.*`),
                 renderOptions: {
                     after: {
-                        contentText: `   ⚡ Potential Savings: ~${totalJoules.toFixed(2)} J | ~${totalCarbon.toFixed(5)} g CO₂e (Not Optimized)`,
-                        color: '#f59e0b',
-                        backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                        border: '1px solid rgba(245, 158, 11, 0.55)',
+                        contentText: '   GreenCode AI: optimization candidate available; benchmark unavailable',
+                        color: '#22c55e',
+                        backgroundColor: 'rgba(34, 197, 94, 0.15)',
+                        border: '1px solid rgba(34, 197, 94, 0.5)',
                         fontWeight: 'bold',
                         fontStyle: 'normal',
                         margin: '0 0 0 24px',
@@ -157,6 +153,37 @@ class DiagnosticsManager {
             vscode.window.activeTextEditor.document.uri.fsPath.toLowerCase() === docKey) {
             vscode.window.activeTextEditor.setDecorations(this.warningDecorationType, highlightRanges);
             vscode.window.activeTextEditor.setDecorations(this.topCornerEnergyDecorationType, cornerBadges);
+        }
+    }
+    /** Shows detector findings whose candidates were withheld or unsupported. */
+    updateFindingWarnings(document, findings) {
+        const config = vscode.workspace.getConfiguration();
+        if (!config.get(constants_1.CONFIG_KEYS.ENABLE_DIAGNOSTICS, true) || findings.length === 0) {
+            this.clearDiagnostics(document.uri);
+            return;
+        }
+        const docKey = document.uri.fsPath.toLowerCase();
+        const diagnostics = [];
+        const highlightRanges = [];
+        for (const finding of findings) {
+            const start = Math.max(0, Math.min(document.lineCount - 1, finding.start_line - 1));
+            const end = Math.max(start, Math.min(document.lineCount - 1, finding.end_line - 1));
+            const range = new vscode.Range(start, 0, end, document.lineAt(end).text.length);
+            const reasons = [...finding.safety_reasons, ...finding.scorer_suppression_reasons].join(' ');
+            const diagnostic = new vscode.Diagnostic(range, `[GreenCode AI - ${finding.pattern}] Detected, candidate withheld (${finding.safety_status}; score ${finding.score.toFixed(2)}, ${finding.score_bucket}). ${reasons}`, vscode.DiagnosticSeverity.Warning);
+            diagnostic.source = 'GreenCode AI';
+            diagnostic.code = finding.id;
+            diagnostics.push(diagnostic);
+            highlightRanges.push(range);
+        }
+        this.diagnosticCollection.set(document.uri, diagnostics);
+        this.decorationMap.set(docKey, highlightRanges);
+        this.energyBadgeMap.delete(docKey);
+        for (const editor of vscode.window.visibleTextEditors) {
+            if (editor.document.uri.fsPath.toLowerCase() === docKey) {
+                editor.setDecorations(this.warningDecorationType, highlightRanges);
+                editor.setDecorations(this.topCornerEnergyDecorationType, []);
+            }
         }
     }
     applyDecorations(editor) {
@@ -204,6 +231,7 @@ class DiagnosticsManager {
     }
     dispose() {
         this.diagnosticCollection.dispose();
+        this.activeEditorListener.dispose();
         this.warningDecorationType.dispose();
         this.topCornerEnergyDecorationType.dispose();
         this.decorationMap.clear();

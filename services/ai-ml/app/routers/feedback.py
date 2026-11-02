@@ -21,10 +21,6 @@ async def feedback(request: FeedbackRequest) -> FeedbackResponse:
 
     MOCK mode: acknowledges but does not persist.
     """
-    if settings.greencode_mode == "mock":
-        from mock.responses import mock_feedback
-        return mock_feedback()
-
     from feedback.logger import FeedbackLogger
     logger = FeedbackLogger(settings=settings)
     return logger.log(request)
