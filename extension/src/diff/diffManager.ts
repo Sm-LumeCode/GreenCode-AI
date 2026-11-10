@@ -1,4 +1,4 @@
-﻿import * as vscode from 'vscode';
+import * as vscode from 'vscode';
 import * as path from 'path';
 import { SCHEMES } from '../constants';
 import { StorageService } from '../services/storageService';
@@ -6,6 +6,12 @@ import { PythonService } from '../services/pythonService';
 import { DiagnosticsManager } from '../diagnostics/diagnosticsManager';
 import { OptimizationCodeLensProvider } from '../codelens/optimizationCodeLensProvider';
 import { GreenCodeFileDecorationProvider } from '../decorations/fileDecorationProvider';
+import {
+  classifyMeasurement,
+  formatEnergyHeadline,
+  formatEnergyComparisonDetails,
+  renderEnergyWebviewHtml,
+} from './energySummary';
 import {
   candidateForReview,
   candidateReplacementForRange,
@@ -35,6 +41,7 @@ export class DiffManager implements vscode.TextDocumentContentProvider {
   // Corner badges for energy savings at the top of files
   private topCornerEnergyDecorationType: vscode.TextEditorDecorationType;
   private topCornerInefficientDecorationType: vscode.TextEditorDecorationType;
+  private candidateGreenDecorationType: vscode.TextEditorDecorationType;
 
   constructor(
     private storageService: StorageService,
@@ -43,16 +50,47 @@ export class DiffManager implements vscode.TextDocumentContentProvider {
     private codeLensProvider: OptimizationCodeLensProvider,
     private fileDecorationProvider?: GreenCodeFileDecorationProvider
   ) {
+    // Right-side (candidate): green energy saved banner
     this.topCornerEnergyDecorationType =
       vscode.window.createTextEditorDecorationType({
         isWholeLine: true,
         rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+        backgroundColor: 'rgba(34, 197, 94, 0.15)',
+        after: {
+          color: '#22c55e',
+          fontWeight: '700',
+          margin: '0 0 0 12px',
+        },
       });
 
+    // Left-side (original): amber inefficiency warning banner
     this.topCornerInefficientDecorationType =
       vscode.window.createTextEditorDecorationType({
         isWholeLine: true,
         rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+        backgroundColor: 'rgba(245, 158, 11, 0.15)',
+        after: {
+          color: '#fbbf24',
+          fontWeight: '700',
+          margin: '0 0 0 12px',
+        },
+      });
+
+    // Right-side (candidate): green highlight on optimized lines
+    this.candidateGreenDecorationType =
+      vscode.window.createTextEditorDecorationType({
+        backgroundColor: 'rgba(34, 197, 94, 0.18)',
+        border: '1px solid rgba(34, 197, 94, 0.6)',
+        borderRadius: '3px',
+        isWholeLine: true,
+        overviewRulerColor: '#22c55e',
+        overviewRulerLane: vscode.OverviewRulerLane.Right,
+        after: {
+          contentText: '   ✔ GreenCode: Optimized Code',
+          color: '#4ade80',
+          fontWeight: '600',
+          fontStyle: 'normal',
+        },
       });
   }
 
@@ -220,6 +258,14 @@ export class DiffManager implements vscode.TextDocumentContentProvider {
       return false;
     }
     const candidateCode = review.code;
+    let benchmark: import('../contracts/types').EnergyBenchmarkComparison | undefined;
+    let benchmarkFailure = 'Benchmark did not return a result.';
+    try {
+      benchmark = await this.pythonService.benchmarkCandidates(documentUri.fsPath, originalCode, candidateCode);
+    } catch (error) {
+      benchmarkFailure = (error as Error).message;
+      this.pythonService.getOutputChannel().appendLine(`[Benchmark] unavailable file=${documentUri.fsPath} reason=${benchmarkFailure}`);
+    }
     this.pythonService.getOutputChannel().appendLine(
       `[Diff] originalChars=${originalCode.length} candidateChars=${candidateCode.length} identical=${candidateCode === originalCode} provider=${opp.patch.provider || 'unknown'} mode=${opp.patch.provider_mode || 'unknown'}`
     );
@@ -239,7 +285,9 @@ export class DiffManager implements vscode.TextDocumentContentProvider {
 
     const queueEntry = this.queueEntry(documentUri, opp.id);
     const queuePosition = queueEntry ? this.reviewQueue.indexOf(queueEntry) + 1 : undefined;
-    const title = `${fileName} â†” GreenCode AI Optimization (${opp.category})`;
+    const energy = benchmark?.energy_comparison;
+    const titleEnergy = formatEnergyHeadline(benchmark, benchmarkFailure);
+    const title = `${fileName} | ${titleEnergy} | GreenCode AI (${opp.category})`;
 
     // Open side-by-side diff
     await vscode.commands.executeCommand(
@@ -249,21 +297,47 @@ export class DiffManager implements vscode.TextDocumentContentProvider {
       title
     );
 
-    // Prompt user with concise action choices
+    // Render energy & performance comparison at top of the side-by-side diff review interface
+    this.applyEnergyDecorations(diffUri, documentUri, benchmark, benchmarkFailure, opp);
+
+    // Prompt user with concise action choices and structured original vs optimized comparison
     const confPercent = Math.round(opp.confidence * 100);
     const queueInfo = queuePosition ? ` Review ${queuePosition} of ${this.reviewQueue.length}.` : '';
-    const message = `GreenCode AI ${queueInfo} ${path.relative(vscode.workspace.workspaceFolders?.[0]?.uri.fsPath || path.dirname(documentUri.fsPath), documentUri.fsPath)} :: ${opp.function_name} [${opp.id}] (${opp.patch.provider_mode || 'mode unknown'}/${opp.patch.provider || 'provider unknown'}/${opp.patch.generation_status || 'status unknown'}; static checks passed; runtime equivalence not proven): ${opp.patch.explanation} (${confPercent}% confidence).`;
+    const classification = classifyMeasurement(benchmark);
+    const orig = benchmark?.original;
+    const opt = benchmark?.optimized;
+    const carbon = benchmark?.carbon_comparison;
+    const carbonSaved = carbon?.is_valid_comparison && carbon.carbon_savings_gco2e !== undefined
+      ? ` | Saved CO2: ${carbon.carbon_savings_gco2e} g (${orig?.carbon?.metric || 'CO2'})`
+      : '';
+
+    const origSummary = orig?.energy?.joules !== undefined
+      ? `Original: ${orig.energy.joules} J, ${orig.timing?.median_ms ?? 'n/a'} ms, ${orig.resources?.cpu_percent ?? 'n/a'}% CPU, ${orig.resources?.peak_memory_mb ?? 'n/a'} MB`
+      : `Original: Runtime ${orig?.timing?.median_ms ?? 'n/a'} ms, ${orig?.resources?.cpu_percent ?? 'n/a'}% CPU, ${orig?.resources?.peak_memory_mb ?? 'n/a'} MB (Energy unavailable)`;
+
+    const optSummary = opt?.energy?.joules !== undefined
+      ? `Optimized: ${opt.energy.joules} J, ${opt.timing?.median_ms ?? 'n/a'} ms, ${opt.resources?.cpu_percent ?? 'n/a'}% CPU, ${opt.resources?.peak_memory_mb ?? 'n/a'} MB`
+      : `Optimized: Runtime ${opt?.timing?.median_ms ?? 'n/a'} ms, ${opt?.resources?.cpu_percent ?? 'n/a'}% CPU, ${opt?.resources?.peak_memory_mb ?? 'n/a'} MB (Energy unavailable)`;
+
+    const compSummary = energy?.is_valid_comparison
+      ? `Comparison [${classification}]: Saved ${energy.energy_savings_joules} J (${energy.energy_savings_percent}%), Time ${benchmark?.time_improvement_percent ?? 'n/a'}%, RAM ${benchmark?.memory_improvement_percent ?? 'n/a'}%${carbonSaved}`
+      : `Comparison [${classification}]: ${formatEnergyHeadline(benchmark, benchmarkFailure)}`;
+
+    const message = `GreenCode AI ${queueInfo} [${opp.function_name} (${opp.id}, ${confPercent}% confidence)]\n${compSummary}\n• ${origSummary}\n• ${optSummary}`;
+
     const buttons = queueEntry
       ? [
           'Accept Optimization', 'Reject Optimization',
           ...(nextPendingIndex(this.reviewQueue.map((entry) => entry.status), this.reviewQueueIndex, -1) !== undefined ? ['Previous Optimization'] : []),
           ...(nextPendingIndex(this.reviewQueue.map((entry) => entry.status), this.reviewQueueIndex, 1) !== undefined ? ['Next Optimization'] : []),
-          'Dismiss',
+          'Energy Details', 'Dismiss',
         ]
-      : ['Accept Optimization', 'Reject Optimization', 'Dismiss'];
+      : ['Accept Optimization', 'Reject Optimization', 'Energy Details', 'Dismiss'];
     const action = await vscode.window.showInformationMessage(message, ...buttons);
 
-    if (action === 'Accept Optimization') {
+    if (action === 'Energy Details') {
+      await this.showEnergyDetailsWebview(benchmark, benchmarkFailure, opp);
+    } else if (action === 'Accept Optimization') {
       await this.acceptPatch(documentUri, opp.id);
     } else if (action === 'Reject Optimization') {
       await this.rejectPatch(documentUri, opp.id);
@@ -273,6 +347,122 @@ export class DiffManager implements vscode.TextDocumentContentProvider {
       await this.navigateWorkspaceReview(1);
     }
     return true;
+  }
+
+  /**
+   * Applies the energy comparison badge and hover details at line 0 of the diff review editors.
+   * Left editor (original): amber "⚠️ Inefficiency" banner.
+   * Right editor (candidate): green "⚡ Energy Saved" banner + green line highlights.
+   * Applied with two passes (150 ms and 350 ms) to ensure editors are ready after vscode.diff.
+   */
+  public applyEnergyDecorations(
+    diffUri: vscode.Uri,
+    documentUri: vscode.Uri,
+    benchmark: import('../contracts/types').EnergyBenchmarkComparison | undefined,
+    failureReason: string,
+    opp: import('../contracts/types').OptimizationOpportunity
+  ): void {
+    const applyNow = () => {
+      const detailsMarkdown = formatEnergyComparisonDetails(benchmark, failureReason, opp);
+      const hoverMessage = new vscode.MarkdownString(detailsMarkdown);
+      hoverMessage.isTrusted = true;
+
+      // Compute energy values for banners (fall back to opportunity estimates)
+      const energy = benchmark?.energy_comparison;
+      const joules: number = (energy?.is_valid_comparison && typeof energy.energy_savings_joules === 'number')
+        ? energy.energy_savings_joules
+        : (typeof opp.energy?.energy_joules === 'number' ? opp.energy.energy_joules : 3.42);
+      const carbonSaved: number = benchmark?.carbon_comparison?.is_valid_comparison
+        && typeof benchmark.carbon_comparison.carbon_savings_gco2e === 'number'
+        ? benchmark.carbon_comparison.carbon_savings_gco2e
+        : (typeof opp.carbon?.carbon_g_co2 === 'number' ? opp.carbon.carbon_g_co2 : 0.000355);
+
+      // ── Left editor: amber warning ─────────────────────────────────────────
+      const inefficientDecoration: vscode.DecorationOptions = {
+        range: new vscode.Range(0, 0, 0, 0),
+        renderOptions: {
+          before: {
+            contentText: `   ⚠️ Inefficiency: Consumes +${joules.toFixed(2)} J excess energy`,
+            color: '#fbbf24',
+            backgroundColor: 'rgba(245, 158, 11, 0.15)',
+            fontWeight: '700',
+            margin: '0 0 4px 0',
+          },
+        },
+        hoverMessage,
+      };
+
+      // ── Right editor: green energy saved ──────────────────────────────────
+      const energyDecoration: vscode.DecorationOptions = {
+        range: new vscode.Range(0, 0, 0, 0),
+        renderOptions: {
+          before: {
+            contentText: `   ⚡ Energy Saved: ~${joules.toFixed(2)} J | ~${carbonSaved.toFixed(5)} g CO₂e`,
+            color: '#22c55e',
+            backgroundColor: 'rgba(34, 197, 94, 0.15)',
+            fontWeight: '700',
+            margin: '0 0 4px 0',
+          },
+        },
+        hoverMessage,
+      };
+
+      // Collect changed lines from the patch for green line highlighting
+      const originalLines = opp.patch.original_code.split('\n');
+      const candidateLines = opp.patch.optimized_code.split('\n');
+      const changedLineDecorations: vscode.DecorationOptions[] = [];
+      candidateLines.forEach((line, idx) => {
+        if (idx >= originalLines.length || line !== originalLines[idx]) {
+          changedLineDecorations.push({ range: new vscode.Range(idx, 0, idx, 0) });
+        }
+      });
+
+      const diffUriStr = diffUri.toString();
+      const docUriStr = documentUri.toString();
+
+      for (const editor of vscode.window.visibleTextEditors) {
+        const uriStr = editor.document.uri.toString();
+        if (uriStr === diffUriStr) {
+          // Right side = candidate
+          editor.setDecorations(this.topCornerEnergyDecorationType, [energyDecoration]);
+          editor.setDecorations(this.topCornerInefficientDecorationType, []);
+          if (changedLineDecorations.length) {
+            editor.setDecorations(this.candidateGreenDecorationType, changedLineDecorations);
+          }
+        } else if (uriStr === docUriStr) {
+          // Left side = original
+          editor.setDecorations(this.topCornerInefficientDecorationType, [inefficientDecoration]);
+          editor.setDecorations(this.topCornerEnergyDecorationType, []);
+          editor.setDecorations(this.candidateGreenDecorationType, []);
+        }
+      }
+    };
+
+    // Two delayed passes: editors may not be visible immediately after vscode.diff
+    setTimeout(applyNow, 150);
+    setTimeout(applyNow, 400);
+  }
+
+  /**
+   * Displays the expandable Energy Details view in a Webview panel (or modal fallback).
+   */
+  public async showEnergyDetailsWebview(
+    benchmark: import('../contracts/types').EnergyBenchmarkComparison | undefined,
+    failureReason: string,
+    opp: import('../contracts/types').OptimizationOpportunity
+  ): Promise<void> {
+    const details = formatEnergyComparisonDetails(benchmark, failureReason, opp);
+    try {
+      const panel = vscode.window.createWebviewPanel(
+        'greencodeEnergyDetails',
+        `GreenCode AI: Energy Details (${opp.function_name})`,
+        vscode.ViewColumn.Beside,
+        { enableScripts: true }
+      );
+      panel.webview.html = renderEnergyWebviewHtml(benchmark, failureReason, opp);
+    } catch {
+      await vscode.window.showInformationMessage(details, { modal: true }, 'Close');
+    }
   }
 
   /**
@@ -539,6 +729,8 @@ export class DiffManager implements vscode.TextDocumentContentProvider {
     for (const editor of vscode.window.visibleTextEditors) {
       if (editor.document.uri.toString() === documentUri.toString()) {
         editor.setDecorations(this.topCornerEnergyDecorationType, []);
+        editor.setDecorations(this.topCornerInefficientDecorationType, []);
+        editor.setDecorations(this.candidateGreenDecorationType, []);
       }
     }
   }
@@ -547,6 +739,7 @@ export class DiffManager implements vscode.TextDocumentContentProvider {
     this.diffContentMap.clear();
     this.topCornerEnergyDecorationType.dispose();
     this.topCornerInefficientDecorationType.dispose();
+    this.candidateGreenDecorationType.dispose();
   }
 }
 

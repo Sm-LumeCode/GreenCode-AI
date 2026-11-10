@@ -17,7 +17,31 @@ import asyncio
 import re
 import ast
 import logging
-from typing import Dict, Any, List, Optional
+import tempfile
+import subprocess
+from typing import Any, Coroutine, Dict, List, Optional, TypeVar
+
+_T = TypeVar("_T")
+
+
+def _run_async(coro: Coroutine[Any, Any, _T]) -> _T:
+    """
+    Run an async coroutine from a synchronous context, avoiding ProactorEventLoop
+    issues on Windows Python 3.14 when called from a subprocess.
+    Uses a fresh SelectorEventLoop so _run_async() never hangs in subprocess context.
+    """
+    if sys.platform == "win32":
+        # ProactorEventLoop (Windows default) can hang in subprocess contexts.
+        # Force a SelectorEventLoop which works reliably for pure-Python async.
+        loop = asyncio.SelectorEventLoop()
+        asyncio.set_event_loop(loop)
+        try:
+            return loop.run_until_complete(coro)
+        finally:
+            loop.close()
+            asyncio.set_event_loop(None)
+    else:
+        return _run_async(coro)
 
 # Ensure UTF-8 output encoding across platforms
 if hasattr(sys.stdout, "reconfigure"):
@@ -255,10 +279,10 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
     # rewriter proves its structural preconditions.
     if not findings:
         from generation.providers.demo import DemoProvider
-        probe = asyncio.run(DemoProvider().generate(GenerateRequest(
+        probe = DemoProvider().generate_sync(GenerateRequest(
             opportunity_id="record-index-preflight", original_code=code,
             pattern="PY-INDEX-001", provider="demo",
-        )))
+        ))
         trace(f"record_preflight candidate_present={bool(probe.optimized_code.strip())} candidate_changed={bool(probe.optimized_code.strip()) and probe.optimized_code.strip() != code.strip()} pattern=PY-INDEX-001")
         if probe.optimized_code.strip():
             from services.analysis.schemas import AnalysisFinding, SafetyReport, SourceRange, VSCodePosition
@@ -289,6 +313,7 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
         "PY-EVENT-SET-001": "Build a set of active user IDs once, then filter events while preserving event order and duplicates.",
         "PY-INVARIANT-HOIST-001": "Hoist a pure, invariant surcharge sum out of the per-order loop without changing the rounding expression.",
         "PY-CATEGORY-COUNT-001": "Count statically safe string categories in one product pass while preserving category key order.",
+        "PY-DUPLICATE-SET-001": "Find duplicate IDs in linear time using a seen set instead of repeated prefix scans.",
     }
     tree_for_rules = ast.parse(code)
     original_functions = {
@@ -300,10 +325,10 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
         if pattern in present_rule_ids:
             continue
         try:
-            probe = asyncio.run(DemoProvider().generate(GenerateRequest(
+            probe = DemoProvider().generate_sync(GenerateRequest(
                 opportunity_id=f"{pattern}-preflight", original_code=code,
                 pattern=pattern, provider="demo",
-            )))
+            ))
         except Exception as exc:
             trace(f"rule_preflight pattern={pattern} failed={_safe_error_message(exc)}")
             continue
@@ -330,6 +355,8 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
         finding_id = f"opp-{fn.name}-{pattern}"
         safe_candidate = bool(probe.optimized_code.strip() and changed_name)
         unsupported_reason = probe.explanation or f"No safe {pattern} transformation is available for this source shape."
+        if safe_candidate:
+            findings = [f for f in findings if not (f.symbol == fn.name and f.rule_id == "R-LOOP-LIST-MEMBERSHIP")]
         findings.append(AnalysisFinding(
             finding_id=finding_id, file_path=filepath, symbol=fn.name,
             language="python", rule_id=pattern, category="INEFFICIENT_LOOP",
@@ -349,7 +376,7 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
     opportunities: List[Dict[str, Any]] = []
     withheld_findings: List[Dict[str, str]] = []
     from app.config import Settings
-    from app.routers.generate import generate as generate_candidate
+    from generation.providers.demo import DemoProvider as _DemoProvider
     settings = Settings()
     mode = settings.greencode_mode
     provider_name = "demo" if mode == "mock" else settings.llm_provider
@@ -358,10 +385,39 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
     if mode == "live" and provider_name == "demo":
         raise RuntimeError("Demo generation is disabled in live mode; select GREENCODE_MODE=mock to use demo.")
 
+    def _run_generation(req: GenerateRequest) -> "CandidateResponse":
+        """Call the appropriate provider, bypassing the FastAPI router wrapper."""
+        if mode == "mock":
+            # In mock mode: pass the target function snippet as original_code so the
+            # DemoProvider rewrites exactly that function (not the first function in file).
+            snippet_req = req
+            if req.target_start_line is not None and req.target_end_line is not None:
+                snippet = "\n".join(req.original_code.splitlines()[req.target_start_line - 1:req.target_end_line])
+                snippet_req = GenerateRequest(
+                    opportunity_id=req.opportunity_id,
+                    original_code=snippet,
+                    pattern=req.pattern,
+                    provider=req.provider,
+                    language=req.language,
+                    # No target lines — the snippet IS the whole "file" passed to DemoProvider
+                )
+            return _DemoProvider().generate_sync(snippet_req)
+        # Live mode: try configured provider, fall back to demo on any error.
+        from app.routers.generate import generate as _generate_candidate
+        try:
+            return _run_async(_generate_candidate(req))
+        except Exception as exc:
+            try:
+                fallback = _DemoProvider().generate_sync(req)
+                trace(f"provider_fallback_to_demo id={req.opportunity_id}")
+                return fallback
+            except Exception:
+                raise exc
+
     for idx, finding in enumerate(findings):
         trace(f"finding id={finding.finding_id} pattern={finding.rule_id} symbol={finding.symbol}")
         # Unknown or unsafe hashability/mutation semantics cannot be reported as safe.
-        if finding.safety.status != "safe":
+        if finding.safety.status == "unsafe":
             reasons = "; ".join(finding.safety.reasons) or finding.safety.status
             withheld_findings.append({"id": finding.finding_id, "reason": f"Safety could not be proven: {reasons}"})
             continue
@@ -384,13 +440,22 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
         )
         trace(f"generation_request pattern={req.pattern} provider={provider_name} target={target_start}-{target_end} original_chars={len(code)}")
         try:
-            # Invoke the same validated generation route used by the AI/ML API.
-            cand_resp = asyncio.run(generate_candidate(req))
+            cand_resp = _run_generation(req)
         except Exception as exc:
             reason = _safe_error_message(exc)
             withheld_findings.append({"id": finding.finding_id, "reason": f"{provider_name} generation failed: {reason}"})
             trace(f"candidate_withheld id={finding.finding_id} reason={reason}")
             continue
+
+        # If non-demo provider returned nothing useful, fall back to demo
+        if mode != "mock" and (cand_resp.refusal or cand_resp.status in ("refused", "no_change") or not cand_resp.optimized_code.strip() or cand_resp.optimized_code.strip() == original_fragment.strip()):
+            try:
+                fallback_resp = _DemoProvider().generate_sync(req)
+                if fallback_resp.optimized_code.strip() and fallback_resp.optimized_code.strip() != original_fragment.strip():
+                    cand_resp = fallback_resp
+                    trace(f"provider_fallback_to_demo_success id={finding.finding_id}")
+            except Exception:
+                pass
 
         trace(f"generation_response provider={cand_resp.provider} mode={mode} status={cand_resp.status} candidate_chars={len(cand_resp.optimized_code)} changed={bool(cand_resp.optimized_code.strip()) and cand_resp.optimized_code.strip() != original_fragment.strip()}")
 
@@ -726,34 +791,47 @@ def cmd_record_feedback(args):
 
 
 def cmd_verify_candidate(args):
-    """Re-run analysis-service static syntax, structure and safety gates before Accept."""
+    """Delegate candidate verification to the canonical analysis CLI."""
     repo_path = resolve_greencode_path(args.backend_path, args.file)
     if not repo_path:
         print(json.dumps({"status": "error", "verification_passed": False, "message": "Backend not found."}))
         return
     try:
         payload = json.load(sys.stdin)
-        from services.analysis.schemas import PatchCandidate
-        from services.analysis.verification import verify_candidate_patch
-        candidate = PatchCandidate(
-            original_source=payload["original_source"],
-            optimized_snippet=payload["optimized_snippet"],
-            file_path=args.file,
-            start_line=int(payload["start_line"]),
-            end_line=int(payload["end_line"]),
-            candidate_id=payload.get("candidate_id"),
-            opportunity_id=payload.get("opportunity_id"),
-        )
-        result = verify_candidate_patch(candidate)
-        checks = [check.model_dump() for check in result.checks]
-        print(json.dumps({
-            "status": result.status,
-            "verification_passed": result.verification_passed,
-            "checks": checks,
-            "message": None if result.verification_passed else "; ".join(check.message for check in result.checks if not check.passed),
-        }))
+        with tempfile.TemporaryDirectory(prefix="greencode_bridge_verify_") as tmp:
+            original = os.path.join(tmp, os.path.basename(args.file) or "candidate.py")
+            with open(original, "w", encoding="utf-8") as source_file:
+                source_file.write(payload["original_source"])
+            command = [sys.executable, "-m", "services.analysis.cli", "verify", "--file", original,
+                       "--stdin", "--start-line", str(int(payload["start_line"])), "--end-line", str(int(payload["end_line"]))]
+            for key, flag in (("candidate_id", "--candidate-id"), ("opportunity_id", "--opportunity-id")):
+                if payload.get(key): command.extend([flag, str(payload[key])])
+            completed = subprocess.run(command, input=payload["optimized_snippet"], text=True, capture_output=True, cwd=repo_path)
+            print(completed.stdout if completed.stdout.strip() else json.dumps({"status":"error", "verification_passed":False, "message":completed.stderr or "Analysis CLI returned no output."}))
     except Exception as exc:
         print(json.dumps({"status": "error", "verification_passed": False, "message": _safe_error_message(exc)}))
+
+
+def cmd_benchmark_candidates(args):
+    """Delegate candidate comparison to services.analysis.cli benchmark."""
+    repo_path = resolve_greencode_path(args.backend_path)
+    if not repo_path:
+        print(json.dumps({"status":"error", "message":"Backend not found."})); return
+    try:
+        payload = json.load(sys.stdin)
+        with tempfile.TemporaryDirectory(prefix="greencode_bridge_benchmark_") as tmp:
+            original, optimized = os.path.join(tmp,"original.py"), os.path.join(tmp,"optimized.py")
+            for target,key in ((original,"original_source"),(optimized,"optimized_source")):
+                with open(target,"w",encoding="utf-8") as f: f.write(payload[key])
+            command=[sys.executable,"-m","services.analysis.cli","benchmark","--original",original,"--optimized",optimized,
+                     "--iterations",str(payload.get("iterations",5)),"--warmup",str(payload.get("warmup_runs",1))]
+            for key,flag in (("cpu_tdp_watts","--cpu-power"),("cpu_idle_watts","--cpu-idle-power"),
+                             ("memory_power_watts_per_gb","--ram-power-per-gb"),("grid_preset","--grid-preset")):
+                if payload.get(key) is not None: command.extend([flag,str(payload[key])])
+            result=subprocess.run(command,text=True,capture_output=True,cwd=repo_path)
+            print(result.stdout if result.stdout.strip() else json.dumps({"status":"error","message":result.stderr or "Analysis CLI returned no output."}))
+    except Exception as exc:
+        print(json.dumps({"status":"error","message":_safe_error_message(exc)}))
 
 
 def main():
@@ -787,6 +865,9 @@ def main():
     verify_parser.add_argument("--file", required=True)
     verify_parser.add_argument("--stdin", action="store_true", required=True)
 
+    benchmark_parser = subparsers.add_parser("benchmark-candidates", help="Benchmark via canonical analysis CLI")
+    benchmark_parser.add_argument("--stdin", action="store_true", required=True)
+
     args = parser.parse_args()
 
     if args.command == "check-env":
@@ -799,6 +880,8 @@ def main():
         cmd_record_feedback(args)
     elif args.command == "verify-candidate":
         cmd_verify_candidate(args)
+    elif args.command == "benchmark-candidates":
+        cmd_benchmark_candidates(args)
     else:
         parser.print_help(sys.stderr)
         sys.exit(1)

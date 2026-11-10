@@ -1,4 +1,4 @@
-﻿"""
+"""
 Demo provider â€” deterministic AST-based rewriter for PY-MEM-001.
 
 Rewrites list membership tests (``x in my_list``) to set lookups
@@ -345,10 +345,31 @@ def _is_parameter_in_scope(name: str, target: ast.AST, parent_map: dict[int, ast
     return False
 
 
-def _find_container_def_lineno(tree: ast.AST, name: str) -> int:
-    """Return the last line number where *name* is assigned, or 0 if it is a parameter/global."""
+def _find_container_def_lineno(
+    tree: ast.AST,
+    name: str,
+    target_node: Optional[ast.AST] = None,
+    parent_map: Optional[dict[int, ast.AST]] = None,
+) -> int:
+    """Return the last line number where *name* is assigned in target_node's scope, or 0 if it is a parameter/global."""
+    def get_enclosing_fn(n: ast.AST) -> Optional[ast.AST]:
+        if parent_map is None:
+            return None
+        cur: Optional[ast.AST] = n
+        while cur is not None:
+            p = parent_map.get(id(cur))
+            if p is None:
+                break
+            if isinstance(p, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                return p
+            cur = p
+        return None
+
+    fn_target = get_enclosing_fn(target_node) if target_node is not None else None
+    search_root = fn_target if fn_target is not None else tree
+
     def_lines: list[int] = []
-    for node in ast.walk(tree):
+    for node in ast.walk(search_root):
         if isinstance(node, ast.Assign):
             for t in node.targets:
                 if isinstance(t, ast.Name) and t.id == name:
@@ -407,13 +428,19 @@ def _is_cross_scope_assignment(
 
     fn_assign = get_enclosing_fn(assign_node)
     fn_target = get_enclosing_fn(target_node)
-    if fn_assign is not None and fn_assign is not fn_target:
+    if fn_assign is not None and fn_target is not None and fn_assign is not fn_target:
         cur: Optional[ast.AST] = fn_target
         while cur is not None:
             if cur is fn_assign:
                 return False
             cur = parent_map.get(id(cur))
-        return True
+        cur = fn_assign
+        while cur is not None:
+            if cur is fn_target:
+                return True
+            cur = parent_map.get(id(cur))
+        # Sibling functions in same module have independent local scopes
+        return False
     return False
 
 
@@ -432,7 +459,7 @@ def _find_optimal_insert_lineno(
     - If it is a comprehension, insert before the enclosing statement.
     """
     enclosing_loops = _find_all_enclosing_loops(parent_map, target)
-    def_lineno = _find_container_def_lineno(tree, container_name)
+    def_lineno = _find_container_def_lineno(tree, container_name, target, parent_map)
 
     if not enclosing_loops:
         stmt = _enclosing_statement(target, parent_map)
@@ -461,11 +488,30 @@ def _find_optimal_insert_lineno(
 # ---------------------------------------------------------------------------
 
 def _collect_container_assignments(
-    name: str, tree: ast.AST
+    name: str,
+    tree: ast.AST,
+    target_node: Optional[ast.AST] = None,
+    parent_map: Optional[dict[int, ast.AST]] = None,
 ) -> list[tuple[ast.AST, Optional[str]]]:
-    """Find all assignment nodes to *name* and their inferred container types."""
+    """Find all assignment nodes to *name* and their inferred container types in target_node's scope."""
+    def get_enclosing_fn(n: ast.AST) -> Optional[ast.AST]:
+        if parent_map is None:
+            return None
+        cur: Optional[ast.AST] = n
+        while cur is not None:
+            p = parent_map.get(id(cur))
+            if p is None:
+                break
+            if isinstance(p, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                return p
+            cur = p
+        return None
+
+    fn_target = get_enclosing_fn(target_node) if target_node is not None else None
+    search_root = fn_target if fn_target is not None else tree
+
     results: list[tuple[ast.AST, Optional[str]]] = []
-    for node in ast.walk(tree):
+    for node in ast.walk(search_root):
         if isinstance(node, ast.Assign):
             for t in node.targets:
                 if isinstance(t, ast.Name) and t.id == name:
@@ -666,6 +712,8 @@ def _detect_and_rewrite(source: str, pattern: str) -> tuple[str, str]:
         return _rewrite_shipping_surcharge(source)
     if pattern == "PY-CATEGORY-COUNT-001":
         return _rewrite_category_counts(source)
+    if pattern == "PY-DUPLICATE-SET-001":
+        return _rewrite_duplicate_ids(source)
     if pattern != "PY-MEM-001":
         raise _RewriteError(
             f"Pattern '{pattern}' is not handled by the demo provider "
@@ -735,7 +783,7 @@ def _detect_and_rewrite(source: str, pattern: str) -> tuple[str, str]:
         # ---- Case B: named container variable ----
 
         # 1. Container type validation & ambiguity check
-        assignments = _collect_container_assignments(container_name, tree)
+        assignments = _collect_container_assignments(container_name, tree, container_expr, parent_map)
         assigned_types = {t for _, t in assignments if t is not None}
         if len(assigned_types) > 1:
             raise _RewriteError(
@@ -821,7 +869,7 @@ def _detect_and_rewrite(source: str, pattern: str) -> tuple[str, str]:
 
         # 4. Check post-loop definition error
         is_param = _is_parameter_in_scope(container_name, container_expr, parent_map)
-        def_lineno = 0 if is_param else _find_container_def_lineno(tree, container_name)
+        def_lineno = 0 if is_param else _find_container_def_lineno(tree, container_name, container_expr, parent_map)
         innermost_loop = enclosing_loops[0] if enclosing_loops else None
         loop_lineno = innermost_loop.lineno if innermost_loop and hasattr(innermost_loop, "lineno") else 0
         if not is_param and def_lineno > 0 and loop_lineno > 0 and def_lineno > loop_lineno:
@@ -1244,6 +1292,40 @@ def _rewrite_category_counts(source: str) -> tuple[str, str]:
     raise _RewriteError("Unsupported or unsafe product category counting shape; category and product values must be statically proven strings.")
 
 
+def _rewrite_duplicate_ids(source: str) -> tuple[str, str]:
+    tree = ast.parse(source)
+    for fn in (n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))):
+        for loop in (n for n in ast.walk(fn) if isinstance(n, ast.For)):
+            if not (isinstance(loop.iter, ast.Call) and isinstance(loop.iter.func, ast.Name)
+                    and loop.iter.func.id == "enumerate"):
+                continue
+            if not any(isinstance(n, ast.Subscript) and isinstance(n.slice, ast.Slice) for n in ast.walk(loop)):
+                continue
+            indent = " " * loop.col_offset
+            lines = source.splitlines(keepends=True)
+            loop_start = loop.lineno - 1
+            loop_end = loop.end_lineno if loop.end_lineno is not None else loop_start + 1
+            val_arg = loop.iter.args[0].id if (loop.iter.args and isinstance(loop.iter.args[0], ast.Name)) else "values"
+            target_tuple = loop.target
+            idx_name = target_tuple.elts[0].id if (isinstance(target_tuple, ast.Tuple) and len(target_tuple.elts) >= 1 and isinstance(target_tuple.elts[0], ast.Name)) else "index"
+            val_name = target_tuple.elts[1].id if (isinstance(target_tuple, ast.Tuple) and len(target_tuple.elts) >= 2 and isinstance(target_tuple.elts[1], ast.Name)) else "value"
+
+            replacement = (
+                f"{indent}seen = set()\n"
+                f"{indent}seen_duplicates = set()\n"
+                f"{indent}for {idx_name}, {val_name} in enumerate({val_arg}):\n"
+                f"{indent}    if {val_name} in seen and {val_name} not in seen_duplicates:\n"
+                f"{indent}        duplicates.append({val_name})\n"
+                f"{indent}        seen_duplicates.add({val_name})\n"
+                f"{indent}    seen.add({val_name})\n"
+            )
+            lines[loop_start:loop_end] = [replacement]
+            optimized = "".join(lines)
+            ast.parse(optimized)
+            return optimized, "Optimized quadratic duplicate scanning to linear time using seen sets while preserving first duplicate appearance order."
+    raise _RewriteError("Unsupported duplicate detection shape; requires enumerate loop with prefix slicing.")
+
+
 def detect_supported_rule_shape(source: str, pattern: str) -> tuple[str, ast.AST] | None:
     """Identify a rule shape even when its rewrite preconditions fail, for explicit warnings."""
     try:
@@ -1273,6 +1355,12 @@ def detect_supported_rule_shape(source: str, pattern: str) -> tuple[str, ast.AST
                 if any(isinstance(n, ast.Compare) and isinstance(n.left, ast.Subscript)
                        and isinstance(n.left.slice, ast.Constant) and n.left.slice.value == "category"
                        for n in ast.walk(loop)) and any(isinstance(n, ast.AugAssign) for n in ast.walk(loop)):
+                    return fn.name, fn
+        elif pattern == "PY-DUPLICATE-SET-001":
+            for loop in (n for n in nodes if isinstance(n, ast.For)):
+                if (isinstance(loop.iter, ast.Call) and isinstance(loop.iter.func, ast.Name)
+                        and loop.iter.func.id == "enumerate"
+                        and any(isinstance(n, ast.Subscript) and isinstance(n.slice, ast.Slice) for n in ast.walk(loop))):
                     return fn.name, fn
     return None
 
@@ -1344,7 +1432,14 @@ class DemoProvider(AIProvider):
 
     PROVIDER_NAME = "demo"
 
+    def generate_sync(self, request: GenerateRequest) -> CandidateResponse:
+        """Synchronous wrapper — DemoProvider does no I/O so this is safe to call from non-async contexts."""
+        return self._generate_impl(request)
+
     async def generate(self, request: GenerateRequest) -> CandidateResponse:
+        return self._generate_impl(request)
+
+    def _generate_impl(self, request: GenerateRequest) -> CandidateResponse:
         source = request.original_code
 
         try:
