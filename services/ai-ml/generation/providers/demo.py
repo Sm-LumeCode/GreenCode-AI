@@ -971,11 +971,12 @@ def _rewrite_nested_record_lookup(source: str) -> tuple[str, str]:
         value = append.value
         if (len(value.args) != 1 or not isinstance(value.args[0], ast.Subscript)
                 or not isinstance(value.args[0].value, ast.Name)
+                or not isinstance(inner.target, ast.Name)
                 or value.args[0].value.id != inner.target.id
                 or not isinstance(value.args[0].slice, ast.Constant)
                 or value.args[0].slice.value != "name"):
             continue
-        if not isinstance(value.func.value, ast.Name) or value.func.value.id != "found":
+        if not isinstance(value.func, ast.Attribute) or not isinstance(value.func.value, ast.Name) or value.func.value.id != "found":
             continue
         fn = parents.get(id(outer))
         while fn is not None and not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -1108,6 +1109,7 @@ def _rewrite_matching_events(source: str) -> tuple[str, str]:
                 continue
             test, append, breaker = cond.test, cond.body[0], cond.body[1]
             if not (isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], ast.Eq)
+                    and isinstance(outer.target, ast.Name) and isinstance(inner.target, ast.Name)
                     and isinstance(test.left, ast.Subscript) and isinstance(test.left.value, ast.Name)
                     and test.left.value.id == outer.target.id and isinstance(test.left.slice, ast.Constant)
                     and test.left.slice.value == 0 and isinstance(test.comparators[0], ast.Name)
@@ -1199,6 +1201,8 @@ def _rewrite_shipping_surcharge(source: str) -> tuple[str, str]:
             indent = " " * loop.col_offset
             expression = ast.unparse(rate.value)
             lines = source.splitlines(keepends=True)
+            if rate.end_lineno is None:
+                continue
             rate_start, rate_end = rate.lineno - 1, rate.end_lineno
             rate_line = lines[rate_start]
             lines[rate_start:rate_end] = []
@@ -1253,6 +1257,7 @@ def _rewrite_category_counts(source: str) -> tuple[str, str]:
                 and isinstance(init.targets[0], ast.Name) and init.targets[0].id == "count"
                 and isinstance(inner, ast.For) and isinstance(inner.iter, ast.Name) and inner.iter.id == "products"
                 and len(inner.body) == 1 and isinstance(inner.body[0], ast.If) and len(inner.body[0].body) == 1
+                and isinstance(inner.target, ast.Name) and isinstance(outer.target, ast.Name)
                 and isinstance(inner.body[0].test, ast.Compare) and len(inner.body[0].test.ops) == 1
                 and isinstance(inner.body[0].test.ops[0], ast.Eq)
                 and isinstance(inner.body[0].test.left, ast.Subscript)
@@ -1281,7 +1286,7 @@ def _rewrite_category_counts(source: str) -> tuple[str, str]:
         counts_init = next((stmt for stmt in fn.body if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1
                             and isinstance(stmt.targets[0], ast.Name) and stmt.targets[0].id == "counts"
                             and isinstance(stmt.value, ast.Dict) and not stmt.value.keys), None)
-        if counts_init is None:
+        if counts_init is None or counts_init.end_lineno is None or outer.end_lineno is None:
             continue
         lines[counts_init.lineno - 1:counts_init.end_lineno] = []
         loop_start = outer.lineno - 1 - (counts_init.end_lineno - counts_init.lineno + 1 if counts_init.lineno < outer.lineno else 0)
@@ -1340,6 +1345,7 @@ def detect_supported_rule_shape(source: str, pattern: str) -> tuple[str, ast.AST
                     if not isinstance(inner, ast.For):
                         continue
                     if any(isinstance(n, ast.Compare) and isinstance(n.left, ast.Subscript)
+                           and isinstance(outer.target, ast.Name)
                            and isinstance(n.left.value, ast.Name) and n.left.value.id == outer.target.id
                            and isinstance(n.left.slice, ast.Constant) and n.left.slice.value == 0
                            and len(n.ops) == 1 and isinstance(n.ops[0], ast.Eq)
@@ -1384,7 +1390,8 @@ def _is_safe_integer_list_source(node: Optional[ast.expr]) -> bool:
         return False
     names: set[str] = set()
     for generator in node.generators:
-        names.add(generator.target.id)
+        if isinstance(generator.target, ast.Name):
+            names.add(generator.target.id)
     return _is_safe_integer_expr(node.elt, names)
 
 

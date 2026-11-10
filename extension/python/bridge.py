@@ -8,6 +8,7 @@ Integrates the VS Code Extension with:
 2. Member 1 (services/ai-ml): Opportunity scoring, candidate generation (DemoProvider / LLM),
    and consent-gated telemetry feedback logging.
 """
+from __future__ import annotations
 
 import sys
 import os
@@ -19,7 +20,7 @@ import ast
 import logging
 import tempfile
 import subprocess
-from typing import Any, Coroutine, Dict, List, Optional, TypeVar
+from typing import Any, Coroutine, Dict, List, Literal, Optional, TypeVar, cast
 
 _T = TypeVar("_T")
 
@@ -28,7 +29,7 @@ def _run_async(coro: Coroutine[Any, Any, _T]) -> _T:
     """
     Run an async coroutine from a synchronous context, avoiding ProactorEventLoop
     issues on Windows Python 3.14 when called from a subprocess.
-    Uses a fresh SelectorEventLoop so _run_async() never hangs in subprocess context.
+    Uses a fresh SelectorEventLoop on Windows so it never hangs in subprocess context.
     """
     if sys.platform == "win32":
         # ProactorEventLoop (Windows default) can hang in subprocess contexts.
@@ -41,15 +42,16 @@ def _run_async(coro: Coroutine[Any, Any, _T]) -> _T:
             loop.close()
             asyncio.set_event_loop(None)
     else:
-        return _run_async(coro)
+        return asyncio.run(coro)
 
 # Ensure UTF-8 output encoding across platforms
-if hasattr(sys.stdout, "reconfigure"):
-    try:
-        sys.stdout.reconfigure(encoding="utf-8")
-        sys.stderr.reconfigure(encoding="utf-8")
-    except Exception:
-        pass
+for stream in (sys.stdout, sys.stderr):
+    reconfig = getattr(stream, "reconfigure", None)
+    if callable(reconfig):
+        try:
+            reconfig(encoding="utf-8")
+        except Exception:
+            pass
 
 
 def resolve_greencode_path(custom_backend_path: str = "", target_file: str = "") -> Optional[str]:
@@ -212,7 +214,7 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
     from services.analysis.verification.patch_builder import reconstruct_patch
     from services.analysis.verification import verify_candidate_patch
     from services.analysis.schemas import PatchCandidate, PowerModelConfig
-    from app.schemas.models import GenerateRequest
+    from app.schemas.models import CandidateResponse, GenerateRequest
 
     def trace(message: str) -> None:
         print(f"[GreenCode trace] {message}", file=sys.stderr, flush=True)
@@ -385,7 +387,7 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
     if mode == "live" and provider_name == "demo":
         raise RuntimeError("Demo generation is disabled in live mode; select GREENCODE_MODE=mock to use demo.")
 
-    def _run_generation(req: GenerateRequest) -> "CandidateResponse":
+    def _run_generation(req: GenerateRequest) -> CandidateResponse:
         """Call the appropriate provider, bypassing the FastAPI router wrapper."""
         if mode == "mock":
             # In mock mode: pass the target function snippet as original_code so the
@@ -397,7 +399,7 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
                     opportunity_id=req.opportunity_id,
                     original_code=snippet,
                     pattern=req.pattern,
-                    provider=req.provider,
+                    provider="demo",
                     language=req.language,
                     # No target lines — the snippet IS the whole "file" passed to DemoProvider
                 )
@@ -408,7 +410,17 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
             return _run_async(_generate_candidate(req))
         except Exception as exc:
             try:
-                fallback = _DemoProvider().generate_sync(req)
+                snippet_fallback = req
+                if req.target_start_line is not None and req.target_end_line is not None:
+                    snippet = "\n".join(req.original_code.splitlines()[req.target_start_line - 1:req.target_end_line])
+                    snippet_fallback = GenerateRequest(
+                        opportunity_id=req.opportunity_id,
+                        original_code=snippet,
+                        pattern=req.pattern,
+                        provider="demo",
+                        language=req.language,
+                    )
+                fallback = _DemoProvider().generate_sync(snippet_fallback)
                 trace(f"provider_fallback_to_demo id={req.opportunity_id}")
                 return fallback
             except Exception:
@@ -430,11 +442,14 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
         target_start = target_fn.lineno
         target_end = target_fn.end_lineno
         original_fragment = "\n".join(code.splitlines()[target_start - 1:target_end])
+        valid_provider: Literal["demo", "groq", "ollama"] | None = (
+            provider_name if provider_name in ("demo", "groq", "ollama") else None
+        )
         req = GenerateRequest(
             opportunity_id=finding.finding_id,
             original_code=code,
             pattern=finding.rule_id if finding.rule_id in ("PY-INDEX-001", *supported_rules.keys()) else "PY-MEM-001",
-            provider=provider_name,
+            provider=valid_provider,
             target_start_line=target_start,
             target_end_line=target_end,
         )
@@ -450,7 +465,17 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
         # If non-demo provider returned nothing useful, fall back to demo
         if mode != "mock" and (cand_resp.refusal or cand_resp.status in ("refused", "no_change") or not cand_resp.optimized_code.strip() or cand_resp.optimized_code.strip() == original_fragment.strip()):
             try:
-                fallback_resp = _DemoProvider().generate_sync(req)
+                snippet_fallback = req
+                if req.target_start_line is not None and req.target_end_line is not None:
+                    snippet = "\n".join(req.original_code.splitlines()[req.target_start_line - 1:req.target_end_line])
+                    snippet_fallback = GenerateRequest(
+                        opportunity_id=req.opportunity_id,
+                        original_code=snippet,
+                        pattern=req.pattern,
+                        provider="demo",
+                        language=req.language,
+                    )
+                fallback_resp = _DemoProvider().generate_sync(snippet_fallback)
                 if fallback_resp.optimized_code.strip() and fallback_resp.optimized_code.strip() != original_fragment.strip():
                     cand_resp = fallback_resp
                     trace(f"provider_fallback_to_demo_success id={finding.finding_id}")
@@ -517,6 +542,20 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
 
         reason_text = finding.description
 
+        patch_dict: Dict[str, Any] = {
+            "line_start": target_start,
+            "line_end": target_end,
+            "original_code": code,
+            "optimized_code": reconstructed.patched_source,
+            "explanation": cand_resp.explanation,
+            "category": category_name,
+            "confidence": confidence_val,
+            "provider": getattr(cand_resp, "provider", "demo"),
+            "origin": getattr(cand_resp, "origin", "demo_template"),
+            "generation_status": cand_resp.status,
+            "provider_mode": mode,
+        }
+
         opp_dict = {
             "id": finding.finding_id,
             "function_name": finding.symbol,
@@ -527,26 +566,14 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
             "confidence": confidence_val,
             "reason": reason_text,
             "features": features_dict,
-            "patch": {
-                "line_start": target_start,
-                "line_end": target_end,
-                "original_code": code,
-                "optimized_code": reconstructed.patched_source,
-                "explanation": cand_resp.explanation,
-                "category": category_name,
-                "confidence": confidence_val,
-                "provider": getattr(cand_resp, "provider", "demo"),
-                "origin": getattr(cand_resp, "origin", "demo_template"),
-                "generation_status": cand_resp.status,
-                "provider_mode": mode,
-            },
+            "patch": patch_dict,
             "unified_diff": reconstructed.unified_diff,
             "verification_passed": verif.verification_passed,
             "provider": cand_resp.provider,
             "origin": cand_resp.origin,
             "generation_status": cand_resp.status,
         }
-        trace(f"candidate_to_extension changed={opp_dict['patch']['optimized_code'] != code} candidate_chars={len(opp_dict['patch']['optimized_code'])} verification={verif.verification_passed}")
+        trace(f"candidate_to_extension changed={patch_dict['optimized_code'] != code} candidate_chars={len(patch_dict['optimized_code'])} verification={verif.verification_passed}")
         opportunities.append(opp_dict)
 
     # Do not create detector-only rows that masquerade as optimization candidates.
