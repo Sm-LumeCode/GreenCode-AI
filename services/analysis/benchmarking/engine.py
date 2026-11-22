@@ -38,12 +38,13 @@ import time
 from typing import List, Optional, Tuple, Union
 
 from services.analysis.benchmarking.collector import (
+    HardwareEnergyMonitor,
     ProcessResourceMonitor,
     StreamLimitReader,
     compute_timing_stats,
     terminate_process_tree,
 )
-from services.analysis.energy.estimator import EnergyEstimator
+from services.analysis.energy.estimator import EnergyEstimator, get_calibrated_default_power_model
 from services.analysis.schemas import (
     BenchmarkComparison,
     BenchmarkRunResult,
@@ -376,13 +377,12 @@ class BenchmarkEngine:
                 memory_improvement_percent=None,
                 comparison_summary=f"Benchmark comparison invalid due to execution failure in: {'; '.join(failures)}.",
             )
-            if active_power is not None or active_carbon is not None or orig_measured_joules is not None or opt_measured_joules is not None:
-                estimator = EnergyEstimator(power_model=active_power, carbon_intensity=active_carbon)
-                estimator.attach_to_comparison(
-                    comp,
-                    orig_measured_joules=orig_measured_joules,
-                    opt_measured_joules=opt_measured_joules,
-                )
+            estimator = EnergyEstimator(power_model=active_power, carbon_intensity=active_carbon)
+            estimator.attach_to_comparison(
+                comp,
+                orig_measured_joules=orig_measured_joules,
+                opt_measured_joules=opt_measured_joules,
+            )
             return comp
 
         # Both runs succeeded: calculate metrics
@@ -429,17 +429,16 @@ class BenchmarkEngine:
         )
 
         # Attach energy and carbon comparisons
-        if active_power is not None or active_carbon is not None or orig_measured_joules is not None or opt_measured_joules is not None:
-            estimator = EnergyEstimator(power_model=active_power, carbon_intensity=active_carbon)
-            estimator.attach_to_comparison(
-                comp,
-                orig_measured_joules=orig_measured_joules,
-                opt_measured_joules=opt_measured_joules,
-            )
-            if comp.energy_comparison and comp.energy_comparison.is_valid_comparison:
-                comp.comparison_summary += f" {comp.energy_comparison.comparison_summary}"
-            if comp.carbon_comparison and comp.carbon_comparison.is_valid_comparison:
-                comp.comparison_summary += f" {comp.carbon_comparison.comparison_summary}"
+        estimator = EnergyEstimator(power_model=active_power, carbon_intensity=active_carbon)
+        estimator.attach_to_comparison(
+            comp,
+            orig_measured_joules=orig_measured_joules,
+            opt_measured_joules=opt_measured_joules,
+        )
+        if comp.energy_comparison and comp.energy_comparison.is_valid_comparison:
+            comp.comparison_summary += f" {comp.energy_comparison.comparison_summary}"
+        if comp.carbon_comparison and comp.carbon_comparison.is_valid_comparison:
+            comp.comparison_summary += f" {comp.carbon_comparison.comparison_summary}"
 
         return comp
 

@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 import argparse
 import ast
+from typing import Callable, cast
 
 SERVICE_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = SERVICE_ROOT.parents[1]
@@ -61,7 +62,9 @@ def main() -> int:
         candidate_ns: dict[str, object] = {}
         exec(compile(original_fn, "original_demo_function.py", "exec"), original_ns)
         exec(compile(candidate_fn, "candidate_demo_function.py", "exec"), candidate_ns)
-        output_equivalent = original_ns[function_name]() == candidate_ns[function_name]()
+        original_fn = cast(Callable[[], object], original_ns[function_name])
+        candidate_fn = cast(Callable[[], object], candidate_ns[function_name])
+        output_equivalent = original_fn() == candidate_fn()
     except Exception:
         output_equivalent = False
     print(json.dumps({

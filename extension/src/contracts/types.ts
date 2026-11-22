@@ -139,6 +139,112 @@ export interface BenchmarkMetrics {
   runs: number;
 }
 
+export interface EnergyBenchmarkComparison {
+  is_valid_comparison: boolean;
+  speedup?: number;
+  time_improvement_percent?: number;
+  memory_improvement_percent?: number;
+  original: {
+    status: string;
+    warmup_runs?: number;
+    iterations_requested?: number;
+    iterations_completed?: number;
+    timing?: {
+      mean_ms?: number;
+      median_ms?: number;
+      min_ms?: number;
+      max_ms?: number;
+      std_dev_ms?: number;
+      iterations?: number;
+      raw_times_ms?: number[];
+    };
+    resources?: {
+      cpu_percent?: number;
+      cpu_status?: string;
+      peak_memory_mb?: number;
+      memory_status?: string;
+    };
+    energy?: {
+      status: string;
+      method: string;
+      joules?: number;
+      kwh?: number;
+      cpu_joules?: number;
+      memory_joules?: number;
+      duration_seconds?: number;
+      explanation?: string;
+    };
+    carbon?: {
+      status: string;
+      metric: string;
+      g_co2e?: number;
+      kg_co2e?: number;
+      grid_intensity?: {
+        intensity_g_per_kwh: number;
+        provenance: {
+          source: string;
+          region: string;
+          applicable_period: string;
+          metric: string;
+          description?: string;
+        };
+      };
+      explanation?: string;
+    };
+  };
+  optimized: EnergyBenchmarkComparison['original'];
+  energy_comparison?: {
+    is_valid_comparison: boolean;
+    original_energy: {
+      status?: string;
+      method?: string;
+      joules?: number;
+      kwh?: number;
+      explanation?: string;
+    };
+    optimized_energy: {
+      status?: string;
+      method?: string;
+      joules?: number;
+      kwh?: number;
+      explanation?: string;
+    };
+    energy_savings_joules?: number;
+    energy_savings_kwh?: number;
+    energy_savings_percent?: number;
+    comparison_summary: string;
+  };
+  carbon_comparison?: {
+    is_valid_comparison: boolean;
+    original_carbon: {
+      status?: string;
+      metric?: string;
+      g_co2e?: number;
+      kg_co2e?: number;
+    };
+    optimized_carbon: {
+      status?: string;
+      metric?: string;
+      g_co2e?: number;
+      kg_co2e?: number;
+    };
+    carbon_savings_gco2e?: number;
+    carbon_savings_kgco2e?: number;
+    carbon_savings_percent?: number;
+    comparison_summary: string;
+  };
+  comparison_summary: string;
+}
+
+export type EnergyBenchmarkResponse = EnergyBenchmarkComparison | {
+  status: 'error';
+  message: string;
+};
+
+export function isBenchmarkError(response: EnergyBenchmarkResponse): response is { status: 'error'; message: string } {
+  return 'status' in response && response.status === 'error';
+}
+
 
 export interface FileScanResult {
   opportunities_count: number;

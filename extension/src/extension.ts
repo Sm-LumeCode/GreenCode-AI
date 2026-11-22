@@ -43,13 +43,16 @@ export function activate(context: vscode.ExtensionContext): void {
     SCHEMES.DIFF,
     diffManager
   );
+  const originalReviewProviderDisposable = vscode.workspace.registerTextDocumentContentProvider(
+    SCHEMES.ORIGINAL,
+    diffManager
+  );
 
   // 3. Register CodeLens Provider for Python files
   const codeLensDisposable = vscode.languages.registerCodeLensProvider(
     { language: 'python', scheme: 'file' },
     codeLensProvider
   );
-
   // 4. Register File Decoration Provider for file explorer badges
   const fileDecorationDisposable = vscode.window.registerFileDecorationProvider(
     fileDecorationProvider
@@ -150,16 +153,53 @@ export function activate(context: vscode.ExtensionContext): void {
 
   const reviewNextDisposable = vscode.commands.registerCommand(
     COMMANDS.REVIEW_NEXT,
-    () => diffManager.navigateWorkspaceReview(1)
+    async () => {
+      if (!diffManager.getActiveDiffContext()) return;
+      await diffManager.navigateWorkspaceReview(1);
+    }
   );
   const reviewPreviousDisposable = vscode.commands.registerCommand(
     COMMANDS.REVIEW_PREVIOUS,
-    () => diffManager.navigateWorkspaceReview(-1)
+    async () => {
+      if (!diffManager.getActiveDiffContext()) return;
+      await diffManager.navigateWorkspaceReview(-1);
+    }
   );
   const reviewResumeDisposable = vscode.commands.registerCommand(
     COMMANDS.REVIEW_RESUME,
     () => diffManager.resumeWorkspaceReviewQueue()
   );
+  const energyDetailsDisposable = vscode.commands.registerCommand(
+    COMMANDS.ENERGY_BANNER_DETAILS,
+    async (opportunityId?: string) => {
+      const active = diffManager.getActiveDiffContext();
+      if (active) await diffManager.showEnergyDetailsForOpportunity(active.documentUri, opportunityId || active.opportunityId);
+    }
+  );
+  const dismissReviewDisposable = vscode.commands.registerCommand(
+    COMMANDS.DISMISS_ACTIVE_REVIEW,
+    () => diffManager.dismissActiveDiff()
+  );
+  const acceptActiveReviewDisposable = vscode.commands.registerCommand(
+    COMMANDS.ACCEPT_ACTIVE_REVIEW,
+    async () => {
+      const active = diffManager.getActiveDiffContext();
+      if (active) await diffManager.acceptPatch(active.documentUri, active.opportunityId);
+    }
+  );
+  const rejectActiveReviewDisposable = vscode.commands.registerCommand(
+    COMMANDS.REJECT_ACTIVE_REVIEW,
+    async () => {
+      const active = diffManager.getActiveDiffContext();
+      if (active) await diffManager.rejectPatch(active.documentUri, active.opportunityId);
+    }
+  );
+  const updateDiffContext = () => vscode.commands.executeCommand(
+    'setContext', 'greencode.diffActive', Boolean(diffManager.getActiveDiffContext())
+  );
+  const diffContextEditorDisposable = vscode.window.onDidChangeActiveTextEditor(updateDiffContext);
+  const diffContextTabsDisposable = vscode.window.tabGroups.onDidChangeTabs(updateDiffContext);
+  updateDiffContext();
 
   // 11. Register Command: Clear Diagnostics
   const clearDiagnosticsCmdDisposable = vscode.commands.registerCommand(
@@ -352,6 +392,7 @@ export function activate(context: vscode.ExtensionContext): void {
     fileDecorationProvider,
     fileDecorationDisposable,
     diffProviderDisposable,
+    originalReviewProviderDisposable,
     codeLensDisposable,
     analyzeCmdDisposable,
     scanWorkspaceCmdDisposable,
@@ -362,6 +403,12 @@ export function activate(context: vscode.ExtensionContext): void {
     reviewNextDisposable,
     reviewPreviousDisposable,
     reviewResumeDisposable,
+    energyDetailsDisposable,
+    dismissReviewDisposable,
+    acceptActiveReviewDisposable,
+    rejectActiveReviewDisposable,
+    diffContextEditorDisposable,
+    diffContextTabsDisposable,
     clearDiagnosticsCmdDisposable,
     closeDocDisposable,
     openDocDisposable,

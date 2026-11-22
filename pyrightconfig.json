@@ -6,18 +6,18 @@
   ],
   "extraPaths": [
     ".",
-    "./services/ai-ml",
-    "./services/analysis",
-    "./extension/python"
+    "services/ai-ml",
+    "services/analysis",
+    "extension/python"
   ],
   "executionEnvironments": [
     {
       "root": "services/ai-ml",
-      "extraPaths": ["services/ai-ml", "services/analysis"]
+      "extraPaths": [".", "services/ai-ml", "services/analysis", "extension/python"]
     },
     {
       "root": "services/analysis",
-      "extraPaths": ["services/ai-ml", "services/analysis"]
+      "extraPaths": [".", "services/ai-ml", "services/analysis", "extension/python"]
     },
     {
       "root": "extension/python",

@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 import sys
+from typing import Callable, cast
 from types import SimpleNamespace
 from pathlib import Path
 
@@ -115,7 +116,9 @@ def test_bridge_resolves_this_repository_and_selects_demo_only_in_mock(monkeypat
     optimized_ns: dict[str, object] = {}
     exec(compile(SAFE_LITERAL_SOURCE, "original.py", "exec"), original_ns)
     exec(compile(opportunity["patch"]["optimized_code"], "optimized.py", "exec"), optimized_ns)
-    assert original_ns["filter_authorized_users"]() == optimized_ns["filter_authorized_users"]() == 4
+    original_fn = cast(Callable[[], int], original_ns["filter_authorized_users"])
+    optimized_fn = cast(Callable[[], int], optimized_ns["filter_authorized_users"])
+    assert original_fn() == optimized_fn() == 4
 
     original_path = tmp_path / "original.py"
     optimized_path = tmp_path / "optimized.py"
@@ -252,7 +255,9 @@ def test_exact_nested_record_example_generates_real_dictionary_candidate(monkeyp
     optimized_ns: dict[str, object] = {}
     exec(compile(NESTED_RECORD_SOURCE, "original.py", "exec"), original_ns)
     exec(compile(candidate, "optimized.py", "exec"), optimized_ns)
-    assert original_ns["find_requested_records"]() == optimized_ns["find_requested_records"]()
+    original_fn = cast(Callable[[], list[str]], original_ns["find_requested_records"])
+    optimized_fn = cast(Callable[[], list[str]], optimized_ns["find_requested_records"])
+    assert original_fn() == optimized_fn()
     assert source_file.read_text(encoding="utf-8") == NESTED_RECORD_SOURCE
 
 
@@ -271,8 +276,10 @@ def test_record_index_preserves_first_duplicate_and_omits_missing_ids(monkeypatc
     optimized_ns: dict[str, object] = {}
     exec(compile(source, "original.py", "exec"), original_ns)
     exec(compile(candidate, "optimized.py", "exec"), optimized_ns)
-    assert original_ns["find_requested_records"]() == ["Learner 0000", "Learner 0002"]
-    assert optimized_ns["find_requested_records"]() == original_ns["find_requested_records"]()
+    original_fn = cast(Callable[[], list[str]], original_ns["find_requested_records"])
+    optimized_fn = cast(Callable[[], list[str]], optimized_ns["find_requested_records"])
+    assert original_fn() == ["Learner 0000", "Learner 0002"]
+    assert optimized_fn() == original_fn()
 
 
 def test_first_match_semantic_gate_accepts_setdefault_and_rejects_last_wins():
@@ -355,13 +362,14 @@ def _generated_candidate(monkeypatch, source: str, pattern: str, name: str = "de
 def _call_function(source: str, function: str):
     namespace: dict[str, object] = {"__name__": "test_candidate"}
     exec(compile(source, f"{function}.py", "exec"), namespace)
-    return namespace[function]()
+    candidate = cast(Callable[[], object], namespace[function])
+    return candidate()
 
 
 def test_event_active_user_rule_preserves_order_duplicates_and_empty_inputs(monkeypatch):
     optimized = _generated_candidate(monkeypatch, EVENT_MATCH_SOURCE, "PY-EVENT-SET-001")
-    original_result = _call_function(EVENT_MATCH_SOURCE, "matching_events")
-    candidate_result = _call_function(optimized, "matching_events")
+    original_result = cast(list[tuple[str, int]], _call_function(EVENT_MATCH_SOURCE, "matching_events"))
+    candidate_result = cast(list[tuple[str, int]], _call_function(optimized, "matching_events"))
     assert candidate_result == original_result
     assert len(candidate_result) == 2000
     assert candidate_result[0] == ("u0", 0)
@@ -380,8 +388,8 @@ def test_event_active_user_rule_preserves_order_duplicates_and_empty_inputs(monk
 
 def test_shipping_surcharge_rule_preserves_exact_float_rounding_and_empty_orders(monkeypatch):
     optimized = _generated_candidate(monkeypatch, SHIPPING_SOURCE, "PY-INVARIANT-HOIST-001")
-    expected = _call_function(SHIPPING_SOURCE, "invoice_totals")
-    actual = _call_function(optimized, "invoice_totals")
+    expected = cast(list[float], _call_function(SHIPPING_SOURCE, "invoice_totals"))
+    actual = cast(list[float], _call_function(optimized, "invoice_totals"))
     assert actual == expected
     assert [repr(v) for v in actual] == [repr(v) for v in expected]
 
@@ -393,16 +401,16 @@ def test_shipping_surcharge_rule_preserves_exact_float_rounding_and_empty_orders
 
 def test_category_count_rule_preserves_order_counts_missing_categories_and_empty_products(monkeypatch):
     optimized = _generated_candidate(monkeypatch, CATEGORY_SOURCE, "PY-CATEGORY-COUNT-001")
-    expected = _call_function(CATEGORY_SOURCE, "category_counts")
-    actual = _call_function(optimized, "category_counts")
+    expected = cast(dict[str, int], _call_function(CATEGORY_SOURCE, "category_counts"))
+    actual = cast(dict[str, int], _call_function(optimized, "category_counts"))
     assert actual == expected
     assert list(actual) == list(expected)
     assert len(actual) == 80 and set(actual.values()) == {100}
 
     missing_category = CATEGORY_SOURCE.replace("range(80)]", "range(81)]", 1)
     optimized_missing = _generated_candidate(monkeypatch, missing_category, "PY-CATEGORY-COUNT-001", "missing_category.py")
-    expected_missing = _call_function(missing_category, "category_counts")
-    actual_missing = _call_function(optimized_missing, "category_counts")
+    expected_missing = cast(dict[str, int], _call_function(missing_category, "category_counts"))
+    actual_missing = cast(dict[str, int], _call_function(optimized_missing, "category_counts"))
     assert actual_missing == expected_missing
     assert list(actual_missing)[-1] == "cat-80" and actual_missing["cat-80"] == 0
 

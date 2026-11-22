@@ -198,7 +198,9 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
 def cmd_benchmark(args: argparse.Namespace) -> int:
     """Executes empirical benchmarking and performance measurement."""
-    # 1. Parse optional hardware power model
+    # 1. Parse the documented model configuration. CPU TDP remains explicit:
+    # the workflow cannot infer a machine-specific power rating. RAM is excluded
+    # unless its power factor is explicitly configured.
     power_model: Optional[PowerModelConfig] = None
     if args.cpu_power is not None:
         if args.cpu_power <= 0:

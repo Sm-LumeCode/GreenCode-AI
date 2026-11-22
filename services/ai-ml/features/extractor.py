@@ -14,6 +14,7 @@ from typing import Any, Optional, Sequence, Union
 from pydantic import BaseModel, Field
 
 # Try importing radon, fallback gracefully if not available
+cc_visit: Any = None
 try:
     from radon.complexity import cc_visit
     _RADON_AVAILABLE = True

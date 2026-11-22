@@ -9,9 +9,12 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
+cc_visit: Any = None
+cc_rank: Any = None
 try:
     from radon.complexity import cc_visit, cc_rank
     _RADON_AVAILABLE = True
@@ -54,6 +57,8 @@ def compute_quality_delta(original_code: str, optimized_code: str) -> QualityDel
 
 
 def _avg_cc(code: str) -> float:
+    if not _RADON_AVAILABLE or cc_visit is None:
+        return 1.0
     try:
         blocks = cc_visit(code)
         if not blocks:

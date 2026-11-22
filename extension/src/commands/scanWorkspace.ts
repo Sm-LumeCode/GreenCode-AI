@@ -213,15 +213,15 @@ export async function scanWorkspaceCommand(
   const generationFailures = allWithheld.filter((item) => /generation failed|provider.*failed/i.test(item.reason)).length;
   const verificationFailures = allWithheld.filter((item) => /verification failed|syntax|gate 1/i.test(item.reason)).length;
   output.appendLine(`[Scan Summary] discovered=${discovered} analyzed=${summary.total_files_analyzed} skipped=${skipped} findings=${summary.total_findings || 0} candidates=${candidateCount} withheld=${withheld} generationFailures=${generationFailures} verificationFailures=${verificationFailures} noOpportunityFiles=${noOpportunityFiles}`);
-  void vscode.window.showInformationMessage(
-    `GreenCode AI scan: ${discovered} Python files discovered; ${summary.total_files_analyzed} analyzed; ${skipped} skipped; ${summary.total_findings || 0} findings; ${candidateCount} candidates ready; ${withheld} withheld (${generationFailures} generation failures, ${verificationFailures} verification failures); ${noOpportunityFiles} files had no findings.`,
-    'Open Scan Details'
-  ).then((action) => {
-    if (action === 'Open Scan Details') output.show(true);
-  });
-
   if (reviewCandidates.length > 0) {
-    await diffManager.startWorkspaceReviewQueue(reviewCandidates);
+    const first = reviewCandidates[0];
+    void diffManager.showDiff(first.documentUri, first.opportunity.id);
+    void vscode.window.showInformationMessage(
+      `GreenCode AI scan: ${candidateCount} candidates ready across ${summary.total_files_analyzed} files (${discovered} discovered) in "${folderName}".`,
+      'Open Scan Details'
+    ).then((action) => {
+      if (action === 'Open Scan Details') output.show(true);
+    });
   } else if ((summary.files_with_analysis_warnings || 0) > 0 || (summary.files_with_errors || 0) > 0 || withheld > 0 || (summary.total_findings || 0) > 0) {
     vscode.window.showWarningMessage(
       `GreenCode AI scan completed with findings or analysis failures. Discovered ${discovered} Python files; analyzed ${summary.total_files_analyzed}; skipped ${skipped}; findings ${summary.total_findings || 0}; candidates ${candidateCount}; withheld ${withheld}; generation failures ${generationFailures}; verification failures ${verificationFailures}. See GreenCode AI Output for per-file reasons.`

@@ -80,7 +80,7 @@ UNSAFE_REASON_MAP = {
     "none": 0, "mutates": 1, "unhashable": 2, "string": 3, "dict_set": 4, "alias": 5,
 }
 
-FEATURE_COLS = [
+FEATURE_COLS: list[str] = [
     "n",
     "L",
     "hit_rate",
@@ -100,10 +100,10 @@ FEATURE_COLS = [
 def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     df["is_safe_variant_int"] = df["is_safe_variant"].astype(int)
-    df["element_type_int"] = df["element_type"].map(ELEMENT_TYPE_MAP).fillna(0).astype(int)
-    df["container_source_int"] = df["container_source"].map(CONTAINER_SOURCE_MAP).fillna(0).astype(int)
-    df["loop_form_int"] = df["loop_form"].map(LOOP_FORM_MAP).fillna(0).astype(int)
-    df["unsafe_reason_int"] = df["unsafe_reason"].map(UNSAFE_REASON_MAP).fillna(0).astype(int)
+    df["element_type_int"] = df["element_type"].map(lambda value: ELEMENT_TYPE_MAP.get(str(value), 0))
+    df["container_source_int"] = df["container_source"].map(lambda value: CONTAINER_SOURCE_MAP.get(str(value), 0))
+    df["loop_form_int"] = df["loop_form"].map(lambda value: LOOP_FORM_MAP.get(str(value), 0))
+    df["unsafe_reason_int"] = df["unsafe_reason"].map(lambda value: UNSAFE_REASON_MAP.get(str(value), 0))
     return df
 
 
@@ -203,8 +203,8 @@ def main() -> None:
     print(f"  Train+val families ({len(train_fams)}): {train_fams}")
     print(f"  Test families      ({len(test_fams)}): {test_fams}")
 
-    train_df = df[df["family_id"].isin(train_fams)].reset_index(drop=True)
-    test_df = df[df["family_id"].isin(test_fams)].reset_index(drop=True)
+    train_df = cast(pd.DataFrame, df[df["family_id"].isin(train_fams)].reset_index(drop=True))
+    test_df = cast(pd.DataFrame, df[df["family_id"].isin(test_fams)].reset_index(drop=True))
 
     X_train = train_df[FEATURE_COLS].values
     y_train = train_df["y_opt"].values.astype(bool)
@@ -262,10 +262,10 @@ def main() -> None:
 
     results: dict[str, dict[str, Any]] = {}
 
-    results["Rule Baseline"] = metrics_with_ci(y_test, y_rule_test.astype(bool).tolist())
-    results["LogisticRegression"] = metrics_with_ci(y_test, y_pred_lr)
-    results["RandomForest"] = metrics_with_ci(y_test, y_pred_rf)
-    results["HistGradientBoosting"] = metrics_with_ci(y_test, y_pred_hgb)
+    results["Rule Baseline"] = metrics_with_ci([bool(value) for value in y_test], [bool(value) for value in y_rule_test])
+    results["LogisticRegression"] = metrics_with_ci([bool(value) for value in y_test], [bool(value) for value in y_pred_lr])
+    results["RandomForest"] = metrics_with_ci([bool(value) for value in y_test], [bool(value) for value in y_pred_rf])
+    results["HistGradientBoosting"] = metrics_with_ci([bool(value) for value in y_test], [bool(value) for value in y_pred_hgb])
 
     for name, res in results.items():
         print_metrics_table(name, res)
@@ -289,13 +289,13 @@ def main() -> None:
     # -- McNemar test (each ML model vs rule) --------------------
     print("-- McNemar tests (vs Rule Baseline) --------------------")
     for name, (ypred, _) in ml_models.items():
-        mc = mcnemar_test(y_test, ypred.astype(bool).tolist(), y_rule_test.astype(bool).tolist())
+        mc = mcnemar_test([bool(value) for value in y_test], [bool(value) for value in ypred], [bool(value) for value in y_rule_test])
         print(f"  {name:<28s} stat={mc['statistic']:.4f}  p={mc['p_value']:.4f}  (b={mc['b']}, c={mc['c']})")
 
     # -- Paired bootstrap CI --------------------------------------
     print("\n-- Paired bootstrap CI (best ML vs Rule, 2000 resamples, seed=42) --")
     boot = bootstrap_macro_f1_diff(
-        y_test,
+        [bool(value) for value in y_test],
         best_preds.astype(bool).tolist(),
         y_rule_test.astype(bool).tolist(),
         n_resamples=2000,

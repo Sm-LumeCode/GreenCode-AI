@@ -9,11 +9,10 @@ from typing import List
 
 # Force UTF-8 encoding for standard output on Windows
 if sys.stdout.encoding != "utf-8":
-    try:
-        sys.stdout.reconfigure(encoding="utf-8")
-        sys.stderr.reconfigure(encoding="utf-8")
-    except Exception:
-        pass
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            reconfigure(encoding="utf-8")
 
 from greencode.core.scanner import RepositoryScanner
 from greencode.adapters.python_adapter import PythonLanguageAdapter

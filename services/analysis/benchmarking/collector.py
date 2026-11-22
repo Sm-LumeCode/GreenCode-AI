@@ -22,10 +22,12 @@ import threading
 import time
 from typing import Any, Callable, List, Optional, Tuple
 
+psutil: Any
 try:
     import psutil
     PSUTIL_AVAILABLE = True
 except ImportError:
+    psutil = None
     PSUTIL_AVAILABLE = False
 
 from services.analysis.schemas import ExecutionTimingStats, ResourceUsageStats, ValueKind
@@ -112,11 +114,13 @@ def _terminate_unix_tree_native(pid: int) -> None:
 
     # Check if process is its own process group leader
     is_group_leader = False
-    try:
-        if hasattr(os, "getpgid") and os.getpgid(pid) == pid:
-            is_group_leader = True
-    except Exception:
-        pass
+    getpgid_fn = getattr(os, "getpgid", None)
+    if getpgid_fn is not None:
+        try:
+            if getpgid_fn(pid) == pid:
+                is_group_leader = True
+        except Exception:
+            pass
 
     # 2. Terminate children FIRST (deepest descendants first)
     for child_pid in reversed(descendants):
@@ -128,9 +132,10 @@ def _terminate_unix_tree_native(pid: int) -> None:
     _safe_kill(pid, sigkill)
 
     # 4. If group leader, terminate any stragglers in the process group
-    if is_group_leader and hasattr(os, "killpg"):
+    killpg_fn = getattr(os, "killpg", None)
+    if is_group_leader and killpg_fn is not None:
         try:
-            os.killpg(pid, sigkill)
+            killpg_fn(pid, sigkill)
         except Exception:
             pass
 
@@ -296,8 +301,9 @@ class ProcessResourceMonitor(threading.Thread):
                     except (psutil.NoSuchProcess, psutil.AccessDenied):
                         pass
 
-                if total_cpu > 0.0:
-                    self.cpu_samples_pct.append(total_cpu)
+                # Zero is a valid measured utilization sample and belongs in the
+                # arithmetic average; dropping it biases the estimate upward.
+                self.cpu_samples_pct.append(max(0.0, total_cpu))
             except (psutil.NoSuchProcess, psutil.AccessDenied, Exception):
                 break
 
@@ -362,3 +368,97 @@ def compute_timing_stats(raw_times_ms: List[float]) -> ExecutionTimingStats:
         iterations=len(cleaned_times),
         raw_times_ms=cleaned_times,
     )
+
+
+class HardwareEnergyMonitor:
+    """
+    Hardware energy telemetry monitor supporting direct hardware energy counters.
+
+    SUPPORTED PLATFORMS:
+    - Linux: Intel/AMD RAPL via sysfs powercap (/sys/class/powercap/intel-rapl/intel-rapl:*)
+      Reads package/socket-level energy_uj counters.
+      Handles 32-bit/64-bit integer counter wraparound using max_energy_range_uj.
+    - macOS: Apple Silicon / Intel power metrics (when supported and accessible).
+    - Windows: Hardware energy counters or power meters when exposed through accessible APIs.
+
+    DEFENSIBILITY RULE:
+    - When hardware telemetry is not accessible (e.g. user-mode without kernel driver/root permissions),
+      read_joules() strictly returns None and is_available() returns False.
+    - Never fabricates readings or substitutes random numbers.
+    - Telemetry scope is explicitly labeled as 'package' (system-level/socket), not single-process.
+    """
+
+    def __init__(self) -> None:
+        self._rapl_zones: List[Tuple[str, Optional[str]]] = []
+        self._scope: str = "none"
+        self._interface: str = "none"
+        self._detect_hardware_interfaces()
+
+    def _detect_hardware_interfaces(self) -> None:
+        if sys.platform.startswith("linux"):
+            rapl_base = "/sys/class/powercap/intel-rapl"
+            if os.path.isdir(rapl_base):
+                try:
+                    entries = sorted(os.listdir(rapl_base))
+                    for entry in entries:
+                        if entry.startswith("intel-rapl:") and ":" not in entry[11:]:
+                            zone_dir = os.path.join(rapl_base, entry)
+                            energy_file = os.path.join(zone_dir, "energy_uj")
+                            max_range_file = os.path.join(zone_dir, "max_energy_range_uj")
+                            if os.path.isfile(energy_file) and os.access(energy_file, os.R_OK):
+                                max_f = max_range_file if os.path.isfile(max_range_file) else None
+                                self._rapl_zones.append((energy_file, max_f))
+                    if self._rapl_zones:
+                        self._interface = "rapl"
+                        self._scope = "package"
+                except Exception:
+                    pass
+
+    @property
+    def is_available(self) -> bool:
+        return bool(self._rapl_zones)
+
+    @property
+    def interface_name(self) -> str:
+        return self._interface
+
+    @property
+    def scope(self) -> str:
+        return self._scope
+
+    def read_energy_uj(self) -> Optional[float]:
+        """Reads cumulative energy across all detected hardware package domains in microjoules."""
+        if not self._rapl_zones:
+            return None
+        total_uj = 0.0
+        try:
+            for energy_file, _ in self._rapl_zones:
+                with open(energy_file, "r", encoding="utf-8") as f:
+                    total_uj += float(f.read().strip())
+            return total_uj
+        except Exception:
+            return None
+
+    def calculate_delta_joules(
+        self, start_uj: Optional[float], end_uj: Optional[float]
+    ) -> Optional[float]:
+        """
+        Calculates energy consumed between start and end readings in Joules.
+        Handles counter wraparound if max_energy_range_uj is defined.
+        """
+        if start_uj is None or end_uj is None:
+            return None
+        delta_uj = end_uj - start_uj
+        if delta_uj < 0.0:
+            # Check for wraparound across zones
+            for _, max_f in self._rapl_zones:
+                if max_f:
+                    try:
+                        with open(max_f, "r", encoding="utf-8") as f:
+                            max_range = float(f.read().strip())
+                            delta_uj += max_range
+                    except Exception:
+                        pass
+        if delta_uj < 0.0:
+            return None  # Counter anomaly or reset
+        return round(delta_uj / 1_000_000.0, 8)

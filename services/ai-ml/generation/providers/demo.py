@@ -475,12 +475,14 @@ def _find_optimal_insert_lineno(
     # Find the outermost loop whose lineno is greater than def_lineno
     outer_to_inner = list(reversed(enclosing_loops))
     for loop_node in outer_to_inner:
-        if hasattr(loop_node, "lineno") and loop_node.lineno > def_lineno:
-            return int(loop_node.lineno)
+        loop_lineno = getattr(loop_node, "lineno", None)
+        if loop_lineno is not None and loop_lineno > def_lineno:
+            return int(loop_lineno)
 
     # Default to innermost loop
     innermost = enclosing_loops[0]
-    return int(innermost.lineno) if hasattr(innermost, "lineno") else 1
+    inner_lineno = getattr(innermost, "lineno", None)
+    return int(inner_lineno) if inner_lineno is not None else 1
 
 
 # ---------------------------------------------------------------------------
@@ -871,7 +873,7 @@ def _detect_and_rewrite(source: str, pattern: str) -> tuple[str, str]:
         is_param = _is_parameter_in_scope(container_name, container_expr, parent_map)
         def_lineno = 0 if is_param else _find_container_def_lineno(tree, container_name, container_expr, parent_map)
         innermost_loop = enclosing_loops[0] if enclosing_loops else None
-        loop_lineno = innermost_loop.lineno if innermost_loop and hasattr(innermost_loop, "lineno") else 0
+        loop_lineno = int(getattr(innermost_loop, "lineno", 0)) if innermost_loop else 0
         if not is_param and def_lineno > 0 and loop_lineno > 0 and def_lineno > loop_lineno:
             raise _RewriteError(
                 f"Container '{container_name}' is defined at line {def_lineno}, "
@@ -1448,6 +1450,29 @@ class DemoProvider(AIProvider):
 
     def _generate_impl(self, request: GenerateRequest) -> CandidateResponse:
         source = request.original_code
+
+        # If a specific target function range was requested, try rewriting that snippet directly first
+        if request.target_start_line is not None and request.target_end_line is not None:
+            lines = source.splitlines()
+            if 0 < request.target_start_line <= len(lines) and request.target_end_line <= len(lines):
+                target_snippet = "\n".join(lines[request.target_start_line - 1 : request.target_end_line])
+                try:
+                    snippet_opt, snippet_exp = _detect_and_rewrite(target_snippet, request.pattern)
+                    if snippet_opt.strip() and snippet_opt.strip() != target_snippet.strip():
+                        return CandidateResponse(
+                            service_version="0.1.0",
+                            candidate_id=str(uuid4()),
+                            opportunity_id=request.opportunity_id,
+                            optimized_code=snippet_opt,
+                            explanation=snippet_exp,
+                            origin="demo_template",
+                            provider=self.PROVIDER_NAME,
+                            label="Demo Candidate",
+                            value_kind="estimated",
+                            status="ok",
+                        )
+                except Exception:
+                    pass
 
         try:
             optimized, explanation = _detect_and_rewrite(source, request.pattern)

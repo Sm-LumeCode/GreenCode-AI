@@ -1,4 +1,4 @@
-﻿"""
+"""
 Tests for the deterministic DemoProvider (PY-MEM-001 AST rewriter).
 
 Coverage
@@ -414,7 +414,7 @@ class TestDemoProviderAsync:
         resp = await provider.generate(req)
         assert resp.optimized_code == ""
         assert "Precondition not met" in resp.explanation
-        assert resp.label.startswith("Demo Candidate") and resp.label.endswith("Precondition Failed")
+        assert resp.label is not None and resp.label.startswith("Demo Candidate") and resp.label.endswith("Precondition Failed")
 
     async def test_syntax_error_source(self):
         provider = DemoProvider()

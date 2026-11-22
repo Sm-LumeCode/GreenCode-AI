@@ -63,7 +63,8 @@ def measure_bare_loop_overhead(
 def measure_bare_loop_overhead(
     repeats: int = 11,
     inner_iters: int = 200_000,
-    return_stats: Literal[True] = ...,
+    *,
+    return_stats: Literal[True],
 ) -> tuple[float, dict[str, float]]: ...
 
 
@@ -109,7 +110,8 @@ def measure_linear_scan_cost(
     w: float = 0.0,
     repeats: int = 11,
     inner_iters: int = 2_000,
-    return_stats: Literal[True] = ...,
+    *,
+    return_stats: Literal[True],
 ) -> tuple[float, dict[str, float]]: ...
 
 
@@ -164,7 +166,8 @@ def measure_set_build_cost(
     w: float = 0.0,
     repeats: int = 11,
     inner_iters: int = 500,
-    return_stats: Literal[True] = ...,
+    *,
+    return_stats: Literal[True],
 ) -> tuple[float, dict[str, float]]: ...
 
 
@@ -217,7 +220,8 @@ def measure_set_lookup_cost(
     w: float = 0.0,
     repeats: int = 11,
     inner_iters: int = 100_000,
-    return_stats: Literal[True] = ...,
+    *,
+    return_stats: Literal[True],
 ) -> tuple[float, dict[str, float]]: ...
 
 

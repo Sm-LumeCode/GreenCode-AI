@@ -68,6 +68,7 @@ function activate(context) {
     outputChannel.appendLine('========================================');
     // 2. Register Diff Provider (greencode-diff scheme)
     const diffProviderDisposable = vscode.workspace.registerTextDocumentContentProvider(constants_1.SCHEMES.DIFF, diffManager);
+    const originalReviewProviderDisposable = vscode.workspace.registerTextDocumentContentProvider(constants_1.SCHEMES.ORIGINAL, diffManager);
     // 3. Register CodeLens Provider for Python files
     const codeLensDisposable = vscode.languages.registerCodeLensProvider({ language: 'python', scheme: 'file' }, codeLensProvider);
     // 4. Register File Decoration Provider for file explorer badges
@@ -116,9 +117,37 @@ function activate(context) {
         }
         await diffManager.rejectPatch(targetUri, oppId);
     });
-    const reviewNextDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.REVIEW_NEXT, () => diffManager.navigateWorkspaceReview(1));
-    const reviewPreviousDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.REVIEW_PREVIOUS, () => diffManager.navigateWorkspaceReview(-1));
+    const reviewNextDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.REVIEW_NEXT, async () => {
+        if (!diffManager.getActiveDiffContext())
+            return;
+        await diffManager.navigateWorkspaceReview(1);
+    });
+    const reviewPreviousDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.REVIEW_PREVIOUS, async () => {
+        if (!diffManager.getActiveDiffContext())
+            return;
+        await diffManager.navigateWorkspaceReview(-1);
+    });
     const reviewResumeDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.REVIEW_RESUME, () => diffManager.resumeWorkspaceReviewQueue());
+    const energyDetailsDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.ENERGY_BANNER_DETAILS, async (opportunityId) => {
+        const active = diffManager.getActiveDiffContext();
+        if (active)
+            await diffManager.showEnergyDetailsForOpportunity(active.documentUri, opportunityId || active.opportunityId);
+    });
+    const dismissReviewDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.DISMISS_ACTIVE_REVIEW, () => diffManager.dismissActiveDiff());
+    const acceptActiveReviewDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.ACCEPT_ACTIVE_REVIEW, async () => {
+        const active = diffManager.getActiveDiffContext();
+        if (active)
+            await diffManager.acceptPatch(active.documentUri, active.opportunityId);
+    });
+    const rejectActiveReviewDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.REJECT_ACTIVE_REVIEW, async () => {
+        const active = diffManager.getActiveDiffContext();
+        if (active)
+            await diffManager.rejectPatch(active.documentUri, active.opportunityId);
+    });
+    const updateDiffContext = () => vscode.commands.executeCommand('setContext', 'greencode.diffActive', Boolean(diffManager.getActiveDiffContext()));
+    const diffContextEditorDisposable = vscode.window.onDidChangeActiveTextEditor(updateDiffContext);
+    const diffContextTabsDisposable = vscode.window.tabGroups.onDidChangeTabs(updateDiffContext);
+    updateDiffContext();
     // 11. Register Command: Clear Diagnostics
     const clearDiagnosticsCmdDisposable = vscode.commands.registerCommand(constants_1.COMMANDS.CLEAR_DIAGNOSTICS, () => {
         diagnosticsManager.clearAll();
@@ -272,7 +301,7 @@ function activate(context) {
     const statusEditorChange = vscode.window.onDidChangeActiveTextEditor(() => updateStatusBar());
     updateStatusBar();
     // 15. Push all disposables into context subscriptions
-    context.subscriptions.push(outputChannel, pythonService, diagnosticsManager, diffManager, fileDecorationProvider, fileDecorationDisposable, diffProviderDisposable, codeLensDisposable, analyzeCmdDisposable, scanWorkspaceCmdDisposable, scanFolderCmdDisposable, viewDiffCmdDisposable, acceptPatchCmdDisposable, rejectPatchCmdDisposable, reviewNextDisposable, reviewPreviousDisposable, reviewResumeDisposable, clearDiagnosticsCmdDisposable, closeDocDisposable, openDocDisposable, saveDocDisposable, activeChangeDisposable, changeDocDisposable, codeActionDisposable, selectionDisposable, statusBarItem, statusEditorChange);
+    context.subscriptions.push(outputChannel, pythonService, diagnosticsManager, diffManager, fileDecorationProvider, fileDecorationDisposable, diffProviderDisposable, originalReviewProviderDisposable, codeLensDisposable, analyzeCmdDisposable, scanWorkspaceCmdDisposable, scanFolderCmdDisposable, viewDiffCmdDisposable, acceptPatchCmdDisposable, rejectPatchCmdDisposable, reviewNextDisposable, reviewPreviousDisposable, reviewResumeDisposable, energyDetailsDisposable, dismissReviewDisposable, acceptActiveReviewDisposable, rejectActiveReviewDisposable, diffContextEditorDisposable, diffContextTabsDisposable, clearDiagnosticsCmdDisposable, closeDocDisposable, openDocDisposable, saveDocDisposable, activeChangeDisposable, changeDocDisposable, codeActionDisposable, selectionDisposable, statusBarItem, statusEditorChange);
 }
 function deactivate() {
     // Cleanup executed automatically via subscriptions

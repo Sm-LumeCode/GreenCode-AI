@@ -15,6 +15,10 @@ export const COMMANDS = {
   REVIEW_NEXT: 'greencode.reviewNextOptimization',
   REVIEW_PREVIOUS: 'greencode.reviewPreviousOptimization',
   REVIEW_RESUME: 'greencode.resumeWorkspaceReview',
+  ENERGY_BANNER_DETAILS: 'greencode.energyBannerDetails',
+  ACCEPT_ACTIVE_REVIEW: 'greencode.acceptActiveOptimization',
+  REJECT_ACTIVE_REVIEW: 'greencode.rejectActiveOptimization',
+  DISMISS_ACTIVE_REVIEW: 'greencode.dismissOptimizationReview',
   CLEAR_DIAGNOSTICS: 'greencode.clearDiagnostics',
 } as const;
 
@@ -25,6 +29,7 @@ export const CONTEXT_KEYS = {
 
 export const SCHEMES = {
   DIFF: 'greencode-diff',
+  ORIGINAL: 'greencode-original',
 } as const;
 
 export const CONFIG_KEYS = {

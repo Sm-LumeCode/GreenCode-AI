@@ -5,6 +5,7 @@ import { spawn } from 'child_process';
 import { CONFIG_KEYS, OUTPUT_CHANNEL_NAME } from '../constants';
 import {
   AnalysisResponse,
+  EnergyBenchmarkResponse,
   EnvCheckResponse,
   OptimizationOpportunity,
   WorkspaceScanResponse,
@@ -183,17 +184,41 @@ export class PythonService {
     };
     if (overrides.mode) childEnvironment.GREENCODE_MODE = overrides.mode;
     if (overrides.provider) childEnvironment.LLM_PROVIDER = overrides.provider;
+    const configuredTimeout = vscode.workspace.getConfiguration().get<number>(
+      'greencode.processTimeoutMs',
+      120000
+    );
+    const timeoutMs = Math.min(
+      600000,
+      Math.max(1000, Number.isFinite(configuredTimeout) ? configuredTimeout : 120000)
+    );
 
     return new Promise<T>((resolve, reject) => {
       let stdoutData = '';
       let stderrData = '';
+      let settled = false;
+      const settleError = (error: Error): void => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeoutHandle);
+        reject(error);
+      };
 
       const child = spawn(pythonExe, fullArgs, {
         cwd: backendPath || path.dirname(bridgeScript),
         env: childEnvironment,
       });
+      const timeoutHandle = setTimeout(() => {
+        child.kill();
+        this.outputChannel.appendLine(`[Process Timeout] Bridge command ${args[0]} exceeded ${timeoutMs} ms and was terminated.`);
+        settleError(new Error(`Python bridge command '${args[0]}' timed out after ${timeoutMs} ms.`));
+      }, timeoutMs);
 
       if (child.stdin) {
+        child.stdin.on('error', (err) => {
+          this.outputChannel.appendLine(`[Stdin Error] ${err.message}`);
+          settleError(new Error(`Failed to send input to the Python bridge: ${err.message}`));
+        });
         if (stdinContent) {
           child.stdin.write(stdinContent);
         }
@@ -212,7 +237,7 @@ export class PythonService {
 
       child.on('error', (err) => {
         this.outputChannel.appendLine(`[Process Error] ${err.message}`);
-        reject(
+        settleError(
           new Error(
             `Failed to start Python process (${pythonExe}). Ensure Python is installed and added to PATH, or configure 'greencode.pythonPath'. Error: ${err.message}`
           )
@@ -220,6 +245,8 @@ export class PythonService {
       });
 
       child.on('close', (code) => {
+        if (settled) return;
+        clearTimeout(timeoutHandle);
         this.outputChannel.appendLine(
           `[Process Exit] Code: ${code}`
         );
@@ -227,13 +254,13 @@ export class PythonService {
         const trimmedOutput = stdoutData.trim();
         if (!trimmedOutput) {
           if (code !== 0) {
-            reject(
+            settleError(
               new Error(
                 `Python bridge exited with code ${code}. Stderr: ${stderrData || 'None'}`
               )
             );
           } else {
-            reject(new Error('Python bridge returned empty response.'));
+            settleError(new Error('Python bridge returned empty response.'));
           }
           return;
         }
@@ -247,10 +274,11 @@ export class PythonService {
               `[Bridge] parsed response status=${analysis.status} opportunities=${analysis.opportunities?.length || 0} firstId=${first?.id || 'none'} provider=${first?.patch.provider || 'none'} mode=${first?.patch.provider_mode || 'none'} candidateChanged=${first ? first.patch.optimized_code !== first.patch.original_code : false}`
             );
           }
+          settled = true;
           resolve(parsed);
         } catch (e) {
           this.outputChannel.appendLine(`[JSON Parse Error] Bridge response was not valid JSON (chars=${trimmedOutput.length}); body omitted for privacy.`);
-          reject(
+          settleError(
             new Error(
               `Failed to parse JSON response from Python bridge: ${(e as Error).message}`
             )
@@ -315,6 +343,20 @@ export class PythonService {
         opportunity_id: opportunityId }),
       filePath
     );
+  }
+
+  public async benchmarkCandidates(filePath: string, originalSource: string, optimizedSource: string): Promise<EnergyBenchmarkResponse> {
+    const config = vscode.workspace.getConfiguration();
+    const payload: Record<string, unknown> = { original_source: originalSource, optimized_source: optimizedSource };
+    const tdp = config.get<number>('greencode.cpuTdpWatts') ?? 45.0;
+    const idle = config.get<number>('greencode.cpuIdleWatts', 5.0);
+    const ram = config.get<number>('greencode.memoryPowerWattsPerGb') ?? 0.3725;
+    const grid = config.get<string>('greencode.gridPreset') ?? 'US_EPA_EGRID_2022';
+    if (typeof tdp === 'number' && tdp > 0) payload.cpu_tdp_watts = tdp;
+    if (typeof idle === 'number' && idle >= 0) payload.cpu_idle_watts = idle;
+    if (typeof ram === 'number' && ram >= 0) payload.memory_power_watts_per_gb = ram;
+    if (typeof grid === 'string' && grid.trim()) payload.grid_preset = grid.trim();
+    return this.executeBridge<EnergyBenchmarkResponse>(['benchmark-candidates', '--stdin'], JSON.stringify(payload), filePath);
   }
 
   /**

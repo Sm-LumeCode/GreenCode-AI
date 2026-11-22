@@ -11,6 +11,7 @@ Provides:
 """
 from __future__ import annotations
 
+import math
 from typing import Optional
 
 from services.analysis.schemas import (
@@ -29,6 +30,21 @@ JOULES_PER_KWH: float = 3_600_000.0
 GRAMS_PER_KG: float = 1_000.0
 
 
+def get_calibrated_default_power_model() -> PowerModelConfig:
+    """
+    Returns a defensible, empirical baseline power profile when the user has not
+    explicitly overridden cpu_tdp_watts in settings.
+    Based on typical mobile/desktop CPU TDP (45.0 W) and baseline idle power (5.0 W),
+    with standard DDR4/DDR5 DRAM factor (0.3725 W/GB).
+    Always yields 'estimated' (model_based) status, never 'measured'.
+    """
+    return PowerModelConfig(
+        cpu_tdp_watts=45.0,
+        cpu_idle_watts=5.0,
+        memory_power_watts_per_gb=0.3725,
+    )
+
+
 def estimate_from_measurement(
     measured_joules: float,
     duration_seconds: Optional[float] = None,
@@ -37,7 +53,7 @@ def estimate_from_measurement(
     Evaluates energy from an actual hardware measurement source (e.g. RAPL, power meter).
     Returns 'measured' status. Strictly distinguishes measured readings from model estimates.
     """
-    if measured_joules is None or measured_joules < 0.0:
+    if measured_joules is None or not math.isfinite(measured_joules) or measured_joules < 0.0:
         return EnergyConsumption(
             status="unavailable",
             method="unavailable",
@@ -91,7 +107,7 @@ def estimate_from_model(
         return EnergyConsumption(
             status="unavailable",
             method="unavailable",
-            explanation="No power model configuration provided.",
+            explanation="No power model configuration provided (required power configuration missing: cpu_tdp_watts. Configure greencode.cpuTdpWatts; CPU TDP cannot be inferred reliably from the benchmark process).",
         )
 
     if benchmark_result.status != "success":
@@ -111,7 +127,7 @@ def estimate_from_model(
             )
         duration_seconds = benchmark_result.timing.median_ms / 1000.0
 
-    if duration_seconds < 0.0:
+    if not math.isfinite(duration_seconds) or duration_seconds < 0.0:
         return EnergyConsumption(
             status="unavailable",
             method="unavailable",
@@ -140,7 +156,26 @@ def estimate_from_model(
             explanation=f"Invalid power model: cpu_idle_watts ({power_model.cpu_idle_watts}W) exceeds cpu_tdp_watts ({power_model.cpu_tdp_watts}W).",
         )
 
+    if not all(math.isfinite(value) for value in (power_model.cpu_tdp_watts, power_model.cpu_idle_watts)):
+        return EnergyConsumption(
+            status="unavailable", method="unavailable", duration_seconds=round(float(duration_seconds), 6),
+            explanation="Invalid power model: CPU TDP and idle power must be finite watt values.",
+        )
+    if power_model.memory_power_watts_per_gb is not None and (
+        not math.isfinite(power_model.memory_power_watts_per_gb)
+        or power_model.memory_power_watts_per_gb < 0.0
+    ):
+        return EnergyConsumption(
+            status="unavailable", method="unavailable", duration_seconds=round(float(duration_seconds), 6),
+            explanation="Invalid power model: memory power factor must be a finite non-negative W/GB value.",
+        )
+
     cpu_pct = benchmark_result.resources.cpu_percent
+    if not math.isfinite(cpu_pct):
+        return EnergyConsumption(
+            status="unavailable", method="unavailable", duration_seconds=round(float(duration_seconds), 6),
+            explanation="CPU utilization measurement is not finite; cannot estimate energy.",
+        )
     p_cpu_active_range = power_model.cpu_tdp_watts - power_model.cpu_idle_watts
 
     # MULTI-CORE HANDLING & UTILIZATION CLAMPING:
@@ -157,21 +192,24 @@ def estimate_from_model(
 
     # Memory Component
     mem_joules: Optional[float] = None
-    if power_model.memory_power_watts_per_gb is not None and power_model.memory_power_watts_per_gb > 0.0:
-        if (
-            benchmark_result.resources is None
-            or benchmark_result.resources.memory_status == "unavailable"
-            or benchmark_result.resources.peak_memory_mb is None
-        ):
-            return EnergyConsumption(
-                status="unavailable",
-                method="unavailable",
-                duration_seconds=round(float(duration_seconds), 6),
-                explanation="Memory measurement is unavailable; power model explicitly requires memory metrics.",
-            )
-        ram_gb = benchmark_result.resources.peak_memory_mb / 1024.0
-        mem_power_w = ram_gb * power_model.memory_power_watts_per_gb
-        mem_joules = mem_power_w * duration_seconds
+    if power_model.memory_power_watts_per_gb is not None:
+        if power_model.memory_power_watts_per_gb == 0.0:
+            mem_joules = 0.0
+        else:
+            if (
+                benchmark_result.resources is None
+                or benchmark_result.resources.memory_status == "unavailable"
+                or benchmark_result.resources.peak_memory_mb is None
+            ):
+                return EnergyConsumption(
+                    status="unavailable",
+                    method="unavailable",
+                    duration_seconds=round(float(duration_seconds), 6),
+                    explanation="Memory measurement is unavailable; power model explicitly requires memory metrics.",
+                )
+            ram_gb = benchmark_result.resources.peak_memory_mb / 1024.0
+            mem_power_w = ram_gb * power_model.memory_power_watts_per_gb
+            mem_joules = mem_power_w * duration_seconds
 
     total_joules = cpu_joules + (mem_joules if mem_joules is not None else 0.0)
     total_kwh = total_joules / JOULES_PER_KWH
@@ -188,10 +226,14 @@ def estimate_from_model(
         )
 
     exp_details = [f"Model-based estimate: {cpu_narrative} over {duration_seconds:.6f}s"]
-    if mem_joules is not None and benchmark_result.resources.peak_memory_mb is not None:
+    if power_model.memory_power_watts_per_gb == 0.0:
+        exp_details.append("DRAM 0.00000000J (configured 0 W/GB)")
+    elif mem_joules is not None and benchmark_result.resources.peak_memory_mb is not None:
         exp_details.append(
             f"DRAM {mem_joules:.8f}J ({benchmark_result.resources.peak_memory_mb:.2f}MB @ {power_model.memory_power_watts_per_gb}W/GB)"
         )
+    else:
+        exp_details.append("memory energy excluded because no memory power factor was configured")
 
     return EnergyConsumption(
         status="estimated",
@@ -201,7 +243,10 @@ def estimate_from_model(
         cpu_joules=round(float(cpu_joules), 8),
         memory_joules=round(float(mem_joules), 8) if mem_joules is not None else None,
         duration_seconds=round(float(duration_seconds), 6),
-        explanation="; ".join(exp_details),
+        explanation=(
+            "; ".join(exp_details)
+            + "; includes the configured CPU idle-power baseline during the measured interval and is not an incremental, program-attributable energy measurement"
+        ),
     )
 
 
@@ -257,7 +302,7 @@ def estimate_carbon(
 
     metric_label = prov.metric
 
-    if grid_intensity.intensity_g_per_kwh <= 0.0:
+    if not math.isfinite(grid_intensity.intensity_g_per_kwh) or grid_intensity.intensity_g_per_kwh <= 0.0:
         return CarbonEmission(
             status="unavailable",
             g_co2e=None,

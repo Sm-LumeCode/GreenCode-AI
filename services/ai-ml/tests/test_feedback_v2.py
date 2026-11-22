@@ -17,6 +17,7 @@ import sys
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Literal
 from uuid import UUID
 import pytest
 
@@ -27,6 +28,7 @@ if str(_SERVICE_DIR) not in sys.path:
 from feedback.schema import (
     CandidateFeedbackInfo,
     ConsentFlags,
+    DecisionType,
     EnergyFeedbackInfo,
     FeedbackEventV1,
     compute_code_hash,
@@ -46,11 +48,11 @@ def clean_feedback_env(tmp_path, monkeypatch):
 
 
 def _create_sample_event(
-    decision="accepted",
-    reject_reason=None,
-    consent_telemetry=True,
-    consent_raw=False,
-    raw_code=None,
+    decision: DecisionType = "accepted",
+    reject_reason: Literal["unsafe", "test_failure", "not_useful", "stale", "other"] | None = None,
+    consent_telemetry: bool = True,
+    consent_raw: bool = False,
+    raw_code: str | None = None,
 ) -> FeedbackEventV1:
     return FeedbackEventV1(
         finding_id=compute_code_hash("finding-test-001"),
@@ -218,14 +220,14 @@ class TestPersistenceGeneratedMetadata:
         "not-a-timestamp",
         'line one\n{"event_id":"injected","timestamp":"forged"}',
         "internal_symbol_password_token",
-    ])
+    ], ids=["relative-path", "posix-path", "windows-path", "code-injection", "oversized-marker", "empty", "invalid-timestamp", "json-injection", "secret-like-symbol"])
     def test_direct_logger_replaces_attacker_metadata_before_disk_write(
         self, clean_feedback_env, attacker_value
     ):
         logger, log_file = clean_feedback_env
-        event = _create_sample_event(consent_raw=True, raw_code="private source marker")
-        event.event_id = attacker_value
-        event.timestamp = attacker_value
+        event = _create_sample_event(consent_raw=True, raw_code="private source marker").model_copy(
+            update={"event_id": attacker_value, "timestamp": attacker_value}
+        )
 
         assert logger.log_event(event) is True
         lines = log_file.read_text(encoding="utf-8").splitlines()
@@ -240,12 +242,13 @@ class TestPersistenceGeneratedMetadata:
     ):
         logger, log_file = clean_feedback_env
         valid = _create_sample_event(consent_raw=True, raw_code="raw-source-marker")
-        event = FeedbackEventV1.model_construct(**valid.__dict__)
-        event.event_id = "../../private/secrets.txt"
-        event.timestamp = "\n{\"injected\":true}"
-        event.raw_code = "raw-source-marker"
-        event.__dict__["event_identifier"] = "alternate-id-secret"
-        event.__dict__["created_at"] = "alternate-time-secret"
+        event = valid.model_copy(update={
+            "event_id": "../../private/secrets.txt",
+            "timestamp": "\n{\"injected\":true}",
+            "raw_code": "raw-source-marker",
+            "event_identifier": "alternate-id-secret",
+            "created_at": "alternate-time-secret",
+        })
 
         assert logger.log_event(event) is True
         serialized = log_file.read_text(encoding="utf-8")

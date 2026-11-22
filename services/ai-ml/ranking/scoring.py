@@ -339,13 +339,14 @@ class CandidateScorer:
         candidates : list of CandidateRankInput
         ci_lowers  : optional per-candidate CI lower bounds (same order as candidates)
         """
-        if ci_lowers is None:
-            ci_lowers = [None] * len(candidates)
+        resolved_ci_lowers: list[Optional[float]] = (
+            [None] * len(candidates) if ci_lowers is None else ci_lowers
+        )
 
         scored: list[ScoringResult] = []
         ineligible: list[ScoringResult] = []
 
-        for cand, ci_lo in zip(candidates, ci_lowers):
+        for cand, ci_lo in zip(candidates, resolved_ci_lowers):
             result = self.score_candidate(cand, ci_lower=ci_lo)
             if result.eligible:
                 scored.append(result)

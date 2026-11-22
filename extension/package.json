@@ -71,6 +71,26 @@
         "category": "GreenCode"
       },
       {
+        "command": "greencode.acceptActiveOptimization",
+        "title": "Accept Active Optimization Review",
+        "category": "GreenCode"
+      },
+      {
+        "command": "greencode.rejectActiveOptimization",
+        "title": "Reject Active Optimization Review",
+        "category": "GreenCode"
+      },
+      {
+        "command": "greencode.dismissOptimizationReview",
+        "title": "Dismiss Optimization Review",
+        "category": "GreenCode"
+      },
+      {
+        "command": "greencode.energyBannerDetails",
+        "title": "Show Active Review Energy Details",
+        "category": "GreenCode"
+      },
+      {
         "command": "greencode.reviewNextOptimization",
         "title": "Next Workspace Optimization",
         "category": "GreenCode"
@@ -92,6 +112,14 @@
       }
     ],
     "menus": {
+      "editor/title": [
+        { "command": "greencode.reviewPreviousOptimization", "when": "greencode.diffActive", "group": "navigation@1" },
+        { "command": "greencode.acceptActiveOptimization", "when": "greencode.diffActive", "group": "navigation@2" },
+        { "command": "greencode.rejectActiveOptimization", "when": "greencode.diffActive", "group": "navigation@3" },
+        { "command": "greencode.energyBannerDetails", "when": "greencode.diffActive", "group": "navigation@4" },
+        { "command": "greencode.reviewNextOptimization", "when": "greencode.diffActive", "group": "navigation@5" },
+        { "command": "greencode.dismissOptimizationReview", "when": "greencode.diffActive", "group": "navigation@6" }
+      ],
       "editor/context": [
         {
           "command": "greencode.analyzeCurrentFile",
@@ -151,6 +179,24 @@
         },
         {
           "command": "greencode.clearDiagnostics"
+        },
+        {
+          "command": "greencode.acceptActiveOptimization"
+        },
+        {
+          "command": "greencode.rejectActiveOptimization"
+        },
+        {
+          "command": "greencode.reviewPreviousOptimization"
+        },
+        {
+          "command": "greencode.reviewNextOptimization"
+        },
+        {
+          "command": "greencode.energyBannerDetails"
+        },
+        {
+          "command": "greencode.dismissOptimizationReview"
         }
       ]
     },
@@ -161,6 +207,12 @@
           "type": "string",
           "default": "python",
           "description": "Path to Python executable used for GreenCode backend execution."
+        },
+        "greencode.processTimeoutMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "default": 120000,
+          "description": "Maximum time to wait for a Python bridge command before terminating it."
         },
         "greencode.enableDiagnostics": {
           "type": "boolean",
@@ -177,6 +229,10 @@
           "default": "",
           "description": "Optional custom path to GreenCode Python root repository. Automatically detected if left empty."
         },
+        "greencode.cpuTdpWatts": { "type": "number", "minimum": 0.01, "default": 45.0, "description": "Configured CPU package TDP in watts for estimated energy." },
+        "greencode.cpuIdleWatts": { "type": "number", "minimum": 0, "default": 5.0, "description": "Configured CPU idle power in watts for estimated energy." },
+        "greencode.memoryPowerWattsPerGb": { "type": "number", "minimum": 0.01, "default": 0.3725, "description": "Configured memory power factor in watts per GB." },
+        "greencode.gridPreset": { "type": "string", "default": "US_EPA_EGRID_2022", "description": "Optional provenance-backed grid preset (US, US-CA, DE, FR, UK, IN)." },
         "greencode.mode": {
           "type": "string",
           "enum": [

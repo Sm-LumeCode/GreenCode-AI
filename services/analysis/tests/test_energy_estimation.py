@@ -913,3 +913,133 @@ def test_cli_benchmark_grid_intensity_without_provenance_rejected():
 
     assert res.returncode == 1
     assert "requires complete provenance metadata" in res.stderr
+
+
+
+# ==============================================================================
+#  12. Verification of Mathematical Invariants & Explicit Conversions
+# ==============================================================================
+
+def test_exact_cpu_power_linear_scaling_formula():
+    """
+    Verifies exact CPU power model:
+      Pcpu = Pcpu_idle + min(CPU_utilization / 100, 1.0) * (Pcpu_TDP - Pcpu_idle)
+      TDP = 50.0W, Idle = 10.0W, Active Range = 40.0W
+      util = 40.0% -> Pcpu = 10.0 + 0.40 * 40.0 = 26.0W
+      duration = 2.0s (2000.0 ms)
+      E_cpu = 26.0W * 2.0s = 52.0 Joules
+    """
+    power_model = PowerModelConfig(cpu_tdp_watts=50.0, cpu_idle_watts=10.0)
+    bench_result = BenchmarkRunResult(
+        status="success",
+        timing=make_timing_stats(median_ms=2000.0),
+        resources=make_resource_stats(cpu_pct=40.0, peak_mem_mb=100.0),
+    )
+    energy = estimate_from_model(bench_result, power_model)
+    assert energy.status == "estimated"
+    assert energy.joules is not None
+    assert abs(energy.joules - 52.0) < 1e-4
+    assert energy.duration_seconds == 2.0
+
+
+def test_exact_memory_power_ddr4_default():
+    """
+    Verifies memory power model with documented DDR4 default of 0.38 W/GB:
+      Pmem = Pmem_per_gb * Memory_GB
+      Peak RSS = 2048 MB = 2.0 GB
+      Pmem = 0.38 W/GB * 2.0 GB = 0.76 W
+      duration = 1.0s (1000.0 ms)
+      E_mem = 0.76 Joules
+    """
+    power_model = PowerModelConfig(
+        cpu_tdp_watts=50.0,
+        cpu_idle_watts=10.0,
+        memory_power_watts_per_gb=0.38,
+    )
+    bench_result = BenchmarkRunResult(
+        status="success",
+        timing=make_timing_stats(median_ms=1000.0),
+        resources=make_resource_stats(cpu_pct=0.0, peak_mem_mb=2048.0),
+    )
+    energy = estimate_from_model(bench_result, power_model)
+    assert energy.status == "estimated"
+    assert energy.memory_joules is not None
+    assert abs(energy.memory_joules - 0.76) < 1e-4
+    # Total energy: CPU idle (10W * 1s) + RAM (0.76W * 1s) = 10.76 Joules
+    assert energy.joules is not None
+    assert abs(energy.joules - 10.76) < 1e-4
+
+
+def test_milliseconds_to_seconds_conversion():
+    """Verifies duration calculation: t = median_ms / 1000.0."""
+    power_model = PowerModelConfig(cpu_tdp_watts=65.0, cpu_idle_watts=0.0)
+    bench_result = BenchmarkRunResult(
+        status="success",
+        timing=make_timing_stats(median_ms=2500.0),
+        resources=make_resource_stats(cpu_pct=100.0),
+    )
+    energy = estimate_from_model(bench_result, power_model)
+    assert energy.duration_seconds == 2.5
+    # 65.0W * 2.5s = 162.5 Joules
+    assert energy.joules is not None
+    assert abs(energy.joules - 162.5) < 1e-4
+
+
+def test_joules_to_kwh_conversion():
+    """Verifies conversion: E_kWh = E_J / 3,600,000.0."""
+    # 7,200,000 Joules = exactly 2.0 kWh
+    energy = estimate_from_measurement(measured_joules=7_200_000.0, duration_seconds=10.0)
+    assert energy.status == "measured"
+    assert energy.joules == 7_200_000.0
+    assert energy.kwh is not None
+    assert abs(energy.kwh - 2.0) < 1e-9
+
+
+def test_carbon_calculation_and_grams_to_kg():
+    """
+    Verifies carbon calculation:
+      CO2_g = E_kWh * grid_intensity
+      CO2_kg = CO2_g / 1,000.0
+    """
+    energy = estimate_from_measurement(measured_joules=3_600_000.0)  # exactly 1.0 kWh
+    grid = make_carbon_intensity_config(intensity=500.0)
+    carbon = estimate_carbon(energy, grid)
+    assert carbon.status == "estimated"
+    assert carbon.g_co2e == 500.0
+    assert carbon.kg_co2e == 0.5
+
+
+def test_percentage_savings_formula_and_zero_energy():
+    """
+    Verifies energy comparison savings:
+      Energy saved = Original - Optimized
+      Savings % = ((Original - Optimized) / Original) * 100
+      If Original is 0.0 J, savings % is 0.0 without ZeroDivisionError.
+    """
+    e_orig = estimate_from_measurement(measured_joules=100.0)
+    e_opt = estimate_from_measurement(measured_joules=40.0)
+    comp = compare_energy(e_orig, e_opt)
+    assert comp.is_valid_comparison is True
+    assert comp.energy_savings_joules is not None and comp.energy_savings_percent is not None
+    assert abs(comp.energy_savings_joules - 60.0) < 1e-4
+    assert abs(comp.energy_savings_percent - 60.0) < 1e-2
+
+    # Zero energy original: must avoid division by zero
+    e_zero = estimate_from_measurement(measured_joules=0.0)
+    comp_zero = compare_energy(e_zero, e_zero)
+    assert comp_zero.is_valid_comparison is True
+    assert comp_zero.energy_savings_joules == 0.0
+    assert comp_zero.energy_savings_percent == 0.0
+
+
+def test_india_regional_preset_registry_and_aliases():
+    """Verifies lookup of India grid preset via code and alias with provenance."""
+    preset_in = get_grid_intensity_preset("IN")
+    preset_india = get_grid_intensity_preset("INDIA")
+    assert preset_in is not None
+    assert preset_india is not None
+    assert preset_in == preset_india
+    assert preset_in.intensity_g_per_kwh == 716.0
+    assert preset_in.provenance.region == "IN"
+    assert preset_in.provenance.metric == "CO2"
+    assert "Central Electricity Authority" in preset_in.provenance.source

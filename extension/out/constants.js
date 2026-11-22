@@ -16,6 +16,10 @@ exports.COMMANDS = {
     REVIEW_NEXT: 'greencode.reviewNextOptimization',
     REVIEW_PREVIOUS: 'greencode.reviewPreviousOptimization',
     REVIEW_RESUME: 'greencode.resumeWorkspaceReview',
+    ENERGY_BANNER_DETAILS: 'greencode.energyBannerDetails',
+    ACCEPT_ACTIVE_REVIEW: 'greencode.acceptActiveOptimization',
+    REJECT_ACTIVE_REVIEW: 'greencode.rejectActiveOptimization',
+    DISMISS_ACTIVE_REVIEW: 'greencode.dismissOptimizationReview',
     CLEAR_DIAGNOSTICS: 'greencode.clearDiagnostics',
 };
 exports.CONTEXT_KEYS = {
@@ -23,6 +27,7 @@ exports.CONTEXT_KEYS = {
 };
 exports.SCHEMES = {
     DIFF: 'greencode-diff',
+    ORIGINAL: 'greencode-original',
 };
 exports.CONFIG_KEYS = {
     PYTHON_PATH: 'greencode.pythonPath',

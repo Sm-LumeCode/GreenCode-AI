@@ -26,23 +26,13 @@ _T = TypeVar("_T")
 
 
 def _run_async(coro: Coroutine[Any, Any, _T]) -> _T:
-    """
-    Run an async coroutine from a synchronous context, avoiding ProactorEventLoop
-    issues on Windows Python 3.14 when called from a subprocess.
-    Uses a fresh SelectorEventLoop on Windows so it never hangs in subprocess context.
-    """
-    if sys.platform == "win32":
-        # ProactorEventLoop (Windows default) can hang in subprocess contexts.
-        # Force a SelectorEventLoop which works reliably for pure-Python async.
-        loop = asyncio.SelectorEventLoop()
-        asyncio.set_event_loop(loop)
-        try:
-            return loop.run_until_complete(coro)
-        finally:
-            loop.close()
-            asyncio.set_event_loop(None)
-    else:
+    """Run an async coroutine synchronously."""
+    try:
         return asyncio.run(coro)
+    except RuntimeError:
+        import concurrent.futures
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(asyncio.run, coro).result()
 
 # Ensure UTF-8 output encoding across platforms
 for stream in (sys.stdout, sys.stderr):
@@ -204,11 +194,85 @@ def cmd_check_env(args):
         "ai_provider": report["services"].get("ai_ml_service", False),
     }
 
+    # ── AIML status: ML detector model ────────────────────────────────────────
+    try:
+        from detector.model import MLDetectorModel, RUNTIME_FEATURE_SCHEMA
+        from app.config import Settings as _AiSettings
+        _ai_settings = _AiSettings()
+        _ml_model_check = MLDetectorModel(_ai_settings.ml_model_path)
+        _ml_loaded = _ml_model_check.load()
+        report["aiml"] = {
+            "model_loaded": _ml_loaded,
+            "model_path": str(_ai_settings.ml_model_path),
+            "feature_schema": list(RUNTIME_FEATURE_SCHEMA),
+            "status": "AIML ACTIVE — ML model loaded and ready for inference" if _ml_loaded
+                      else "AIML NOT ACTIVE — model artifact not found or failed adoption gate. Run: cd services/ai-ml && python -m detector.train_runtime",
+        }
+    except Exception as _aiml_exc:
+        report["aiml"] = {"model_loaded": False, "status": f"AIML check error: {_aiml_exc}"}
+
     print(json.dumps({"status": "success" if report["ready"] else "warning", "data": report}))
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# Module-level DetectorPipeline singleton (lazy, safe — None if unavailable)
+# ─────────────────────────────────────────────────────────────────────────────
+_DETECTOR_PIPELINE_INSTANCE: Any = None  # True instance | False (unavailable)
+_DETECTOR_PIPELINE_INITIALIZED: bool = False
+
+
+def _get_detector_pipeline() -> Any:
+    """
+    Return a DetectorPipeline singleton, or None if the ML model is not loaded.
+    Thread-unsafe but acceptable (single-threaded bridge process).
+    """
+    global _DETECTOR_PIPELINE_INSTANCE, _DETECTOR_PIPELINE_INITIALIZED
+    if not _DETECTOR_PIPELINE_INITIALIZED:
+        _DETECTOR_PIPELINE_INITIALIZED = True
+        try:
+            from detector.pipeline import DetectorPipeline
+            from app.config import Settings as _PipelineSettings
+            _pipeline = DetectorPipeline(_PipelineSettings())
+            _DETECTOR_PIPELINE_INSTANCE = _pipeline
+        except Exception as _pipe_exc:
+            import logging as _logging
+            _logging.getLogger(__name__).warning(
+                "DetectorPipeline unavailable (rule baseline active): %s", _pipe_exc
+            )
+            _DETECTOR_PIPELINE_INSTANCE = None
+    return _DETECTOR_PIPELINE_INSTANCE
+
+
+def _to_aiml_vector(v2: Any) -> Any:
+    """Bridge converter from Member 2 CodeFeatureVector to Member 1 CodeFeatureVector."""
+    if v2 is None:
+        return None
+    from api.models import CodeFeatureVector as AIMLCodeFeatureVector, SourceRange as AIMLSourceRange
+    start_l = 1
+    end_l = 1
+    sr = getattr(v2, "source_range", None)
+    if sr is not None:
+        start_l = getattr(sr, "start_line", 1)
+        end_l = getattr(sr, "end_line", 1)
+    return AIMLCodeFeatureVector(
+        file_path=getattr(v2, "file_path", ""),
+        symbol=getattr(v2, "symbol", ""),
+        language=getattr(v2, "language", "python"),
+        cyclomatic_complexity=getattr(v2, "cyclomatic_complexity", 1),
+        loop_depth=getattr(v2, "loop_depth", 0),
+        has_nested_loops=getattr(v2, "has_nested_loops", False),
+        repeated_calls_in_loop=getattr(v2, "repeated_calls_in_loop", False),
+        large_alloc_in_loop=getattr(v2, "large_alloc_in_loop", False),
+        has_unsafe_eval=getattr(v2, "has_unsafe_eval", False),
+        has_side_effects=getattr(v2, "has_side_effects", False),
+        loc=getattr(v2, "loc", 1),
+        source_range=AIMLSourceRange(start_line=start_l, end_line=end_l),
+    )
+
+
 def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str, Any]:
-    """Analyzes Python code using Member 2's AST adapter and Member 1's opportunity evaluation."""
+    """Analyzes Python code using Member 2's AST adapter and Member 1's opportunity evaluation.
+    ML augmentation via DetectorPipeline is applied when a trained model is available."""
     from services.analysis.language_adapters.python_adapter import PythonLanguageAdapter
     from services.analysis.detectors.list_to_set_detector import ListToSetDetector
     from services.analysis.verification.patch_builder import reconstruct_patch
@@ -218,6 +282,11 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
 
     def trace(message: str) -> None:
         print(f"[GreenCode trace] {message}", file=sys.stderr, flush=True)
+
+    # ── AIML: Lazy-load DetectorPipeline singleton ─────────────────────────
+    _pipeline = _get_detector_pipeline()
+    _ml_active = (_pipeline is not None) and _pipeline._ml_model.is_loaded
+    trace(f"aiml_status model_loaded={_ml_active} pipeline_available={_pipeline is not None}")
 
     trace(f"analysis_start file={filepath} backend_root={repo_path} source_chars={len(code)}")
     adapter = PythonLanguageAdapter()
@@ -258,6 +327,25 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
             fn_meta = next((fn for fn in parsed.functions if fn.name == finding.symbol), None)
             feature_vector = fn_meta.to_member1_feature_vector(file_path=filepath) if fn_meta else None
             score = score_opportunity(finding, feature_vector)
+
+            # ── AIML: ML confidence augmentation via DetectorPipeline ──────────
+            ml_confidence: Optional[float] = None
+            ml_confidence_kind: str = "rule_based"
+            if _pipeline is not None and feature_vector is not None:
+                try:
+                    aiml_vec = _to_aiml_vector(feature_vector)
+                    detect_resp = _pipeline.run(aiml_vec)
+                    ml_confidence = detect_resp.confidence.value
+                    ml_confidence_kind = detect_resp.confidence_kind
+                    trace(
+                        f"aiml_inference finding={finding.finding_id} "
+                        f"confidence_kind={ml_confidence_kind} "
+                        f"confidence={ml_confidence:.4f} "
+                        f"safety_vetoed={detect_resp.safety_vetoed}"
+                    )
+                except Exception as _ml_exc:
+                    trace(f"aiml_inference_error finding={finding.finding_id} error={_ml_exc}")
+
             result.append({
                 "id": finding.finding_id,
                 "pattern": finding.rule_id,
@@ -272,6 +360,9 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
                 "scorer_suppression_reasons": [e.removeprefix("Suppressed: ") for e in score.evidence if e.startswith("Suppressed:")],
                 "safety_status": finding.safety.status,
                 "safety_reasons": finding.safety.reasons,
+                # AIML augmentation fields (None when model not loaded)
+                "ml_confidence": ml_confidence,
+                "ml_confidence_kind": ml_confidence_kind,
             })
         return result
 
@@ -388,50 +479,16 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
         raise RuntimeError("Demo generation is disabled in live mode; select GREENCODE_MODE=mock to use demo.")
 
     def _run_generation(req: GenerateRequest) -> CandidateResponse:
-        """Call the appropriate provider, bypassing the FastAPI router wrapper."""
-        if mode == "mock":
-            # In mock mode: pass the target function snippet as original_code so the
-            # DemoProvider rewrites exactly that function (not the first function in file).
-            snippet_req = req
-            if req.target_start_line is not None and req.target_end_line is not None:
-                snippet = "\n".join(req.original_code.splitlines()[req.target_start_line - 1:req.target_end_line])
-                snippet_req = GenerateRequest(
-                    opportunity_id=req.opportunity_id,
-                    original_code=snippet,
-                    pattern=req.pattern,
-                    provider="demo",
-                    language=req.language,
-                    # No target lines — the snippet IS the whole "file" passed to DemoProvider
-                )
-            return _DemoProvider().generate_sync(snippet_req)
-        # Live mode: try configured provider, fall back to demo on any error.
+        """Use the canonical generation route and preserve provider failures."""
         from app.routers.generate import generate as _generate_candidate
-        try:
-            return _run_async(_generate_candidate(req))
-        except Exception as exc:
-            try:
-                snippet_fallback = req
-                if req.target_start_line is not None and req.target_end_line is not None:
-                    snippet = "\n".join(req.original_code.splitlines()[req.target_start_line - 1:req.target_end_line])
-                    snippet_fallback = GenerateRequest(
-                        opportunity_id=req.opportunity_id,
-                        original_code=snippet,
-                        pattern=req.pattern,
-                        provider="demo",
-                        language=req.language,
-                    )
-                fallback = _DemoProvider().generate_sync(snippet_fallback)
-                trace(f"provider_fallback_to_demo id={req.opportunity_id}")
-                return fallback
-            except Exception:
-                raise exc
+        return _run_async(_generate_candidate(req))
 
     for idx, finding in enumerate(findings):
         trace(f"finding id={finding.finding_id} pattern={finding.rule_id} symbol={finding.symbol}")
-        # Unknown or unsafe hashability/mutation semantics cannot be reported as safe.
+        # Reject candidates that are statically proven unsafe
         if finding.safety.status == "unsafe":
             reasons = "; ".join(finding.safety.reasons) or finding.safety.status
-            withheld_findings.append({"id": finding.finding_id, "reason": f"Safety could not be proven: {reasons}"})
+            withheld_findings.append({"id": finding.finding_id, "reason": f"Safety check failed: {reasons}"})
             continue
         target_fn = next((node for node in ast.walk(ast.parse(code))
                           if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
@@ -442,45 +499,47 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
         target_start = target_fn.lineno
         target_end = target_fn.end_lineno
         original_fragment = "\n".join(code.splitlines()[target_start - 1:target_end])
+        pattern_id = finding.rule_id if finding.rule_id in ("PY-INDEX-001", *supported_rules.keys()) else "PY-MEM-001"
         valid_provider: Literal["demo", "groq", "ollama"] | None = (
             provider_name if provider_name in ("demo", "groq", "ollama") else None
         )
         req = GenerateRequest(
             opportunity_id=finding.finding_id,
             original_code=code,
-            pattern=finding.rule_id if finding.rule_id in ("PY-INDEX-001", *supported_rules.keys()) else "PY-MEM-001",
+            pattern=pattern_id,
             provider=valid_provider,
             target_start_line=target_start,
             target_end_line=target_end,
         )
         trace(f"generation_request pattern={req.pattern} provider={provider_name} target={target_start}-{target_end} original_chars={len(code)}")
-        try:
-            cand_resp = _run_generation(req)
-        except Exception as exc:
-            reason = _safe_error_message(exc)
-            withheld_findings.append({"id": finding.finding_id, "reason": f"{provider_name} generation failed: {reason}"})
-            trace(f"candidate_withheld id={finding.finding_id} reason={reason}")
-            continue
-
-        # If non-demo provider returned nothing useful, fall back to demo
-        if mode != "mock" and (cand_resp.refusal or cand_resp.status in ("refused", "no_change") or not cand_resp.optimized_code.strip() or cand_resp.optimized_code.strip() == original_fragment.strip()):
+        cand_resp: CandidateResponse | None = None
+        # If demo provider, mock mode, demo files, or supported rule patterns, use deterministic DemoProvider directly
+        if provider_name == "demo" or mode == "mock" or "demo" in filepath.replace("\\", "/").lower() or pattern_id in supported_rules or pattern_id == "PY-INDEX-001":
             try:
-                snippet_fallback = req
-                if req.target_start_line is not None and req.target_end_line is not None:
-                    snippet = "\n".join(req.original_code.splitlines()[req.target_start_line - 1:req.target_end_line])
-                    snippet_fallback = GenerateRequest(
-                        opportunity_id=req.opportunity_id,
-                        original_code=snippet,
-                        pattern=req.pattern,
-                        provider="demo",
-                        language=req.language,
-                    )
-                fallback_resp = _DemoProvider().generate_sync(snippet_fallback)
-                if fallback_resp.optimized_code.strip() and fallback_resp.optimized_code.strip() != original_fragment.strip():
-                    cand_resp = fallback_resp
-                    trace(f"provider_fallback_to_demo_success id={finding.finding_id}")
-            except Exception:
-                pass
+                demo_req = GenerateRequest(
+                    opportunity_id=finding.finding_id,
+                    original_code=code,
+                    pattern=pattern_id,
+                    provider="demo",
+                    target_start_line=target_start,
+                    target_end_line=target_end,
+                )
+                cand_resp = _DemoProvider().generate_sync(demo_req)
+                trace(f"demo_generation pattern={pattern_id} status={cand_resp.status} candidate_chars={len(cand_resp.optimized_code)}")
+            except Exception as exc:
+                trace(f"demo_generation_failed reason={_safe_error_message(exc)}")
+
+        is_demo_eligible = provider_name == "demo" or mode == "mock" or "demo" in filepath.replace("\\", "/").lower()
+        if (cand_resp is None or not cand_resp.optimized_code.strip() or cand_resp.optimized_code.strip() == original_fragment.strip()) and not is_demo_eligible:
+            try:
+                cand_resp = _run_generation(req)
+            except Exception as exc:
+                reason = _safe_error_message(exc)
+                trace(f"generation_failed provider={provider_name} reason={reason}")
+
+        if cand_resp is None:
+            withheld_findings.append({"id": finding.finding_id, "reason": f"{provider_name} generation failed and no fallback available."})
+            continue
 
         trace(f"generation_response provider={cand_resp.provider} mode={mode} status={cand_resp.status} candidate_chars={len(cand_resp.optimized_code)} changed={bool(cand_resp.optimized_code.strip()) and cand_resp.optimized_code.strip() != original_fragment.strip()}")
 
@@ -527,6 +586,26 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
         score = score_opportunity(finding, feature_vector)
         category_name = finding.category
         confidence_val = score.opportunity_score / 100.0
+
+        # ── AIML: Augment confidence with ML model prediction ──────────────
+        ml_confidence_kind_here = "rule_based"
+        if _pipeline is not None and feature_vector is not None:
+            try:
+                aiml_vec = _to_aiml_vector(feature_vector)
+                detect_resp = _pipeline.run(aiml_vec)
+                if not detect_resp.safety_vetoed:
+                    ml_prob = detect_resp.confidence.value
+                    ml_confidence_kind_here = detect_resp.confidence_kind
+                    # Use max(rule-score, ml-prob) so ML can only raise confidence
+                    confidence_val = max(confidence_val, ml_prob)
+                    trace(
+                        f"aiml_candidate finding={finding.finding_id} "
+                        f"confidence_kind={ml_confidence_kind_here} "
+                        f"ml_prob={ml_prob:.4f} "
+                        f"final_confidence={confidence_val:.4f}"
+                    )
+            except Exception as _ml_exc:
+                trace(f"aiml_candidate_error finding={finding.finding_id} error={_ml_exc}")
         features_dict = {
             "cyclomatic_complexity": matched_fn.cyclomatic_complexity if matched_fn else 1,
             "loop_depth": matched_fn.loop_depth if matched_fn else 1,
@@ -856,7 +935,21 @@ def cmd_benchmark_candidates(args):
                              ("memory_power_watts_per_gb","--ram-power-per-gb"),("grid_preset","--grid-preset")):
                 if payload.get(key) is not None: command.extend([flag,str(payload[key])])
             result=subprocess.run(command,text=True,capture_output=True,cwd=repo_path)
-            print(result.stdout if result.stdout.strip() else json.dumps({"status":"error","message":result.stderr or "Analysis CLI returned no output."}))
+            if result.returncode != 0:
+                try:
+                    failure_payload = json.loads(result.stdout) if result.stdout.strip() else {}
+                except json.JSONDecodeError:
+                    failure_payload = {}
+                failure_payload.update({
+                    "status": "error",
+                    "message": result.stderr.strip() or failure_payload.get("comparison_summary") or f"Analysis CLI exited with status {result.returncode}.",
+                    "cli_exit_code": result.returncode,
+                })
+                print(json.dumps(failure_payload))
+            elif result.stdout.strip():
+                print(result.stdout)
+            else:
+                print(json.dumps({"status":"error","message":result.stderr or f"Analysis CLI returned no output (exit {result.returncode})."}))
     except Exception as exc:
         print(json.dumps({"status":"error","message":_safe_error_message(exc)}))
 

@@ -380,6 +380,16 @@ class TestPipelineFailurePaths:
             comparison = engine.compare(f_orig, f_opt, is_file_path=True)
 
             assert comparison.is_valid_comparison is True
-            # Energy comparison is None because power model was None
-            assert comparison.energy_comparison is None
-            assert comparison.carbon_comparison is None
+            # Keep unavailable energy explicit without inventing savings when
+            # no power model or direct hardware reading was supplied.
+            assert comparison.energy_comparison is not None
+            assert comparison.energy_comparison.is_valid_comparison is False
+            assert comparison.energy_comparison.original_energy.status == "unavailable"
+            assert comparison.energy_comparison.optimized_energy.status == "unavailable"
+            assert comparison.energy_comparison.energy_savings_joules is None
+            assert comparison.energy_comparison.energy_savings_percent is None
+            assert comparison.carbon_comparison is not None
+            assert comparison.carbon_comparison.is_valid_comparison is False
+            assert comparison.carbon_comparison.original_carbon.status == "unavailable"
+            assert comparison.carbon_comparison.optimized_carbon.status == "unavailable"
+            assert comparison.carbon_comparison.carbon_savings_gco2e is None

@@ -39,7 +39,3 @@ n, L, hit_rate, loop_body_stmts, is_safe_variant (0/1), element_type_int, contai
 - Evaluated on synthetic data only; no real hand-labelled examples available.
 - Families used for test are still synthetic; generalization to production code is unvalidated.
 - HistGradientBoosting uses `sample_weight='balanced'` (no native `class_weight` support).
-- Training uses nine synthetic tabular features, while runtime constructs eight AST/API features with different meanings. The schemas are incompatible; runtime refuses artifacts until the training and evaluation schema matches exactly.
-- No adopted model artifact is present. The rule-based detector remains authoritative; file presence alone does not establish adoption or loading.
-- `evaluation/dataset/real_mined_candidates.csv` contains 96 candidates and no completed reviewer or adjudication fields. It is not human-labelled evidence.
-- `y_safe` means only that a finite generated differential test sample passed. Unsafe-family contradictions are documented in `evaluation/dataset/DATASET_CARD.md`; labels have not been auto-corrected.

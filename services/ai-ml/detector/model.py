@@ -41,12 +41,14 @@ def resolve_model_path(model_path: str) -> Path:
     service_dir = Path(__file__).resolve().parent.parent
     return (service_dir / path).resolve()
 
+joblib: Any
 try:
     import joblib
     import numpy as np
     from sklearn.pipeline import Pipeline as SKPipeline
     _SKLEARN_AVAILABLE = True
 except ImportError:
+    joblib = None
     _SKLEARN_AVAILABLE = False
 
 

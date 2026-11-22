@@ -88,7 +88,7 @@ class TestSyntheticDatasetGenerator:
         """Unsafe variants (mutators, unhashable, str/dict/set, alias) must be present."""
         unsafe_rows = dataset_df[dataset_df["is_safe_variant"] == False]
         assert len(unsafe_rows) > 0, "No unsafe variants found in synthetic dataset"
-        unsafe_reasons = set(unsafe_rows["unsafe_reason"].unique())
+        unsafe_reasons = {str(r) for r in unsafe_rows["unsafe_reason"] if r is not None}
 
         assert any("mutat" in r for r in unsafe_reasons), "Missing container mutator variant"
         assert any("unhashable" in r for r in unsafe_reasons), "Missing unhashable element variant"

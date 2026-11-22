@@ -25,7 +25,7 @@ from services.analysis.benchmarking.collector import (
     compute_timing_stats,
 )
 from services.analysis.benchmarking.engine import BenchmarkEngine
-from services.analysis.schemas import BenchmarkComparison, BenchmarkRunResult
+from services.analysis.schemas import BenchmarkComparison, BenchmarkRunResult, PowerModelConfig
 from services.analysis.tests.test_cli import run_cli
 
 
@@ -65,6 +65,29 @@ for i in range(10000):
     assert result.resources is not None
     assert result.resources.memory_status in ("measured", "unavailable")
     assert result.resources.cpu_status in ("measured", "unavailable")
+
+
+def test_comparison_benchmarks_both_candidates_and_estimates_energy():
+    """Both sources reach the same estimator with measured timing/resources."""
+    engine = BenchmarkEngine(default_iterations=2, default_warmup=0)
+    comparison = engine.compare(
+        "print(sum(range(10000)))\n",
+        "print(sum(range(10000)))\n",
+        iterations=2,
+        warmup_runs=0,
+        power_model=PowerModelConfig(
+            cpu_tdp_watts=45.0,
+            cpu_idle_watts=0.0,
+            memory_power_watts_per_gb=0.38,
+        ),
+    )
+    assert comparison.original.status == comparison.optimized.status == "success"
+    assert comparison.original.timing.median_ms > 0
+    assert comparison.optimized.timing.median_ms > 0
+    assert comparison.original.energy.status == comparison.optimized.energy.status == "estimated"
+    assert comparison.original.energy.joules > 0
+    assert comparison.optimized.energy.joules > 0
+    assert comparison.energy_comparison.is_valid_comparison is True
 
 
 # ─────────────────────────────────────────────────────────────

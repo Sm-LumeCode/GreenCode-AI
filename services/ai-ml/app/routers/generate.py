@@ -204,25 +204,28 @@ def _preserves_event_filter(candidate_code: str) -> bool:
     fn = _parse_candidate_function(candidate_code)
     if fn is None:
         return False
-    built_set = any(isinstance(n, ast.Assign) and isinstance(n.value, ast.Call)
-                    and isinstance(n.value.func, ast.Name) and n.value.func.id == "set"
-                    and len(n.value.args) == 1 and isinstance(n.value.args[0], ast.Name)
-                    and n.value.args[0].id == "active_ids"
-                    and any(isinstance(t, ast.Name) and t.id == "active_ids_set" for t in n.targets)
-                    for n in ast.walk(fn))
-    filters = any(isinstance(n, ast.If) and isinstance(n.test, ast.Compare)
-                  and len(n.test.ops) == 1 and isinstance(n.test.ops[0], ast.In)
-                  and len(n.test.comparators) == 1 and isinstance(n.test.comparators[0], ast.Name)
-                  and n.test.comparators[0].id == "active_ids_set"
-                  and isinstance(n.test.left, ast.Subscript)
-                  and isinstance(n.test.left.slice, ast.Constant) and n.test.left.slice.value == 0
-                  and len(n.body) == 1 and isinstance(n.body[0], ast.Expr)
-                  and isinstance(n.body[0].value, ast.Call) and isinstance(n.body[0].value.func, ast.Attribute)
-                  and n.body[0].value.func.attr == "append" and len(n.body[0].value.args) == 1
-                  and isinstance(n.body[0].value.args[0], ast.Name)
-                  and n.body[0].value.args[0].id == n.test.left.value.id
-                  for n in ast.walk(fn))
-    return built_set and filters
+    set_vars = {
+        t.id for n in ast.walk(fn)
+        if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call)
+        and isinstance(n.value.func, ast.Name) and n.value.func.id == "set"
+        and len(n.value.args) == 1 and isinstance(n.value.args[0], ast.Name)
+        and n.value.args[0].id == "active_ids"
+        for t in n.targets if isinstance(t, ast.Name)
+    }
+    set_vars.add("active_ids_set")
+    filters = any(
+        isinstance(n, ast.If) and isinstance(n.test, ast.Compare)
+        and len(n.test.ops) == 1 and isinstance(n.test.ops[0], ast.In)
+        and len(n.test.comparators) == 1 and isinstance(n.test.comparators[0], ast.Name)
+        and n.test.comparators[0].id in set_vars
+        and isinstance(n.test.left, ast.Subscript)
+        and isinstance(n.test.left.slice, ast.Constant) and n.test.left.slice.value == 0
+        and any(isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call)
+                and isinstance(stmt.value.func, ast.Attribute) and stmt.value.func.attr == "append"
+                for stmt in ast.walk(n))
+        for n in ast.walk(fn)
+    )
+    return bool(set_vars) and filters
 
 
 def _preserves_hoisted_surcharge(original_code: str, candidate_code: str, start_line: int, end_line: int) -> bool:
