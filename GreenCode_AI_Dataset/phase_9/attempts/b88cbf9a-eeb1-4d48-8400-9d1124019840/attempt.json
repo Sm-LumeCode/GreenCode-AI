@@ -1,0 +1,23 @@
+{
+  "attempt_id": "b88cbf9a-eeb1-4d48-8400-9d1124019840",
+  "family_id": "P9_NL_001",
+  "original_source_sha256": "02b8700e714f8b0342818283cf189f7a970d44e8537f41fd1253d2a4be2c4eff",
+  "contract_version": "1.0",
+  "contract_sha256": "80f9c4adf9acc0417250d0d988469234989ed85e0c6b4f029c0742a0cbe78d59",
+  "pattern_id": "PY-INDEX-001",
+  "prompt_version": "canonical-generator/provider-version-recorded-at-call",
+  "retrieved_example_ids": [],
+  "provider": "canonical DemoProvider",
+  "model": null,
+  "request_id": "collect-P9_NL_001-b88cbf9a-eeb1-4d48-8400-9d1124019840",
+  "response_id": null,
+  "retry_history": [],
+  "preflight": "Rejected: canonical PY-INDEX-001 prompt is specifically first-record ID lookup and omits all-pairs multiplicity; transformation semantics do not match.",
+  "attempt_root": "attempts/b88cbf9a-eeb1-4d48-8400-9d1124019840",
+  "status": "REJECTED_PATTERN_MISMATCH",
+  "generation_status": "rejected_before_provider",
+  "failure_reason": "Rejected: canonical PY-INDEX-001 prompt is specifically first-record ID lookup and omits all-pairs multiplicity; transformation semantics do not match.",
+  "prompt_payload": null,
+  "complete_response": null,
+  "candidate_sha256": null
+}

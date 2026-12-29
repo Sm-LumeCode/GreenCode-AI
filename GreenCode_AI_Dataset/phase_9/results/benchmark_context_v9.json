@@ -1,0 +1,43 @@
+{
+  "python_version": "3.14.0",
+  "operating_system": "Windows-11-10.0.26300-SP0",
+  "cpu_information": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+  "canonical_benchmark_script_sha256": "f798ae908facc13f463acda2a17891ae5514c8f9a222c4375fd8e2a8af5fdc1a",
+  "canonical_common_script_sha256": "d656159b2357c227abd64f154b29c1bc9a5adb462bf7cb204587bbde96421a05",
+  "canonical_worker_protocol": {
+    "seed": 20261228,
+    "warmup": 3,
+    "repetitions": 20,
+    "target_batch_ns": 5000000,
+    "max_batch": 100000,
+    "bootstrap": 10000,
+    "confidence": 0.95,
+    "improved_above": 1.05,
+    "regressed_below": 0.95,
+    "max_relative_iqr": 0.3,
+    "timeout_s": 300
+  },
+  "family_id": "P9_LTS_001",
+  "candidate_sha256": "2750a9b95f17d43a4c4f050f8aa79ccdb8d39081c6211285f85c530f9a16b061",
+  "workloads": [
+    {
+      "index": 0,
+      "n": 12,
+      "request_slot_cardinality": 1,
+      "approved_slot_count": 1
+    },
+    {
+      "index": 1,
+      "n": 120,
+      "request_slot_cardinality": 15,
+      "approved_slot_count": 10
+    },
+    {
+      "index": 2,
+      "n": 1200,
+      "request_slot_cardinality": 150,
+      "approved_slot_count": 100
+    }
+  ],
+  "energy_status": "unavailable_not_used"
+}

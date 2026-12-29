@@ -1,0 +1,102 @@
+{
+  "registry_version": "v4",
+  "source_dataset": "ml_training_v3/consolidated_training_v3.csv",
+  "source_split_assignments": "ml_models/phase7_v3/split_assignments.csv",
+  "family_count": 87,
+  "observation_count": 258,
+  "status_rows": {
+    "IMPROVED": 203,
+    "REGRESSED": 31,
+    "INCONCLUSIVE": 24
+  },
+  "status_families": {
+    "IMPROVED": 76,
+    "INCONCLUSIVE": 16,
+    "REGRESSED": 14
+  },
+  "negative_class_families": 27,
+  "confirmed_regression_families": 14,
+  "split_family_counts": {
+    "train": 49,
+    "val": 21,
+    "test": 17
+  },
+  "split_observation_counts": {
+    "train": 153,
+    "val": 52,
+    "test": 53
+  },
+  "category_coverage": {
+    "list_to_set": {
+      "rows": 68,
+      "families": 20,
+      "negative_families": 7,
+      "regressed_families": 2
+    },
+    "loop_invariant": {
+      "rows": 63,
+      "families": 20,
+      "negative_families": 4,
+      "regressed_families": 0
+    },
+    "nested_loops": {
+      "rows": 48,
+      "families": 21,
+      "negative_families": 2,
+      "regressed_families": 1
+    },
+    "repeated_lookup": {
+      "rows": 79,
+      "families": 26,
+      "negative_families": 14,
+      "regressed_families": 11
+    }
+  },
+  "candidate_source_coverage": {
+    "greencode_demo": {
+      "rows": 3,
+      "families": 1,
+      "negative_families": 1,
+      "regressed_families": 0
+    },
+    "greencode_llm": {
+      "rows": 56,
+      "families": 23,
+      "negative_families": 9,
+      "regressed_families": 4
+    },
+    "handwritten_reference": {
+      "rows": 199,
+      "families": 83,
+      "negative_families": 23,
+      "regressed_families": 13
+    }
+  },
+  "provenance_row_counts": {
+    "full_run_001": 50,
+    "phase4_new": 101,
+    "phase4_remeasure": 69,
+    "phase6_new": 8,
+    "phase6_remeasure": 30
+  },
+  "unsupported_or_poorly_represented": [
+    "candidate source greencode_demo has one family and is insufficient for source-specific generalization",
+    "loop_invariant has zero observed regression families",
+    "nested_loops has one observed regression family",
+    "Phase 7 test has one REGRESSED row; regression-specific test performance is unsupported"
+  ],
+  "integrity_checks": {
+    "all_87_families_present": true,
+    "one_registry_row_per_family": true,
+    "every_observation_matches_exactly_one_phase7_split": true,
+    "no_family_in_multiple_splits": true,
+    "registry_preserves_existing_split_assignments": true,
+    "registry_contains_no_new_observations": true
+  },
+  "assignment_policy": "Existing Phase 7 assignments are immutable. Future families are assigned before outcomes are collected. The next designated later cohort is reserved wholesale as external test. Development families outside that cohort are assigned by SHA-256 of registry version plus canonical function_id against published fixed boundaries in split_policy_v4.md.",
+  "notes": [
+    "Family counts can overlap by status, category, and source because a family may have multiple observations or sources.",
+    "The registry summarizes only the 258 reliable v3 rows and retains existing Phase 7 family split.",
+    "No outcomes are imputed or fabricated."
+  ]
+}

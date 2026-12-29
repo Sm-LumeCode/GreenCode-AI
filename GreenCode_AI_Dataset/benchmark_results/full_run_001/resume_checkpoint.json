@@ -1,0 +1,21 @@
+{
+  "updated_at": "2026-12-28T11:48:23.798541+00:00",
+  "last_completed_function": "non_passed_metadata",
+  "remaining_timed_experiments": 0,
+  "last_batch_experiments": [
+    "RL_004-greencode_demo-demo-PY-MEM-001",
+    "RL_004-greencode_llm-llm-PY-CATEGORY-COUNT-001",
+    "RL_004-handwritten_reference-v1",
+    "RL_005-no_candidate-none",
+    "RL_006-no_candidate-none",
+    "RL_006-greencode_llm-llm-PY-CATEGORY-COUNT-001",
+    "RL_007-no_candidate-none",
+    "RL_007-handwritten_reference-v1",
+    "RL_008-greencode_demo-demo-PY-MEM-001",
+    "RL_008-greencode_llm-llm-PY-CATEGORY-COUNT-001",
+    "RL_008-handwritten_reference-v1",
+    "RL_009-no_candidate-none",
+    "RL_010-greencode_demo-demo-PY-DUPLICATE-SET-001",
+    "RL_010-greencode_llm-llm-PY-CATEGORY-COUNT-001"
+  ]
+}

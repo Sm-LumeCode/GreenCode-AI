@@ -1,0 +1,10 @@
+function_id,attempted_generator,candidate_source,generation_status,transformation,candidate_code_path,detail
+LTS_004,greencode_demo,greencode_demo,generated,PY-MEM-001,generated_candidates/list_to_set/function_004__greencode_demo__PY-MEM-001.py,
+LTS_004,handwritten,handwritten_reference,written_by_hand,"Build a set of completed courses once, before both loops",generated_candidates/list_to_set/function_004__handwritten_reference.py,
+NL_001,greencode_demo,no_candidate,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+NL_001,handwritten,handwritten_reference,written_by_hand,Map values to their indices; preserve output order,generated_candidates/nested_loops/function_001__handwritten_reference.py,
+NL_003,greencode_demo,greencode_demo,generated,PY-DUPLICATE-SET-001,generated_candidates/nested_loops/function_003__greencode_demo__PY-DUPLICATE-SET-001.py,
+LI_001,greencode_demo,no_candidate,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+LI_001,handwritten,handwritten_reference,written_by_hand,"Compute max(scores) once, guarded against empty input",generated_candidates/loop_invariant/function_001__handwritten_reference.py,
+RL_001,greencode_demo,no_candidate,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+RL_001,handwritten,handwritten_reference,written_by_hand,Count in one pass with a dict or collections.Counter,generated_candidates/repeated_lookup/function_001__handwritten_reference.py,

@@ -1,0 +1,15 @@
+candidate_source,status,count
+greencode_demo,CORRECTNESS_FAILED,9
+greencode_demo,INCONCLUSIVE,3
+greencode_demo,NEEDS_REVIEW,1
+greencode_llm,CORRECTNESS_FAILED,12
+greencode_llm,EXECUTION_FAILED,15
+greencode_llm,GENERATION_FAILED,2
+greencode_llm,IMPROVED,7
+greencode_llm,INCONCLUSIVE,22
+greencode_llm,REGRESSED,4
+handwritten_reference,CORRECTNESS_FAILED,10
+handwritten_reference,IMPROVED,32
+handwritten_reference,INCONCLUSIVE,69
+handwritten_reference,REGRESSED,4
+no_candidate,NO_CANDIDATE,29

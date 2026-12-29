@@ -1,0 +1,6 @@
+category,function_count,folder,measured_benchmarks,optimized_versions,description
+list_to_set,10,original_functions/list_to_set,0,0,Membership tests on lists that could use a set
+nested_loops,10,original_functions/nested_loops,0,0,Nested iteration that could be replaced or restructured
+loop_invariant,10,original_functions/loop_invariant,0,0,Repeated work that could move outside a loop
+repeated_lookup,10,original_functions/repeated_lookup,0,0,Repeated counting or searching that could be cached
+TOTAL,40,original_functions,0,0,All original functions

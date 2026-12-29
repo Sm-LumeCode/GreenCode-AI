@@ -20,7 +20,7 @@ import httpx
 from api.models import Candidate, strict_json_schema
 from app.config import Settings
 from app.schemas.models import CandidateResponse, GenerateRequest
-from generation.providers.base import AIProvider, ProviderError
+from generation.providers.base import AIProvider, ProviderError, enforce_registered_request
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +37,7 @@ class OllamaProvider(AIProvider):
         self._transport = transport
 
     async def generate(self, request: GenerateRequest) -> CandidateResponse:
+        enforce_registered_request(self.PROVIDER_NAME, request)
         model = self._settings.ollama_model.strip() if self._settings.ollama_model else ""
         if not model:
             raise ProviderError(
@@ -100,6 +101,8 @@ class OllamaProvider(AIProvider):
             value_kind="unavailable",
             status=status_val,
             refusal=refusal_val,
+            prompt_version="v1.0",
+            retrieved_example_ids=list(prompt.retrieved_example_ids),
         )
 
     async def _call_api(self, payload: dict[str, Any]) -> str:

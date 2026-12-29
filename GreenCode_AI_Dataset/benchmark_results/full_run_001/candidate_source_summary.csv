@@ -1,0 +1,5 @@
+candidate_source,manifest_count,correctness_passed,correctness_failed,needs_review,execution_failed,generation_failed,benchmark_improved,benchmark_regressed,benchmark_inconclusive,benchmark_exec_failed
+greencode_demo,11,1,9,1,0,0,0,0,3,0
+greencode_llm,40,11,12,0,15,2,7,4,22,0
+handwritten_reference,45,35,10,0,0,0,32,4,69,0
+no_candidate,29,0,0,0,0,0,0,0,0,0

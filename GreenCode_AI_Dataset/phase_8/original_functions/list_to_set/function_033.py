@@ -1,0 +1,3 @@
+def function_033(requests, allowed):
+    """Keep access requests matching allowed (principal, resource, action) triples."""
+    return [r for r in requests if (r["principal"], r["resource"], r["action"]) in allowed]

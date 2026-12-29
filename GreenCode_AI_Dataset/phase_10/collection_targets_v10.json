@@ -1,0 +1,69 @@
+{
+  "document_version": "v10",
+  "cohort_id": "phase10_collection_001",
+  "independent_family_count": 48,
+  "split_manifest_sha256": "2a346c703322ce50a5e310c94263478caa7a811fb9874af029f2c5765425dc9b",
+  "freeze_timestamp": "2026-12-29T08:56:00+05:30",
+  "split_counts": {
+    "train": 24,
+    "validation": 12,
+    "external_test": 12
+  },
+  "category_split_counts": {
+    "loop_invariant": {
+      "train": 6,
+      "validation": 3,
+      "external_test": 3
+    },
+    "nested_loops": {
+      "train": 6,
+      "validation": 3,
+      "external_test": 3
+    },
+    "repeated_lookup": {
+      "train": 6,
+      "validation": 3,
+      "external_test": 3
+    },
+    "list_to_set": {
+      "train": 6,
+      "validation": 3,
+      "external_test": 3
+    }
+  },
+  "planned_source_split_counts": {
+    "greencode_demo": {
+      "train": 8,
+      "validation": 4,
+      "external_test": 4
+    },
+    "greencode_llm": {
+      "train": 8,
+      "validation": 4,
+      "external_test": 4
+    },
+    "handwritten_reference": {
+      "train": 8,
+      "validation": 4,
+      "external_test": 4
+    }
+  },
+  "planning_targets": {
+    "additional_reliable_negative_class_families": 27,
+    "additional_confirmed_regression_families": 14
+  },
+  "current_v4_baseline": {
+    "negative_class_families": 27,
+    "confirmed_regression_families": 14
+  },
+  "phase9_v10_progress_only_not_promoted": {
+    "reliable_negative_class_families": 1,
+    "confirmed_regression_families": 1
+  },
+  "remaining_collection_program_targets_after_phase9_v10": {
+    "additional_negative_class_families": 26,
+    "additional_confirmed_regression_families": 13
+  },
+  "outcomes_preassigned": false,
+  "external_test_use": "reserved for later untouched evaluation after development choices are frozen; no generation, correctness evaluation, or benchmarking before that freeze"
+}

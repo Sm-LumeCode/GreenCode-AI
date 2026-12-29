@@ -21,6 +21,17 @@ class ProviderError(RuntimeError):
     """Raised when a provider fails to return valid JSON after one retry."""
 
 
+def enforce_registered_request(provider_name: str, request: GenerateRequest) -> None:
+    """Reject provider calls that the central registry does not authorize."""
+    from generation.pattern_registry import resolve_request
+    result = resolve_request(request.pattern, request.original_code, provider_name,
+                             contract_version=request.contract_version,
+                             pattern_version=request.pattern_version, category=request.category)
+    if not result.applicable:
+        reason = result.reason.value if result.reason else "REFUSED"
+        raise ProviderError(f"Pattern registry refusal {reason}: {result.detail}")
+
+
 class AIProvider(ABC):
     """Base contract for all LLM/code-optimization providers."""
 

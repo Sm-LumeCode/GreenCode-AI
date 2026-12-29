@@ -1,0 +1,61 @@
+{
+  "phase6_remeasure_status": {
+    "IMPROVED": 16,
+    "INCONCLUSIVE": 1,
+    "REGRESSED": 17,
+    "UNRESOLVED_NOISY": 109
+  },
+  "phase6_remeasure_regressed_families": [
+    "NL_027",
+    "RL_022",
+    "RL_024",
+    "RL_025",
+    "RL_026",
+    "RL_029"
+  ],
+  "phase6_combined_regressed_families": [
+    "NL_023",
+    "NL_027",
+    "RL_022",
+    "RL_024",
+    "RL_025",
+    "RL_026",
+    "RL_029"
+  ],
+  "phase6_combined_negative_families": [
+    "NL_023",
+    "NL_027",
+    "RL_022",
+    "RL_024",
+    "RL_025",
+    "RL_026",
+    "RL_029"
+  ],
+  "reliable_rows": 258,
+  "reliable_families": 87,
+  "provenance": {
+    "full_run_001": 50,
+    "phase4_new": 101,
+    "phase4_remeasure": 69,
+    "phase6_new": 8,
+    "phase6_remeasure": 30
+  },
+  "class_status_breakdown": {
+    "IMPROVED": 203,
+    "INCONCLUSIVE": 24,
+    "REGRESSED": 31
+  },
+  "regressed_families_total": 14,
+  "negative_families_total": 27,
+  "excluded_rows": 321,
+  "exclusion_reasons": {
+    "benchmark_execution_failed": 1,
+    "min_batch_below_5ms": 23,
+    "noisy_rel_iqr_above_0.30": 159,
+    "non_passed_correctness:CORRECTNESS_FAILED": 33,
+    "non_passed_correctness:EXECUTION_FAILED": 44,
+    "non_passed_correctness:GENERATION_FAILED": 31,
+    "non_passed_correctness:NEEDS_REVIEW": 1,
+    "non_passed_correctness:NO_CANDIDATE": 29
+  }
+}

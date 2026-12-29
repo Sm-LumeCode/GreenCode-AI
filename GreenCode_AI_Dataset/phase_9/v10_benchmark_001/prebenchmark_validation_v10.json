@@ -1,0 +1,99 @@
+{
+  "status": "PASSED",
+  "excluded_family": "P9_LI_001",
+  "excluded_reason": "canonical verification failed; explicitly excluded from all benchmark processing",
+  "checks": [
+    {
+      "check": "canonical_benchmark_and_common_hashes_match_v9_context",
+      "passed": true,
+      "current_benchmark_script_sha256": "f798ae908facc13f463acda2a17891ae5514c8f9a222c4375fd8e2a8af5fdc1a",
+      "expected_benchmark_script_sha256": "f798ae908facc13f463acda2a17891ae5514c8f9a222c4375fd8e2a8af5fdc1a",
+      "current_common_sha256": "d656159b2357c227abd64f154b29c1bc9a5adb462bf7cb204587bbde96421a05",
+      "expected_common_sha256": "d656159b2357c227abd64f154b29c1bc9a5adb462bf7cb204587bbde96421a05"
+    },
+    {
+      "check": "approved_protocol_values",
+      "passed": true
+    },
+    {
+      "family_id": "P9_NL_001",
+      "pattern_id": "PY-ORDERED-MULTI-MATCH-001",
+      "pattern_match": true,
+      "candidate_id_match": true,
+      "generation_status": "GENERATED",
+      "verification_status": "CORRECTNESS_PASSED",
+      "source_file_sha256": "02b8700e714f8b0342818283cf189f7a970d44e8537f41fd1253d2a4be2c4eff",
+      "source_hash_matches_attempt": true,
+      "contract_section_sha256": "380b09dacf86b024969fb191f01d5eb7e35cceb259c4db07c78e6ac39d1b0e0b",
+      "contract_hash_matches_attempt": true,
+      "candidate_raw_file_sha256": "d8875eae0107426151733dd08e01537bc0ad3bc5a643f1371fb5ce9e9c5f9644",
+      "candidate_raw_hash_matches_verification": true,
+      "candidate_normalized_text_sha256": "b301a12ad0e23a6ff84469c617ced0c5e587adcfd1843f4dc77b22cf5b677f5d",
+      "normalized_hash_matches_collector_manifest": true,
+      "verification_candidate_id_matches": true,
+      "verification_passed": true,
+      "family_specs_file_sha256": "4827272573ccab430724b5c0f1d3cf922dd77290405f6124b0f0fd31c3d3d2c1",
+      "family_spec_hash_matches_attempt": true,
+      "candidate_path": "GreenCode_AI_Dataset/phase_9/v10_pilot_001/P9_NL_001/workspace/generated_candidates/nested_loops/P9_NL_001__greencode_demo__PY-ORDERED-MULTI-MATCH-001.py",
+      "source_path": "GreenCode_AI_Dataset/phase_9/v10_pilot_001/P9_NL_001/workspace/original_functions/P9_NL_001.py",
+      "workloads": [
+        8,
+        80,
+        400
+      ],
+      "workload_builder_available": true,
+      "pattern_version": "1.0.0",
+      "contract_version": "v10.0",
+      "passed": true
+    },
+    {
+      "family_id": "P9_RL_001",
+      "pattern_id": "PY-REPEATED-DICT-LOOKUP-001",
+      "pattern_match": true,
+      "candidate_id_match": true,
+      "generation_status": "GENERATED",
+      "verification_status": "CORRECTNESS_PASSED",
+      "source_file_sha256": "cbeb99ed1afcdc4fbab96ca72ca088f233ff479990d118906c5f0d5566f4bccc",
+      "source_hash_matches_attempt": true,
+      "contract_section_sha256": "b4f1b48a0493909e9f3a9097aca7bcb428edb0f4a54e84358cf007ba8e248808",
+      "contract_hash_matches_attempt": true,
+      "candidate_raw_file_sha256": "2fb6cb45ea1a07fcfae4730368c988e97ddbb478344f0da93d752d9f50fda7dc",
+      "candidate_raw_hash_matches_verification": true,
+      "candidate_normalized_text_sha256": "e497042db2a4fc53aa1104168ea012593441b9430515fe588895bee050bb3dc9",
+      "normalized_hash_matches_collector_manifest": true,
+      "verification_candidate_id_matches": true,
+      "verification_passed": true,
+      "family_specs_file_sha256": "4827272573ccab430724b5c0f1d3cf922dd77290405f6124b0f0fd31c3d3d2c1",
+      "family_spec_hash_matches_attempt": true,
+      "candidate_path": "GreenCode_AI_Dataset/phase_9/v10_pilot_001/P9_RL_001/workspace/generated_candidates/repeated_lookup/P9_RL_001__greencode_demo__PY-REPEATED-DICT-LOOKUP-001.py",
+      "source_path": "GreenCode_AI_Dataset/phase_9/v10_pilot_001/P9_RL_001/workspace/original_functions/P9_RL_001.py",
+      "workloads": [
+        8,
+        200,
+        2000
+      ],
+      "workload_builder_available": true,
+      "pattern_version": "1.0.0",
+      "contract_version": "v10.0",
+      "passed": true
+    }
+  ],
+  "selected_families": [
+    "P9_NL_001",
+    "P9_RL_001"
+  ],
+  "canonical_protocol": {
+    "seed": 20261228,
+    "warmup": 3,
+    "repetitions": 20,
+    "target_batch_ns": 5000000,
+    "max_batch": 100000,
+    "bootstrap": 10000,
+    "confidence": 0.95,
+    "improved_above": 1.05,
+    "regressed_below": 0.95,
+    "max_relative_iqr": 0.3,
+    "timeout_s": 300
+  },
+  "workload_note": "Use v10 family_specs_v10 sizes and builders; no v9 results are combined."
+}

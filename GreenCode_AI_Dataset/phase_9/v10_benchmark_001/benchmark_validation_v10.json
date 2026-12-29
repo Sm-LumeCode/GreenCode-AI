@@ -1,0 +1,141 @@
+{
+  "status": "PASSED",
+  "raw_record_count": 276,
+  "summary_count": 6,
+  "checks_passed": 382,
+  "checks_failed": [],
+  "experiments": [
+    {
+      "experiment_id": "P9_NL_001-780d5524-e77f-4851-97a1-7e2fc278fb1e-w0",
+      "family_id": "P9_NL_001",
+      "workload_index": 0,
+      "workload_size": 8,
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "order_balance": {
+        "original_first": 10,
+        "candidate_first": 10
+      },
+      "median_paired_speedup_recomputed": 0.8786612541473847,
+      "confidence_interval_95_recomputed": [
+        0.8063294503989957,
+        0.999691904570625
+      ],
+      "minimum_measured_batch_ms_recomputed": 3.9268,
+      "max_relative_iqr_recomputed": 0.2607507260331415,
+      "reliability_pass": false,
+      "label_recomputed": "UNCERTAIN"
+    },
+    {
+      "experiment_id": "P9_NL_001-780d5524-e77f-4851-97a1-7e2fc278fb1e-w1",
+      "family_id": "P9_NL_001",
+      "workload_index": 1,
+      "workload_size": 80,
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "order_balance": {
+        "original_first": 10,
+        "candidate_first": 10
+      },
+      "median_paired_speedup_recomputed": 6.119680625247053,
+      "confidence_interval_95_recomputed": [
+        5.610506573921828,
+        6.684902587910385
+      ],
+      "minimum_measured_batch_ms_recomputed": 5.0911,
+      "max_relative_iqr_recomputed": 0.2958809308648267,
+      "reliability_pass": true,
+      "label_recomputed": "IMPROVED"
+    },
+    {
+      "experiment_id": "P9_NL_001-780d5524-e77f-4851-97a1-7e2fc278fb1e-w2",
+      "family_id": "P9_NL_001",
+      "workload_index": 2,
+      "workload_size": 400,
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "order_balance": {
+        "original_first": 10,
+        "candidate_first": 10
+      },
+      "median_paired_speedup_recomputed": 29.551096221702046,
+      "confidence_interval_95_recomputed": [
+        28.4178254968286,
+        31.764096830533855
+      ],
+      "minimum_measured_batch_ms_recomputed": 8.5848,
+      "max_relative_iqr_recomputed": 0.07765483806508236,
+      "reliability_pass": true,
+      "label_recomputed": "IMPROVED"
+    },
+    {
+      "experiment_id": "P9_RL_001-04d31125-456f-4cb2-b188-b8a1c62238c1-w0",
+      "family_id": "P9_RL_001",
+      "workload_index": 0,
+      "workload_size": 8,
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "order_balance": {
+        "original_first": 10,
+        "candidate_first": 10
+      },
+      "median_paired_speedup_recomputed": 0.5447928914700534,
+      "confidence_interval_95_recomputed": [
+        0.5092206064643517,
+        0.5973990187271634
+      ],
+      "minimum_measured_batch_ms_recomputed": 4.2916,
+      "max_relative_iqr_recomputed": 0.13563369007412598,
+      "reliability_pass": false,
+      "label_recomputed": "UNCERTAIN"
+    },
+    {
+      "experiment_id": "P9_RL_001-04d31125-456f-4cb2-b188-b8a1c62238c1-w1",
+      "family_id": "P9_RL_001",
+      "workload_index": 1,
+      "workload_size": 200,
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "order_balance": {
+        "original_first": 10,
+        "candidate_first": 10
+      },
+      "median_paired_speedup_recomputed": 0.5836860135042028,
+      "confidence_interval_95_recomputed": [
+        0.5553549753946111,
+        0.6250171373996867
+      ],
+      "minimum_measured_batch_ms_recomputed": 7.493,
+      "max_relative_iqr_recomputed": 0.17831357281896998,
+      "reliability_pass": true,
+      "label_recomputed": "REGRESSED"
+    },
+    {
+      "experiment_id": "P9_RL_001-04d31125-456f-4cb2-b188-b8a1c62238c1-w2",
+      "family_id": "P9_RL_001",
+      "workload_index": 2,
+      "workload_size": 2000,
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "order_balance": {
+        "original_first": 10,
+        "candidate_first": 10
+      },
+      "median_paired_speedup_recomputed": 0.6001596277512522,
+      "confidence_interval_95_recomputed": [
+        0.5707309727596778,
+        0.6542568613892348
+      ],
+      "minimum_measured_batch_ms_recomputed": 4.8884,
+      "max_relative_iqr_recomputed": 0.12481270459339022,
+      "reliability_pass": false,
+      "label_recomputed": "UNCERTAIN"
+    }
+  ]
+}

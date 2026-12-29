@@ -1,0 +1,5 @@
+candidate_source,benchmark_status,count
+greencode_demo,CORRECTNESS_FAILED,1
+greencode_demo,IMPROVED,3
+handwritten_reference,IMPROVED,12
+no_candidate,NOT_BENCHMARKED,3

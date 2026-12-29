@@ -1,0 +1,32 @@
+{
+  "configuration": {
+    "seed": 20261228,
+    "warmup": 3,
+    "repetitions": 20,
+    "target_batch_ns": 5000000,
+    "max_batch": 100000,
+    "bootstrap": 10000,
+    "confidence": 0.95,
+    "improved_above": 1.05,
+    "regressed_below": 0.95,
+    "max_relative_iqr": 0.3,
+    "timeout_s": 300
+  },
+  "functions": [
+    "LTS_004",
+    "NL_001",
+    "NL_003",
+    "LI_001",
+    "RL_001"
+  ],
+  "repository_commit": "9610a8b4a0807a27b833cfef1eda8638b5723c30",
+  "correctness_seed": 20261228,
+  "random_cases": 500,
+  "Python_version": "3.12.3",
+  "operating_system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "CPU_information": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "timer": "time.perf_counter_ns",
+  "energy": "unavailable: no energy was measured or estimated",
+  "greencode_llm": "not run",
+  "units": "milliseconds per call"
+}

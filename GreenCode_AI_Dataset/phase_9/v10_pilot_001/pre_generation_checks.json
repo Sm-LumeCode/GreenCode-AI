@@ -1,0 +1,57 @@
+{
+  "status": "PASSED",
+  "checks": [
+    {
+      "family_id": "P9_NL_001",
+      "pattern_id": "PY-ORDERED-MULTI-MATCH-001",
+      "pattern_version": "1.0.0",
+      "contract_version": "v10.0",
+      "contract_section_sha256": "380b09dacf86b024969fb191f01d5eb7e35cceb259c4db07c78e6ac39d1b0e0b",
+      "family_source_sha256": "55a0a717ae294f60a35b9868bb7bb8c1aa3390e7622f2fc4dbe478fc6d7ec031",
+      "family_specs_file_sha256": "4827272573ccab430724b5c0f1d3cf922dd77290405f6124b0f0fd31c3d3d2c1",
+      "contract_addenda_file_sha256": "c764569e0cc5b5ad7672c09c6296337678fd799f342fcc5887ddba46f54907eb",
+      "registry_status": "APPLICABLE",
+      "registered_providers": [
+        "demo"
+      ],
+      "prompt_version": "phase9-demo-v10.0",
+      "retrieved_example_ids": [],
+      "verification_status_default": "pending_canonical_verification"
+    },
+    {
+      "family_id": "P9_LI_001",
+      "pattern_id": "PY-LAZY-JOIN-HOIST-001",
+      "pattern_version": "1.0.0",
+      "contract_version": "v10.0",
+      "contract_section_sha256": "254c01fa7f869af35523b3e2292dd12c39bfe39d6af04955df72014dfcbf9d9a",
+      "family_source_sha256": "2e173dde0b574e1728b27e6c0ff9d463d4bcd99e1afcb49d9f69c20ad9c220ce",
+      "family_specs_file_sha256": "4827272573ccab430724b5c0f1d3cf922dd77290405f6124b0f0fd31c3d3d2c1",
+      "contract_addenda_file_sha256": "c764569e0cc5b5ad7672c09c6296337678fd799f342fcc5887ddba46f54907eb",
+      "registry_status": "APPLICABLE",
+      "registered_providers": [
+        "demo"
+      ],
+      "prompt_version": "phase9-demo-v10.0",
+      "retrieved_example_ids": [],
+      "verification_status_default": "pending_canonical_verification"
+    },
+    {
+      "family_id": "P9_RL_001",
+      "pattern_id": "PY-REPEATED-DICT-LOOKUP-001",
+      "pattern_version": "1.0.0",
+      "contract_version": "v10.0",
+      "contract_section_sha256": "b4f1b48a0493909e9f3a9097aca7bcb428edb0f4a54e84358cf007ba8e248808",
+      "family_source_sha256": "89fba29c0b225d0d73b92a7cc827ae8731c28bc8473c8b484de67f3390d2da0a",
+      "family_specs_file_sha256": "4827272573ccab430724b5c0f1d3cf922dd77290405f6124b0f0fd31c3d3d2c1",
+      "contract_addenda_file_sha256": "c764569e0cc5b5ad7672c09c6296337678fd799f342fcc5887ddba46f54907eb",
+      "registry_status": "APPLICABLE",
+      "registered_providers": [
+        "demo"
+      ],
+      "prompt_version": "phase9-demo-v10.0",
+      "retrieved_example_ids": [],
+      "verification_status_default": "pending_canonical_verification"
+    }
+  ],
+  "existing_attempt_or_candidate_reuse": "none; isolated directory did not exist before checks"
+}

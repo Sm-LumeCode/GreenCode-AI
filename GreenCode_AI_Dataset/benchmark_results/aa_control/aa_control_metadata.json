@@ -1,0 +1,38 @@
+{
+  "purpose": "Phase 3.5 A/A Control Audit (original vs identical original)",
+  "functions": [
+    "LTS_001",
+    "LTS_004",
+    "LTS_008",
+    "NL_001",
+    "NL_003",
+    "NL_008",
+    "LI_001",
+    "LI_006",
+    "LI_010",
+    "RL_002",
+    "RL_006",
+    "RL_009"
+  ],
+  "total_experiments": 36,
+  "configuration": {
+    "seed": 20261228,
+    "warmup": 3,
+    "repetitions": 20,
+    "target_batch_ns": 5000000,
+    "max_batch": 100000,
+    "bootstrap": 10000,
+    "confidence": 0.95,
+    "improved_above": 1.05,
+    "regressed_below": 0.95,
+    "max_relative_iqr": 0.3,
+    "timeout_s": 300
+  },
+  "environment": {
+    "Python_version": "3.14.0",
+    "operating_system": "Windows-11-10.0.26300-SP0",
+    "CPU_information": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel"
+  },
+  "elapsed_seconds": 59.57,
+  "completed_at": "2026-12-28T11:53:44.156482+00:00"
+}

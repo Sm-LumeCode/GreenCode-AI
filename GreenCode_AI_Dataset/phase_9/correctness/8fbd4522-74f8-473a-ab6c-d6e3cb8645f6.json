@@ -1,0 +1,12 @@
+{
+  "attempt_id": "8fbd4522-74f8-473a-ab6c-d6e3cb8645f6",
+  "family_id": "P9_LTS_001",
+  "source_sha256_at_verification": "a11a77c49db5456c27f0722836982186e52df7f4f6bd40d4cd35835e812e5f4b",
+  "candidate_sha256_at_verification": "2750a9b95f17d43a4c4f050f8aa79ccdb8d39081c6211285f85c530f9a16b061",
+  "expected_name": "select_maintenance_slots",
+  "signature_match": true,
+  "status": "EXECUTION_FAILED",
+  "reason": "Traceback (most recent call last):\n  File \"D:\\GreenCode-AI\\GreenCode_AI_Dataset\\phase_9\\_verify_child.py\", line 3, in <module>\n    from hypothesis import strategies as st\nModuleNotFoundError: No module named 'hypothesis'\n",
+  "static_validator": "passed",
+  "eligible_for_benchmark": false
+}

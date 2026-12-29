@@ -5,7 +5,12 @@ from app.config import Settings
 from generation.providers.base import AIProvider
 
 
-def get_provider(name: str, settings: Settings) -> AIProvider:
+def get_provider(name: str, settings: Settings, *, pattern_id: str | None = None) -> AIProvider:
+    if pattern_id is not None:
+        from generation.pattern_registry import PATTERNS
+        spec = PATTERNS.get(pattern_id)
+        if spec is None or name.lower() not in spec.providers:
+            raise ValueError(f"Provider {name!r} is not available for registered pattern {pattern_id!r}.")
     if name == "demo":
         from generation.providers.demo import DemoProvider
         return DemoProvider()

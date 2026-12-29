@@ -1,0 +1,578 @@
+function_id,category,phase,source_path,function_name,signature,source_sha256,module_contract
+LTS_001,list_to_set,phase1-3,GreenCode_AI_Dataset/original_functions/list_to_set/function_001.py,filter_blocked_emails,"emails, blocked_domains",0a19e5a76ef8ac6d7f42d04090b355baabd97255f34c0f647d27b8c10b9e7f51,
+LTS_002,list_to_set,phase1-3,GreenCode_AI_Dataset/original_functions/list_to_set/function_002.py,dedupe_preserve_order,items,dc0b68cbcbd59ebd50f61e189a7348b478fd52313f4f2c97b533fd56c9ac7c6e,
+LTS_003,list_to_set,phase1-3,GreenCode_AI_Dataset/original_functions/list_to_set/function_003.py,remove_stopwords,sentence,a87bdc27c289cd71f66d38f30599f66b2127f5a2a4006933e90472eb394bbfed,
+LTS_004,list_to_set,phase1-3,GreenCode_AI_Dataset/original_functions/list_to_set/function_004.py,missing_prerequisites,"course_prereqs, completed",4dbd55d3e1d3ed22fcf05cb22a1fb5446029d331eb5afccb25f39c8b765d3925,
+LTS_005,list_to_set,phase1-3,GreenCode_AI_Dataset/original_functions/list_to_set/function_005.py,first_flagged_login,"events, flagged_ips",2d48e92c461942ad9273227162f8b631d06253f061dc84d54734517b21f65eb7,
+LTS_006,list_to_set,phase1-3,GreenCode_AI_Dataset/original_functions/list_to_set/function_006.py,reachable_rooms,"doors, start",81a88fa8a3ecc4000cc04bc2b77925b6f8a0b7a56f9fd51b11dc41ba6bd6b0f7,
+LTS_007,list_to_set,phase1-3,GreenCode_AI_Dataset/original_functions/list_to_set/function_007.py,partition_scans,"scans, catalog",b19d359a567119df8db02e15af100c947f448b8e3a1d86c1f252fb70af8da18b,
+LTS_008,list_to_set,phase1-3,GreenCode_AI_Dataset/original_functions/list_to_set/function_008.py,is_valid_sudoku_row,row,be270ab7941bbf0ddef1176385e71ce88815387a31fd8c744835cfbd16745d61,
+LTS_009,list_to_set,phase1-3,GreenCode_AI_Dataset/original_functions/list_to_set/function_009.py,update_tags,"tags, removals, additions",7552908b1cd7d5df6a40b881773c397e279d78b815b84852d55e99948766687a,
+LTS_010,list_to_set,phase1-3,GreenCode_AI_Dataset/original_functions/list_to_set/function_010.py,longest_unique_run,text,6fb4832314140e8dc0b592244425e2d6887de339dcc314a9068e439f309ec491,
+NL_001,nested_loops,phase1-3,GreenCode_AI_Dataset/original_functions/nested_loops/function_001.py,pairs_with_sum,"numbers, target",d052d6be205da51abf8802215fc736c925de32e1ce244044fb838a027478d7e2,
+NL_002,nested_loops,phase1-3,GreenCode_AI_Dataset/original_functions/nested_loops/function_002.py,join_orders,"orders, customers",b0e4327b0ea4afa66ef42906343f96b66b6e8f0bdf10c799fadc8337880adbe3,
+NL_003,nested_loops,phase1-3,GreenCode_AI_Dataset/original_functions/nested_loops/function_003.py,overlapping_bookings,bookings,e22676d4695c7ca13784fffb2499ed0fd0ac7c71ef411e8cf243fd32ede1ddce,
+NL_004,nested_loops,phase1-3,GreenCode_AI_Dataset/original_functions/nested_loops/function_004.py,matrix_multiply,"a, b",d3583592e1e9e0cc44ebb5d9c1d1cb2d899b04fbef370ca12ab80b19cc2c3c46,
+NL_005,nested_loops,phase1-3,GreenCode_AI_Dataset/original_functions/nested_loops/function_005.py,farthest_pair,points,4471dded452115e3e0cf030423f2043a22f170b68bb41c0fda66cc3cda13b251,
+NL_006,nested_loops,phase1-3,GreenCode_AI_Dataset/original_functions/nested_loops/function_006.py,count_smaller_to_right,values,d398b20b335bd46e7d40409d062930041b8f4cadddba1adad34a1ec2cc52fec5,
+NL_007,nested_loops,phase1-3,GreenCode_AI_Dataset/original_functions/nested_loops/function_007.py,nearest_warehouses,"stores, warehouses",5aa3aa68d8579d6bc474251e36a524197e48fb0dd76450c81977166506fe6547,
+NL_008,nested_loops,phase1-3,GreenCode_AI_Dataset/original_functions/nested_loops/function_008.py,best_profit_streak,profits,3407048342f25a19d354c2f7bbcf596dfb3c042adf42cc14ca0b98d600b0d9ad,
+NL_009,nested_loops,phase1-3,GreenCode_AI_Dataset/original_functions/nested_loops/function_009.py,autocomplete,"queries, vocabulary",627c79befd0635418b19a35df1ceefacc5141a393f85f2091f3c707df94e6920,
+NL_010,nested_loops,phase1-3,GreenCode_AI_Dataset/original_functions/nested_loops/function_010.py,anagram_pairs,words,c7e3bdc56fddd7285743cf454ef5063a50cc47d1497002fe63eab5e3fcb5603b,
+LI_001,loop_invariant,phase1-3,GreenCode_AI_Dataset/original_functions/loop_invariant/function_001.py,normalize_scores,scores,2ce4174156a302e642d6ee8529d453e42b507ecf7acf6695bd1e809f595105f0,
+LI_002,loop_invariant,phase1-3,GreenCode_AI_Dataset/original_functions/loop_invariant/function_002.py,convert_prices,"prices, rates, currency, tax_rate",d735d5477159ea48b147079b5312a36323aefc15836f9279768e73fe4d88e7db,
+LI_003,loop_invariant,phase1-3,GreenCode_AI_Dataset/original_functions/loop_invariant/function_003.py,format_log_lines,"messages, service_path",807fd69c5251c4c2152149f2b6fef64a9fe0d8858e4b130f59154ba91673753d,
+LI_004,loop_invariant,phase1-3,GreenCode_AI_Dataset/original_functions/loop_invariant/function_004.py,projectile_positions,"speed, angle_degrees, times",d0964080f2306076c19faed3450c4fe7f7366f8a49da4642eef5fa4d10bc1321,
+LI_005,loop_invariant,phase1-3,GreenCode_AI_Dataset/original_functions/loop_invariant/function_005.py,above_average,readings,984843cce701d2a16d01db7c1deaeb7bebb79ae9adb38d29a1559caeb381c9a9,
+LI_006,loop_invariant,phase1-3,GreenCode_AI_Dataset/original_functions/loop_invariant/function_006.py,extract_ticket_numbers,"lines, project",ee786c5a86faa81e20c67a69ecbaedbb0825ac8ef0ea7491b4e98fd02b93ba28,
+LI_007,loop_invariant,phase1-3,GreenCode_AI_Dataset/original_functions/loop_invariant/function_007.py,adjust_image,"pixels, brightness, contrast",dad74964f0d421161e73e698e705438b014814b2047043f9b3133bfb866beb82,
+LI_008,loop_invariant,phase1-3,GreenCode_AI_Dataset/original_functions/loop_invariant/function_008.py,savings_projection,"balance, annual_rate, deposit, months",c71f91ecef761f258e1b56cc77428a0c809c491ffe3456eef5919aae49b0866e,
+LI_009,loop_invariant,phase1-3,GreenCode_AI_Dataset/original_functions/loop_invariant/function_009.py,accept_readings,"values, config, on_reject",8a5c4cec91807bca94335b938d224a28c1c58e1ebdca42be6f9385ef88806b3f,
+LI_010,loop_invariant,phase1-3,GreenCode_AI_Dataset/original_functions/loop_invariant/function_010.py,cosine_similarities,"query, documents",61e1ff30f582e1e2b2b5d7e2d3c0c4b467fe0d57650649f280c005693942eb12,
+RL_001,repeated_lookup,phase1-3,GreenCode_AI_Dataset/original_functions/repeated_lookup/function_001.py,word_frequencies,words,a8d8153a4bfcb48bf05953b991f5deb66386f764445fb62ad77e875f337519c3,
+RL_002,repeated_lookup,phase1-3,GreenCode_AI_Dataset/original_functions/repeated_lookup/function_002.py,first_unique_char,text,9ce9b7afe07292217f282512a755bc51bbce7348fc179f0a21f00e0fa096ad6a,
+RL_003,repeated_lookup,phase1-3,GreenCode_AI_Dataset/original_functions/repeated_lookup/function_003.py,cart_total,"cart, catalog",bd1461f30c390c8ea6dbb4a4c8c2bf076079a4785dded44f2030fd5c32ebf403,
+RL_004,repeated_lookup,phase1-3,GreenCode_AI_Dataset/original_functions/repeated_lookup/function_004.py,attendance_rates,"students, sessions",c55cc49267185df43b165046d02b077d2648d6f499335b4905f91c16ddf1f7c1,
+RL_005,repeated_lookup,phase1-3,GreenCode_AI_Dataset/original_functions/repeated_lookup/function_005.py,election_winner,votes,c1c27d89161c21db8db10db3130a1ba03b2fd21a73eca93f7044685aa14271ea,
+RL_006,repeated_lookup,phase1-3,GreenCode_AI_Dataset/original_functions/repeated_lookup/function_006.py,apply_score_events,"leaderboard, events",c8f868fd59082c8e833be202c55924da8aad871b1918de8c5d3f239a3dc4f348,
+RL_007,repeated_lookup,phase1-3,GreenCode_AI_Dataset/original_functions/repeated_lookup/function_007.py,competition_ranks,scores,3947f7ec907001aa90a21d3c4b7763e0975971fc17b7f6c503692a636c7d2e89,
+RL_008,repeated_lookup,phase1-3,GreenCode_AI_Dataset/original_functions/repeated_lookup/function_008.py,stock_shortfalls,"requests, names, quantities",8852fc4d13e4658d458d8982dccf10d5a1668c8587f81150a8b189d7b7bbb59f,
+RL_009,repeated_lookup,phase1-3,GreenCode_AI_Dataset/original_functions/repeated_lookup/function_009.py,can_build_note,"note, magazine",bc1761c05ed00bf0e9194ed17706f0b733580b1c5a2ca031e1f74ce2f13fb69a,
+RL_010,repeated_lookup,phase1-3,GreenCode_AI_Dataset/original_functions/repeated_lookup/function_010.py,running_balances,transactions,d263c2e86337067a003878bfb3fbd102277b216aa9615fe32773c79479957c56,
+LTS_011,list_to_set,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/list_to_set/function_011.py,extract_active_mentions,"text, muted_handles",54e619f7946e64deb444689e90304096f35459b48c61a4de00bb71e05ab1ae4b,"LTS_011: Extract mentioned @handles that are not in a muted list.
+
+Contract:
+- Inputs: text (str), muted_handles (list[str])
+- Output: list[str] of mentioned handles (without leading '@', lowercased) in
+  appearance order, preserving duplicates.
+- Edge cases: empty text, empty muted list, punctuation after handle,
+  bare '@' ignored, case-insensitive matching."
+LTS_012,list_to_set,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/list_to_set/function_012.py,validate_csv_headers,"headers, allowed_columns",82d55b56e48ad0e9d26c3b3201898617af7c8c5a3b607d4cfa34c9e829d5bcd3,"LTS_012: Validate CSV header columns against an allowed schema list.
+
+Contract:
+- Inputs: headers (list[str]), allowed_columns (list[str])
+- Output: dict with keys 'valid' (bool), 'unknown' (list[str] in header order,
+  preserving duplicates).
+- Edge cases: empty headers (valid=True), empty allowed_columns, duplicate
+  unknown columns, exact case-sensitive match.
+- Note: Small schemas may make set conversion neutral or slower."
+LTS_013,list_to_set,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/list_to_set/function_013.py,filter_urls_by_extension,"urls, blocked_extensions",8d097b394099124bc7f7b7edcbc962c0645add216835a400329d3761989c0331,"LTS_013: Filter URLs whose file extension is in a blocked extensions list.
+
+Contract:
+- Inputs: urls (list[str]), blocked_extensions (list[str])
+- Output: list[str] of allowed URLs in original order (duplicates preserved).
+- Extension is taken from the path component before '?' or '#', lowercased,
+  including leading dot (e.g. '.exe'). URLs with no dot in the final segment
+  are allowed.
+- Note: Small blocked_extensions lists may make set conversion neutral/slower."
+LTS_014,list_to_set,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/list_to_set/function_014.py,partition_records_by_id,"records, exclude_ids",41f1587120aab55c53080b0cedb13ebcdc856095ffa3c69802178156d4202ec0,"LTS_014: Partition records into retained and excluded by record ID.
+
+Contract:
+- Inputs: records (list[dict]), exclude_ids (list[str])
+- Output: tuple (retained, excluded) preserving input order and duplicates.
+- Edge cases: empty records, empty exclude_ids, missing 'id' key raises KeyError."
+LTS_015,list_to_set,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/list_to_set/function_015.py,find_first_dependency_cycle,"graph, start",fbd4ff0b2e755f1918d0437f30e4e712726fe6154f097a4f83a208904da0e78b,"LTS_015: Detect the first circular dependency encountered during DFS walk.
+
+Contract:
+- Inputs: graph (dict[str, list[str]]), start (str)
+- Output: tuple (cycle_node, True) for the first back-edge target found,
+  or (None, False) if acyclic or start not in graph.
+- Uses deterministic DFS following neighbor order.
+- Note: Early exit / shallow recursion may make companion set neutral or slower."
+LTS_016,list_to_set,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/list_to_set/function_016.py,has_required_role,"user_roles, required_roles",70226b2f2a683fe10591692c9e6381fdbb8f26090907c13b6a7d61b600b8a90e,"LTS_016: Check whether any user role satisfies a required permission list.
+
+Contract:
+- Inputs: user_roles (list[str]), required_roles (list[str])
+- Output: bool (True if at least one role overlaps, False otherwise).
+- Edge cases: either list empty returns False; exact case-sensitive match.
+- Note: Early exit on first match may make set conversion slower on small inputs."
+LTS_017,list_to_set,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/list_to_set/function_017.py,common_warehouse_skus,"warehouse_a, warehouse_b",34c75fac1c3179773a4154fc2b399966e29eb6525bc72f7e0266c61f4fccb08d,"LTS_017: Return common SKUs present in both warehouse lists in first-list order.
+
+Contract:
+- Inputs: warehouse_a (list[str]), warehouse_b (list[str])
+- Output: list[str] of SKUs from warehouse_a that also appear in warehouse_b,
+  preserving warehouse_a order and duplicates.
+- Edge cases: empty lists, no overlap, duplicates in warehouse_a kept."
+LTS_018,list_to_set,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/list_to_set/function_018.py,count_allowed_ngrams,"tokens, n, banned_ngrams",5e3685c46708bebb7a6632c45164b99e6a7e8855607fd5812ded13d386ae6c61,"LTS_018: Count distinct word n-grams excluding banned n-grams.
+
+Contract:
+- Inputs: tokens (list[str]), n (int), banned_ngrams (list[tuple[str, ...]])
+- Output: int count of distinct n-grams not present in banned_ngrams.
+- Edge cases: n <= 0 raises ValueError; len(tokens) < n returns 0; empty banned."
+LTS_019,list_to_set,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/list_to_set/function_019.py,find_first_available_slot,"candidate_slots, booked_slots",fcbe293a9adbaebd5534ceb9e5187f9afbf2d1b3a6d35ca3e669109491b053c2,"LTS_019: Find the first candidate time slot that is not already booked.
+
+Contract:
+- Inputs: candidate_slots (list[str]), booked_slots (list[str])
+- Output: str (first unbooked slot) or None if all candidate slots are booked.
+- Edge cases: empty candidate_slots returns None; empty booked_slots returns
+  candidate_slots[0].
+- Note: Early exit can make set building slower when the first slot is free."
+LTS_020,list_to_set,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/list_to_set/function_020.py,deduplicate_keep_last,error_codes,78486c96306a0dbf0559bce690ceac3beb44cce3863615778bb0a1c295c31148,"LTS_020: Deduplicate error codes while preserving last-seen order.
+
+Contract:
+- Inputs: error_codes (list[str])
+- Output: list[str] of unique error codes ordered by their last appearance.
+- Edge cases: empty list, single element, all identical, all unique."
+NL_011,nested_loops,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/nested_loops/function_011.py,match_invoices_to_payments,"invoices, payments",5d268937ac3c7ebe8ca8f8c44a28e1d765463d870be2ec5bed168f71e617b4a0,"NL_011: Match invoices to payments by exact (vendor, amount).
+
+Contract:
+- Inputs: invoices (list[dict] with 'id', 'vendor', 'amount'),
+          payments (list[dict] with 'ref', 'vendor', 'amount')
+- Output: list[tuple[str, str | None]] of (invoice_id, first_matching_payment_ref or None)
+  in invoice order.
+- Edge cases: empty invoices/payments, duplicate payment keys (first wins),
+  unmatched invoice yields None."
+NL_012,nested_loops,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/nested_loops/function_012.py,sliding_window_sums,"values, window_size",3d106cb57c7e67f579af6e84646df83e52d4d00141a21cf7bf19669045c52b18,"NL_012: Compute trailing sliding-window sum for each index.
+
+Contract:
+- Inputs: values (list[int | float]), window_size (int)
+- Output: list of window sums aligned with input. For index i, sums
+  values[max(0, i - window_size + 1) : i + 1].
+- Edge cases: window_size <= 0 raises ValueError; empty values returns [];
+  window_size == 1 returns copy of values.
+- Note: For tiny window_size, rolling update may be neutral or slower."
+NL_013,nested_loops,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/nested_loops/function_013.py,count_same_charset_pairs,strings,e86a48b05ef918ded65e2908dbce47e0393bbe4ecef1b6f567fca4acba039787,"NL_013: Count pairs of strings that share the exact same unique character set.
+
+Contract:
+- Inputs: strings (list[str])
+- Output: int count of index pairs (i, j) with i < j such that set(strings[i]) == set(strings[j]).
+- Edge cases: empty list or single string returns 0; duplicate strings match;
+  case-sensitive."
+NL_014,nested_loops,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/nested_loops/function_014.py,count_window_above_threshold,"values, window_size, threshold",aee91672b4c85cb52bc99a0d9562ab11d18d445f01676fe721a1a24a288e7028,"NL_014: Count elements strictly greater than threshold in each trailing window.
+
+Contract (explicit clarification):
+- Inputs: values (list[int | float]), window_size (int), threshold (int | float)
+- Window boundaries: for each index i in 0..len(values)-1, the inclusive
+  trailing window is values[max(0, i - window_size + 1) : i + 1].
+- Threshold comparison: strictly greater than (x > threshold). Equal values
+  are NOT counted.
+- Output: list[int] of length len(values), one count per index.
+- Edg"
+NL_015,nested_loops,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/nested_loops/function_015.py,any_rectangles_overlap,rects,19e408181e8c85c56842e241dfb988ac413c0bdd956b91358550a30f97d35ece,"NL_015: Check whether any two axis-aligned rectangles strictly overlap.
+
+Contract:
+- Inputs: rects (list[tuple[int, int, int, int]] as (x1, y1, x2, y2) with x1 < x2, y1 < y2)
+- Output: bool (True if any pair shares positive intersection area; touching
+  edges or corners do NOT count as overlap).
+- Edge cases: fewer than 2 rects returns False; identical rects overlap.
+- Note: Sweep-line sorting overhead may slow down small rect lists."
+NL_016,nested_loops,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/nested_loops/function_016.py,assign_shipment_zones,"shipments, zone_table",2d5b06513b9d01e2b793f1737b730286693cc975a0650e473527a8df49fa21fb,"NL_016: Join shipment items with a warehouse zone lookup table.
+
+Contract:
+- Inputs: shipments (list[dict] with 'sku', 'qty'),
+          zone_table (list[dict] with 'sku', 'zone')
+- Output: list[tuple[str, int, str]] of (sku, qty, zone) where unmatched SKUs
+  receive 'UNASSIGNED'. First matching entry in zone_table wins.
+- Edge cases: empty shipments returns []; duplicate SKUs in zone_table keep first."
+NL_017,nested_loops,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/nested_loops/function_017.py,find_first_duplicate_session,sessions,169441ffaaf8945e391b47381dad26bf6fb8d14b8eac902b15ba886779d49f52,"NL_017: Find the first duplicate (user_id, ip) session pair.
+
+Contract:
+- Inputs: sessions (list[tuple[str, str]])
+- Output: tuple[str, str] | None (first repeated (user_id, ip) encountered in
+  left-to-right order, or None if all pairs are unique).
+- Edge cases: empty list returns None; single session returns None; early dup.
+- Note: Early exit on tiny inputs may make hash-set overhead negligible/slower."
+NL_018,nested_loops,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/nested_loops/function_018.py,count_strictly_higher_scores,scores,f51e473c2db4dd16a83e434ac772d830ad1ef52f56eee45315d87bbe35770843,"NL_018: For each score, count how many peers scored strictly higher.
+
+Contract:
+- Inputs: scores (list[int | float])
+- Output: list[int] aligned with input where entry i is count of j with scores[j] > scores[i].
+- Edge cases: empty list returns []; ties are not counted as strictly higher;
+  negative numbers supported.
+- Note: Sorting + binary search overhead may slow down very small lists."
+NL_019,nested_loops,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/nested_loops/function_019.py,merge_maintenance_windows,windows,7cf0eb5d6b77e1e6665f9474c2542ad3a96749e5cf114f95b919035cb7d9ed30,"NL_019: Merge overlapping or touching maintenance windows.
+
+Contract:
+- Inputs: windows (list[tuple[int, int]] as (start, end) with start <= end)
+- Output: sorted list[tuple[int, int]] of disjoint merged windows. Touching
+  windows (a_end == b_start) ARE merged.
+- Edge cases: empty list returns []; single window; identical windows;
+  unsorted input; does not mutate input list."
+NL_020,nested_loops,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/nested_loops/function_020.py,batch_longest_common_prefix,"words, queries",c8e680135502f245c31ca40265badd789e4e6ed6cbde1d3318d6b9e84402e28b,"NL_020: Longest common prefix across words matching each query prefix.
+
+Contract (explicit clarification):
+- Inputs: words (list[str]), queries (list[str])
+- Query matching: a word w matches query q iff w.startswith(q).
+  Empty query '' matches all words in words.
+- Output: dict[str, str] mapping each unique query q (in first-seen order) to
+  the longest common prefix (LCP) of all words matching q. If no word matches q
+  (or words is empty), map q to ''.
+- Case-sensitive. Duplicate queries share"
+LI_011,loop_invariant,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/loop_invariant/function_011.py,zscore_normalize,values,ba895b0284b962c623b0c75659e0e477f1b3677159f0e16d39321cb3c52341a5,"LI_011: Z-score normalize a list of numeric values (population std).
+
+Contract:
+- Inputs: values (list[int | float])
+- Output: list[float] rounded to 6 decimal places using population std.
+  Empty input returns []. All-equal input (std == 0) returns [0.0] * len(values)."
+LI_012,loop_invariant,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/loop_invariant/function_012.py,apply_tier_discount,"prices, config, tier",1314c7a98f8159b6cdc832ea739d35d396223b17096d233699a76e52bfb1e899,"LI_012: Apply a configured tiered discount rate to a list of prices.
+
+Contract:
+- Inputs: prices (list[int | float]), config (dict), tier (str)
+- Output: list[float] rounded to 2 decimal places.
+- Edge cases: empty prices returns [] even if tier is missing from config
+  (unguarded hoisting raises KeyError).
+- Note: Cheap lookup; gain may be small or neutral on short lists."
+LI_013,loop_invariant,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/loop_invariant/function_013.py,build_full_urls,"paths, base_url",8e76d47a38c87cb6d8854378ce30211e85799bb9efc17572e89671421b8a1606,"LI_013: Build full URLs from relative paths using a normalized base URL.
+
+Contract:
+- Inputs: paths (list[str]), base_url (str)
+- Output: list[str] with trailing slashes stripped from base_url and leading
+  slashes stripped from each path, joined with '/'.
+- Edge cases: empty paths returns []; base_url with multiple trailing slashes;
+  duplicate paths preserved."
+LI_014,loop_invariant,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/loop_invariant/function_014.py,calibrate_signal_samples,"samples, metadata",4c87aeb8f91349943c1296231338125ef91b662cd90d1ff7c8c0ac7e7a2877bf,"LI_014: Apply gain and DC offset from sensor calibration metadata to samples.
+
+Contract:
+- Inputs: samples (list[int | float]), metadata (dict with 'gain', 'scale', 'offset')
+- Output: list[float] where each entry is round(s * (gain * scale) + offset, 4).
+- Edge cases: empty samples returns [] even if metadata is missing keys.
+- Note: Small-input overhead test (arithmetic invariant is very cheap)."
+LI_015,loop_invariant,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/loop_invariant/function_015.py,filter_matching_filenames,"filenames, pattern, suffixes",ea705958778219e9252339a60f2e474b46ac904ee0c491168054372ca98aa61b,"LI_015: Filter filenames matching both a regex pattern and allowed suffixes.
+
+Contract (explicit clarification):
+- Inputs: filenames (list[str]), pattern (str regex), suffixes (list[str])
+- Explicitly distinguishes two loop-invariant operations:
+  1. Regex compilation: compiling `pattern` via `re.compile(pattern)` instead
+     of calling `re.search(pattern, name)` inside the loop.
+  2. Suffix-tuple conversion: converting `suffixes` via `tuple(suffixes)`
+     for `str.endswith(...)` instead of re"
+LI_016,loop_invariant,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/loop_invariant/function_016.py,filter_timestamps_after,"timestamps, cutoff_iso",7bde28adb153ac1355c5b68b9149ae3b6296e8e250b0d60ca4b02fd4b0a55461,"LI_016: Filter ISO date-time strings strictly after a cutoff timestamp.
+
+Contract:
+- Inputs: timestamps (list[str] ISO-8601), cutoff_iso (str ISO-8601)
+- Output: list[str] of timestamps strictly after cutoff_iso, preserving order.
+- Edge cases: empty timestamps returns [] without parsing cutoff_iso;
+  equal timestamp is excluded."
+LI_017,loop_invariant,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/loop_invariant/function_017.py,weighted_row_scores,"rows, weights",6617d476ec20808994b340f2b2eaa245ac4786b9360b82c2c5252bbeeb71a00a,"LI_017: Normalize and apply a weight vector to a batch of numeric rows.
+
+Contract:
+- Inputs: rows (list[list[int | float]]), weights (list[int | float])
+- Output: list[float] rounded to 6 places, where each row yields
+  sum(v * (w / sum(weights)) for v, w in zip(row, weights)).
+- Edge cases: empty rows returns [] even if sum(weights) == 0; non-empty rows
+  with sum(weights) == 0 raises ZeroDivisionError."
+LI_018,loop_invariant,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/loop_invariant/function_018.py,rotate_points_2d,"points, angle_rad",cd28bdbb5e89b8dcbcd7f53730df82668661212d4ce962328a27d7be45c217ab,"LI_018: Rotate 2D points counter-clockwise around the origin by angle_rad.
+
+Contract:
+- Inputs: points (list[tuple[float, float]]), angle_rad (float)
+- Output: list[tuple[float, float]] rounded to 6 decimal places.
+- Edge cases: empty points returns []; angle 0.0 preserves coordinates."
+LI_019,loop_invariant,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/loop_invariant/function_019.py,format_endpoint_requests,"endpoints, default_headers, overrides",feb19eb9fea2bbb406fe1b2190ee247002b37169ba1b6292afbe6ff97ab9b8d4,"LI_019: Format API endpoint records using merged default and override headers.
+
+Contract (explicit clarification):
+- Inputs: endpoints (list[dict] with 'path': str, 'headers': dict[str, str]),
+          default_headers (dict[str, str]),
+          overrides (dict[str, str])
+- Header merging & precedence:
+  default_headers (lowest) < overrides (middle) < endpoint['headers'] (highest).
+- Duplicate keys: higher-precedence layer completely replaces the value from
+  lower-precedence layers. No duplica"
+LI_020,loop_invariant,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/loop_invariant/function_020.py,score_documents_for_query,"documents, query",23f5f993616a3cd2941a559cb83d54609e7db663aeb9ecb416ff8784b3411f7f,"LI_020: Score documents by overlap count against a query string's words.
+
+Contract:
+- Inputs: documents (list[str]), query (str)
+- Output: list[int] where entry i is the number of unique lowercased tokens in
+  documents[i] that also appear in query.lower().split().
+- Edge cases: empty documents returns []; empty query returns all 0s."
+RL_011,repeated_lookup,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/repeated_lookup/function_011.py,department_salary_totals,employees,98d04de4db55e29f3bde5bfb40200a1f103ddfa9b91d0c69697c70b5bd6c0790,"RL_011: Compute total salary budget per department in first-seen order.
+
+Contract:
+- Inputs: employees (list[dict] with 'dept': str, 'salary': int | float)
+- Output: dict[str, int | float] mapping each department to total salary,
+  in first-seen department order.
+- Edge cases: empty employees returns {}; single employee; negative adjustments."
+RL_012,repeated_lookup,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/repeated_lookup/function_012.py,first_char_at_least_k,"text, k",12195b284c4dd5b622f07a82bdc8df74755e1d24139adb524004d516e0e928f0,"RL_012: Find the first character appearing at least k times in a string.
+
+Contract:
+- Inputs: text (str), k (int)
+- Output: str (single character) or None if no character appears >= k times.
+- Edge cases: k <= 0 raises ValueError; empty text returns None; k == 1
+  returns text[0] if non-empty.
+- Note: Early exit on fast str.count may outperform one-pass dict counting
+  when the matching character appears near the start."
+RL_013,repeated_lookup,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/repeated_lookup/function_013.py,device_reading_bounds,readings,f00892163f95ee3e7fd7b7d8aaa60af3a0256b6dd6fbc7ff3e26fc70ece558d3,"RL_013: Group sensor readings by device and return (min, max) per device.
+
+Contract:
+- Inputs: readings (list[tuple[str, int | float]] as (device_id, value))
+- Output: dict[str, tuple[int | float, int | float]] in first-seen device order.
+- Edge cases: empty readings returns {}; single reading per device; negatives."
+RL_014,repeated_lookup,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/repeated_lookup/function_014.py,resolve_alias_chain,"aliases, requests",f072dc794e14473cbeffdeea20de572408a44734d67485d816c782541fd2c575,"RL_014: Resolve chained alias redirects with explicit cycle detection.
+
+Contract (explicit clarification):
+- Inputs: aliases (list[tuple[str, str]] as (source, target)),
+          requests (list[str])
+- Duplicate alias sources: first occurrence of source in aliases wins.
+- Missing alias (termination): if the current name has no outgoing alias pair,
+  resolution terminates normally and returns that current name.
+- Cycle handling: if following hops revisits any name already visited in the
+  curren"
+RL_015,repeated_lookup,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/repeated_lookup/function_015.py,lookup_coupon_discounts,"order_codes, coupon_codes, coupon_discounts",12e6ce019be14354081a044f864cfc77d8afe311fe2634f41a56cb527984ff82,"RL_015: Apply coupon discounts using parallel code and discount-percent lists.
+
+Contract:
+- Inputs: order_codes (list[str]), coupon_codes (list[str]),
+          coupon_discounts (list[float])
+- Output: list[float] of discount percents (0.0 for unknown codes).
+  First matching code in coupon_codes wins.
+- Edge cases: empty order_codes returns []; duplicate coupon codes keep first."
+RL_016,repeated_lookup,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/repeated_lookup/function_016.py,summarize_http_status_families,status_codes,a12306d46474cedefd0d129e2daa7e5abe13c028b58cd0782fe5c2e885151e1c,"RL_016: Summarize HTTP status family counts ('1xx'..'5xx', 'other').
+
+Contract:
+- Inputs: status_codes (list[int])
+- Output: dict[str, int] with fixed keys '1xx', '2xx', '3xx', '4xx', '5xx', 'other'.
+- Edge cases: empty list returns all zeros; out-of-range codes count as 'other'.
+- Note: Repeated list scans on tiny logs may behave differently from single pass."
+RL_017,repeated_lookup,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/repeated_lookup/function_017.py,are_permutations,"first, second",a5ccd6fcd342b5b055c7b8c231033a07f6aa12f2586e36791eb006005b5b73d6,"RL_017: Check whether two strings are character-frequency permutations.
+
+Contract:
+- Inputs: first (str), second (str)
+- Output: bool (True iff same length and identical character multiplicities).
+- Case-sensitive; spaces and punctuation count as characters.
+- Note: Fast C-level str.count can outperform Counter for small alphabets."
+RL_018,repeated_lookup,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/repeated_lookup/function_018.py,summarize_frequency_cache,"keys, max_hits_threshold",1b820eadabb1df59b681754c7fa1b35759e198f3c645c095eda87caa3530e392,"RL_018: Simulate a frequency-capped cache hit/miss summary.
+
+Contract (explicit clarification):
+- Inputs: keys (list[str]), max_hits_threshold (int)
+- Behavior for each key k in keys processed sequentially:
+  - Let prior = number of times k has already been accessed before this step.
+  - If prior == 0: classify as 'miss' (first access, cold miss).
+  - Else if prior <= max_hits_threshold: classify as 'hit' (served from cache).
+  - Else (prior > max_hits_threshold): classify as 'evicted_miss' (fre"
+RL_019,repeated_lookup,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/repeated_lookup/function_019.py,assign_letter_grades,"scores, brackets",37139d163dea47620d5438be12c00c8005912e17d4d9c73122c0293d9afab400,"RL_019: Map numeric scores to letter grades using parallel bracket definitions.
+
+Contract:
+- Inputs: scores (list[int | float]),
+          brackets (list[tuple[int | float, str]] as (min_score, grade))
+- Output: list[str] of grades aligned with scores. For each score, selects the
+  grade of the FIRST bracket in brackets where score >= min_score, or 'F' if
+  none matches.
+- Edge cases: empty scores returns []; empty brackets yields all 'F'."
+RL_020,repeated_lookup,phase4,GreenCode_AI_Dataset/benchmark_results/phase_4/original_functions/repeated_lookup/function_020.py,count_mutual_follows,"edges, pairs",dfcb6b60ec666d4c71f04c1815f850ffacb972c396df446779e3debb96ca9f9a,"RL_020: Compute mutual follower count for each requested user pair.
+
+Contract:
+- Inputs: edges (list[tuple[str, str]] as (follower, followed)),
+          pairs (list[tuple[str, str]] as (user_a, user_b))
+- Output: list[int] where entry i is the number of distinct users followed by
+  BOTH user_a and user_b.
+- Edge cases: empty pairs returns []; empty edges yields all 0s; duplicate
+  edges counted only once; unknown users have 0 mutual follows."
+LTS_021,list_to_set,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/list_to_set/function_021.py,filter_http_methods,"requests, allowed_methods",0b6d86ad387aa94896aa90905f6a3348c3c4ec21d0a7aa4180610471756d122c,"LTS_021: Filter HTTP request logs to allowed standard HTTP methods.
+
+Contract:
+- Inputs: requests (list[dict] with 'method': str), allowed_methods (list[str])
+- Output: list[dict] preserving input order and duplicates.
+- Note: Standard HTTP method allowlists are typically tiny (3-6 items)."
+LTS_022,list_to_set,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/list_to_set/function_022.py,count_weekend_entries,"day_names, weekend_days",6a2ac4a68b6d54f699bd473a9eddaff6b6ccf682923511f30c46cf5004fc7fdb,"LTS_022: Count schedule entries that fall on weekend day names.
+
+Contract:
+- Inputs: day_names (list[str]), weekend_days (list[str])
+- Output: int count of entries in day_names matching weekend_days.
+- Note: weekend_days is typically 2 items; set construction may add overhead."
+LTS_023,list_to_set,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/list_to_set/function_023.py,filter_alerts_by_severity,"alerts, target_levels",a38e15cbe94030d382991262e1bf6726d5fec58725af658f7d79affebbf2eace,"LTS_023: Filter alert messages matching a small severity-level list.
+
+Contract:
+- Inputs: alerts (list[tuple[str, str]] as (level, msg)), target_levels (list[str])
+- Output: list[str] of messages whose level is in target_levels, preserving order."
+LTS_024,list_to_set,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/list_to_set/function_024.py,find_first_disallowed_char,"token, disallowed_chars",dbf35e9b5595be667b1da81d9a4cfe8b0f04f5e94efd1f63ec8c3757b6aee20c,"LTS_024: Find the first disallowed character in a token string.
+
+Contract:
+- Inputs: token (str), disallowed_chars (list[str])
+- Output: str (first character in token that is in disallowed_chars) or None.
+- Note: Early exit on invalid tokens may make set conversion slower."
+LTS_025,list_to_set,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/list_to_set/function_025.py,has_critical_fault,"stream_codes, critical_codes",8411bcd5e7a0c6422346739261c44c424df3e81c931420fe7a8f61dfe6949061,"LTS_025: Check whether any sensor code in a stream triggers a critical fault.
+
+Contract:
+- Inputs: stream_codes (list[str]), critical_codes (list[str])
+- Output: bool (True if any code in stream_codes is in critical_codes).
+- Note: Early-exit workloads can regress when building a full set upfront."
+LTS_026,list_to_set,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/list_to_set/function_026.py,unique_flags_ordered,flags,917f8bb9e6a70ac5318dba61b3e9403e76fa5d8c2a172e53d06a5cdeb55965de,"LTS_026: Deduplicate short feature flag lists while keeping first-seen order.
+
+Contract:
+- Inputs: flags (list[str])
+- Output: list[str] of unique flags in first-seen order.
+- Note: For short lists, companion set allocation can outweigh linear scan."
+LTS_027,list_to_set,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/list_to_set/function_027.py,strip_listed_chars,"text, vowels",49fb29ed67191bcef87058d00a437a8e570949e63207fa0e8926d8ba104898ff,"LTS_027: Strip characters belonging to a small vowel list from text.
+
+Contract:
+- Inputs: text (str), vowels (list[str])
+- Output: str with characters in vowels removed."
+LTS_028,list_to_set,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/list_to_set/function_028.py,all_keys_present,"required_keys, present_keys",47861b368b795407ef6f8852ffb1c9fd3eeda9695de2ebdd9df3be930b1b2b5d,"LTS_028: Return True if all required config keys exist in a small key list.
+
+Contract:
+- Inputs: required_keys (list[str]), present_keys (list[str])
+- Output: bool (True if every key in required_keys is in present_keys).
+- Note: Early return on first missing key."
+LTS_029,list_to_set,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/list_to_set/function_029.py,exclude_ignored_items,"items, ignore_list",72bfc9b684021f254b0af256c44b8f2f135749389b23f94cd32fa316cb21c452,"LTS_029: Collect items from primary list that are absent from an ignore list.
+
+Contract:
+- Inputs: items (list[str]), ignore_list (list[str])
+- Output: list[str] preserving order and duplicates."
+LTS_030,list_to_set,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/list_to_set/function_030.py,first_priority_index,"items, priority_tags",6a054a4a31308858a81c2171ef9042d845e45314d720fcff274cc1de59cbff33,"LTS_030: Find index of the first item matching any priority tag.
+
+Contract:
+- Inputs: items (list[str]), priority_tags (list[str])
+- Output: int index of first match, or -1 if none matches."
+NL_021,nested_loops,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/nested_loops/function_021.py,first_pair_below_limit,"values, limit",eb2a458128798fc058060a1ebc27293401ff757ed41e7c8f9053ca0dd1c5065e,"NL_021: Find the first index pair (i < j) whose values sum below a threshold.
+
+Contract:
+- Inputs: values (list[int | float]), limit (int | float)
+- Output: tuple[int, int] | None (first lexicographic (i, j) with values[i]+values[j] < limit).
+- Note: Early exit when small elements appear near the start."
+NL_022,nested_loops,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/nested_loops/function_022.py,first_shared_element,"list_a, list_b",82ad641987821600f16673948105e0e587ecf223f9d749d943772a4122144a51,"NL_022: Find the first element from list_a that also appears in list_b.
+
+Contract:
+- Inputs: list_a (list[int | str]), list_b (list[int | str])
+- Output: matching element from list_a, or None if disjoint.
+- Note: Early exit may make building a full set from list_b slower."
+NL_023,nested_loops,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/nested_loops/function_023.py,row_basis_projections,"rows, basis",dbcb2adceec7c214ba6e3477a252832ea5c732e9285f1ed1782ad2a7c470c917,"NL_023: Compute row-wise dot products of small vectors against a tiny basis.
+
+Contract:
+- Inputs: rows (list[list[int | float]]), basis (list[list[int | float]])
+- Output: list[list[float]] of dot products rounded to 4 decimal places."
+NL_024,nested_loops,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/nested_loops/function_024.py,block_minimums,"values, block_size",80ebd26883756e5f8a081721f95d158a75aa47383b3fb2783042ffbc481d1ad3,"NL_024: Find the minimum value in each contiguous block of fixed size k.
+
+Contract:
+- Inputs: values (list[int | float]), block_size (int)
+- Output: list of block minimums. block_size <= 0 raises ValueError."
+NL_025,nested_loops,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/nested_loops/function_025.py,has_close_point_pair,"points, min_dist",7a41f9ce42a6701a68b212adba6b0921d9fd6453c8522f05ca214778dee342b4,"NL_025: Check if any pair of 2D points is strictly closer than min_dist.
+
+Contract:
+- Inputs: points (list[tuple[float, float]]), min_dist (float)
+- Output: bool (True if Euclidean distance < min_dist for some i < j).
+- Note: Grid/sorting setup cost can outweigh brute force on small point sets."
+NL_026,nested_loops,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/nested_loops/function_026.py,count_array_inversions,values,127f862a9e033a615e16d31da56b259ff646f1837905f76009dd53f1ac0684d4,"NL_026: Count inversions (i < j and values[i] > values[j]) in a numeric list.
+
+Contract:
+- Inputs: values (list[int | float])
+- Output: int count of inverted pairs.
+- Note: Merge-sort overhead can make small arrays slower than direct loops."
+NL_027,nested_loops,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/nested_loops/function_027.py,filter_words_with_substrings,"words, forbidden",f7ab9d75aee9e9ea651997bf90f024454190f2cd29b3efad095186e1518935d4,"NL_027: Check if any word in a batch contains any forbidden substring.
+
+Contract:
+- Inputs: words (list[str]), forbidden (list[str])
+- Output: list[str] of words containing at least one forbidden substring, in order.
+- Note: C-level 'sub in word' with small forbidden lists is hard to beat."
+NL_028,nested_loops,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/nested_loops/function_028.py,first_identical_interval,intervals,c0c64a44330f89033e81c92094cf0cec76179105c10a8552f4de358fbcf7311f,"NL_028: Find the first pair of intervals that have identical (start, end).
+
+Contract:
+- Inputs: intervals (list[tuple[int, int]])
+- Output: tuple[int, int] | None (first duplicate interval left-to-right)."
+NL_029,nested_loops,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/nested_loops/function_029.py,all_distinct_lengths,strings,dbdb237588fc86da6a8be58143c22b1362aa211e339a89ed580f99e97f52133e,"NL_029: Check whether a small list of strings has all pairwise distinct lengths.
+
+Contract:
+- Inputs: strings (list[str])
+- Output: bool (True if no two strings have the same length)."
+NL_030,nested_loops,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/nested_loops/function_030.py,sum_manhattan_distances,points,38ccf46db5e67d14ce6d8d18ce1ad1aeff9880721e00410603c95fa61ef7100c,"NL_030: Compute pairwise Manhattan distance sum for a list of 2D grid points.
+
+Contract:
+- Inputs: points (list[tuple[int, int]])
+- Output: int sum of |x_i - x_j| + |y_i - y_j| over all i < j.
+- Note: Sorting-based 1D prefix sum has setup overhead on small point counts."
+LI_021,loop_invariant,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/loop_invariant/function_021.py,add_flat_tax,"amounts, tax_cfg",a456e361b9adb7ac04d57dd92ea933722f6edfe24daf8e4c3ed93618619e5e5d,"LI_021: Apply a flat tax multiplier from a config dict to item prices.
+
+Contract:
+- Inputs: amounts (list[float]), tax_cfg (dict with 'rate': float)
+- Output: list[float] rounded to 2 decimal places; [] returns [] without reading tax_cfg.
+- Note: Very cheap arithmetic invariant; hoisting may be neutral on short lists."
+LI_022,loop_invariant,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/loop_invariant/function_022.py,format_kv_lines,"items, separator",edd2e3168ebc47654f92cafb57e3cecc7f653f44a85621d03db4fb57492672ba,"LI_022: Format key-value pairs using a normalized separator string.
+
+Contract:
+- Inputs: items (list[tuple[str, str]]), separator (str)
+- Output: list[str] of f""{k}{sep}{v}"" where sep = separator.strip() or '='."
+LI_023,loop_invariant,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/loop_invariant/function_023.py,count_regex_matches,"lines, pattern",8d17df8493c43cc827938d24a1f9a3eac038776287335b1dee5c7917f2b4e0f5,"LI_023: Count lines matching a fixed regex pattern.
+
+Contract:
+- Inputs: lines (list[str]), pattern (str)
+- Output: int count of lines where re.search(pattern, line) is truthy.
+- Note: Python caches compiled regexes internally, so hoisting re.compile may be neutral."
+LI_024,loop_invariant,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/loop_invariant/function_024.py,scale_by_length,items,47e0c528a91cb449ff0783db08d0a8c25fcadb9d00d87fa597ba92ff1b9a5c7e,"LI_024: Scale vector entries by 1 / len(items) when non-empty.
+
+Contract:
+- Inputs: items (list[float])
+- Output: list[float] rounded to 6 places; [] returns [].
+- Note: len(items) is O(1) in Python, so hoisting it is a tiny constant factor."
+LI_025,loop_invariant,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/loop_invariant/function_025.py,tag_with_env,"entries, settings",79cdf9db46977fb3c4dace0ecc1b11640c1e1b33e45087915c15569a6e2ae090,"LI_025: Tag log entries with a single-hop environment label from settings.
+
+Contract:
+- Inputs: entries (list[str]), settings (dict with 'env': str)
+- Output: list[str] formatted as f""[{env}] {entry}""; [] returns []."
+LI_026,loop_invariant,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/loop_invariant/function_026.py,degrees_to_radians,degrees_list,9783dbd33304f9a9472a8a8bec80c7daf75309b3e4975d152521fc9568bd5751,"LI_026: Convert angles from degrees to radians using math.pi / 180.0.
+
+Contract:
+- Inputs: degrees_list (list[float])
+- Output: list[float] rounded to 6 places."
+LI_027,loop_invariant,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/loop_invariant/function_027.py,clamp_to_bounds,"values, bounds",b9c1b7757cc6efa34301e23c01c6122ab37c399b59b485095536492659eb859d,"LI_027: Clamp values into [low, high] where bounds come from a bounds tuple.
+
+Contract:
+- Inputs: values (list[int | float]), bounds (tuple[int | float, int | float])
+- Output: list[int | float] clamped values; [] returns []."
+LI_028,loop_invariant,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/loop_invariant/function_028.py,filter_by_single_ext,"filenames, ext",3c983b49f8238bf661ff6a3cadbfad2038185a66c8093384e944f6b7b557bc18,"LI_028: Filter filenames whose extension matches a single lowercase suffix.
+
+Contract:
+- Inputs: filenames (list[str]), ext (str)
+- Output: list[str] matching normalized lowercase suffix."
+LI_029,loop_invariant,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/loop_invariant/function_029.py,quota_percentages,"counts, quota_cfg",4f06ce77638c356df5d16b0aed20b0617bc82a914d88efb6e0573133406a5c86,"LI_029: Compute percentage of a fixed target quota for each measurement.
+
+Contract:
+- Inputs: counts (list[int]), quota_cfg (dict with 'target': int)
+- Output: list[float] rounded to 2 places; [] returns []."
+LI_030,loop_invariant,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/loop_invariant/function_030.py,format_padded_ids,"ids, prefix, width",150301a44cbf91e187e79610e48df9cd81df088e9eaccf0694505ecb94b7020a,"LI_030: Prefix numeric IDs with a padded zero-width template string.
+
+Contract:
+- Inputs: ids (list[int]), prefix (str), width (int)
+- Output: list[str] of f""{prefix.upper()}-{i:0{width}d}""."
+RL_021,repeated_lookup,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/repeated_lookup/function_021.py,count_cardinal_moves,moves,29d625803b5a268277f2a7337dbdd5fa836b24ed3f0c5ec1aac326a5fb903186,"RL_021: Count occurrences of each of the 4 cardinal compass directions.
+
+Contract:
+- Inputs: moves (list[str] from {'N','S','E','W'})
+- Output: dict[str, int] with fixed keys 'N', 'S', 'E', 'W'.
+- Note: C-level list.count on 4 fixed keys may outperform Python Counter on small inputs."
+RL_022,repeated_lookup,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/repeated_lookup/function_022.py,first_repeated_word,words,080646686fbca291645cb86939c0629e5a97cf57539c9cc0d2778a95b9ae6eba,"RL_022: Find the first repeated word in a sentence (case-sensitive).
+
+Contract:
+- Inputs: words (list[str])
+- Output: str (first word whose total count > 1) or None.
+- Note: Early exit when a repeated word is near the front."
+RL_023,repeated_lookup,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/repeated_lookup/function_023.py,map_priority_weights,"codes, code_names, weights",8a3da8a30d2211c0e1f1503122aa30d7c0a9f891128628a0d89174c78aae84d4,"RL_023: Map priority codes to numeric weights using a tiny parallel list.
+
+Contract:
+- Inputs: codes (list[str]), code_names (list[str]), weights (list[int])
+- Output: list[int] (0 if code not in code_names; first occurrence wins).
+- Note: For tiny 4-element code_names, building a dict may cost more on small inputs."
+RL_024,repeated_lookup,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/repeated_lookup/function_024.py,has_any_unique_char,text,595838fad21366b588f660c426ecbdfb6f234f011ef8fac8ad7c23fa22170b6f,"RL_024: Check whether any character in a string appears exactly once.
+
+Contract:
+- Inputs: text (str)
+- Output: bool (True if at least one character has count == 1).
+- Note: Early exit on C-level str.count can outperform full Counter construction."
+RL_025,repeated_lookup,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/repeated_lookup/function_025.py,count_lowercase_vowels,text,19cec160fcfd63aff7617edcceb630f3c03910d75539d76837bc1176366213b3,"RL_025: Count frequencies of the 5 lowercase ASCII vowels in a string.
+
+Contract:
+- Inputs: text (str)
+- Output: dict[str, int] with keys 'a','e','i','o','u'.
+- Note: 5 C-level str.count calls are typically faster than Python-level Counter."
+RL_026,repeated_lookup,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/repeated_lookup/function_026.py,covers_char_counts,"needle, haystack",6bc08ff5162672eea3212c94ba27e683334a6c3c2a7ec3542c53b4e6aa53a97c,"RL_026: Check whether every character in needle appears at least as often in haystack.
+
+Contract:
+- Inputs: needle (str), haystack (str)
+- Output: bool."
+RL_027,repeated_lookup,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/repeated_lookup/function_027.py,resolve_region_names,"codes, regions",65fdcce2665a46ddb468c10e8f7443cbe53c568409eac92dde51f9042e15fe8e,"RL_027: Lookup region names from a small list of (code, name) pairs.
+
+Contract:
+- Inputs: codes (list[str]), regions (list[tuple[str, str]])
+- Output: list[str] ('UNKNOWN' fallback; first matching code wins)."
+RL_028,repeated_lookup,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/repeated_lookup/function_028.py,increment_hit_counters,"stats, keys",422bbf4f3dfbeda23f507d4b83489a265dd64ef5a94e00dea047707f422aaa3f,"RL_028: Increment hit counters in an existing stats dict.
+
+Contract:
+- Inputs: stats (dict[str, int]), keys (list[str])
+- Output: mutates and returns stats.
+- Note: Dict lookup is already O(1); switching to .get() is a micro-optimization."
+RL_029,repeated_lookup,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/repeated_lookup/function_029.py,frequent_chars_ordered,"text, threshold",d74dea922180290a9aa5bb2d7490202fbc35bfbfe5299663e0a6d58222821434,"RL_029: Find all characters that appear more than threshold times, in first-seen order.
+
+Contract:
+- Inputs: text (str), threshold (int)
+- Output: list[str] of distinct characters with count > threshold in first-seen order."
+RL_030,repeated_lookup,phase6,GreenCode_AI_Dataset/benchmark_results/phase_6/original_functions/repeated_lookup/function_030.py,sum_quantities_for_skus,"items, target_skus",44686e8a3e9fb0111c5ed430232cf3ead32e3252cbe678e162c64a068142cf33,"RL_030: Sum quantities per SKU from a small order list using a linear scan.
+
+Contract:
+- Inputs: items (list[tuple[str, int]]), target_skus (list[str])
+- Output: dict[str, int] mapping each unique target_sku (first-seen order) to total qty."

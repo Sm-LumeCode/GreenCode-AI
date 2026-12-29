@@ -1,0 +1,3 @@
+function_id,candidate_source,artifact_path,sha256,status,reason
+LTS_035,greencode_llm,candidates/list_to_set/LTS_035__greencode_llm.py,d8164f50fce6d13648e3b778cdc501f8b851132ef160d722591d423be88b7fe8,INVALIDATED_NOT_BENCHMARKED,"Function behavioral contract changed after this provider output; retained for audit, excluded from correctness and performance labels."
+LI_034,greencode_llm,candidates/loop_invariant/LI_034__greencode_llm.py,7f4f6a52dfc965255febc595335fa0e510a209d72f47028606ee925a421cae32,INVALIDATED_NOT_BENCHMARKED,"Function behavioral contract changed after this provider output; retained for audit, excluded from correctness and performance labels."

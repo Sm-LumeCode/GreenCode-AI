@@ -1,0 +1,23 @@
+{
+  "status": "PASSED",
+  "family_id": "P9_LTS_001",
+  "selected_attempt_id": "5ca2f5fa-3272-4e28-a711-9cffd6048940",
+  "duplicate_attempt_ids_collapsed": [
+    "5ca2f5fa-3272-4e28-a711-9cffd6048940",
+    "8fbd4522-74f8-473a-ab6c-d6e3cb8645f6"
+  ],
+  "candidate_sha256": "2750a9b95f17d43a4c4f050f8aa79ccdb8d39081c6211285f85c530f9a16b061",
+  "source_sha256": "a11a77c49db5456c27f0722836982186e52df7f4f6bd40d4cd35835e812e5f4b",
+  "contract_sha256": "792eca2626f94dd2715a7cd8fa8cf755a740b850916d6086db5026083ed820cf",
+  "checks": {
+    "source_hash_matches_attempt": true,
+    "contract_hash_matches_attempt": true,
+    "candidate_hash_matches_attempt": true,
+    "correctness_passed": true,
+    "verification_candidate_hash_matches": true,
+    "verification_source_hash_matches": true,
+    "verification_contract_hash_matches": true,
+    "attempt_not_invalidated": true
+  },
+  "duplicate_attempts_counted_as_one_candidate": true
+}

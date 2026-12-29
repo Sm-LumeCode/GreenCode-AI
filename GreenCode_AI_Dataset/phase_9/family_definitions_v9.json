@@ -1,0 +1,246 @@
+{
+  "P9_LTS_001": {
+    "category": "list_to_set",
+    "name": "select_maintenance_slots",
+    "contract_version": "1.0",
+    "source": "def select_maintenance_slots(requests, approved_slots):\n    \"\"\"Return requested maintenance slots approved for dispatch.\"\"\"\n    selected = []\n    for request in requests:\n        slot = request[\"slot\"]\n        if slot in approved_slots:\n            selected.append(request)\n    return selected\n",
+    "contract": "Each request is a dict with a hashable string slot key. Return original request objects in input order when slot is exactly present in approved_slots; preserve duplicates and object identity. Missing slot raises KeyError. Inputs are not mutated.",
+    "pattern": "PY-MEM-001",
+    "preflight": "Applicable: AST has a loop, a list accumulator, and membership of a loaded approved_slots list; keys are contractually hashable strings.",
+    "workloads": [
+      12,
+      120,
+      1200
+    ],
+    "edges": [
+      [
+        [],
+        []
+      ],
+      [
+        [
+          {
+            "slot": "bay-0",
+            "job": 1
+          },
+          {
+            "slot": "bay-0",
+            "job": 1
+          }
+        ],
+        [
+          "bay-0"
+        ]
+      ],
+      [
+        [
+          {
+            "slot": "bay-1"
+          }
+        ],
+        [
+          "bay-0"
+        ]
+      ]
+    ],
+    "source_path": "families/list_to_set/P9_LTS_001.py",
+    "source_sha256": "a11a77c49db5456c27f0722836982186e52df7f4f6bd40d4cd35835e812e5f4b",
+    "contract_sha256": "792eca2626f94dd2715a7cd8fa8cf755a740b850916d6086db5026083ed820cf",
+    "workload_plan": [
+      {
+        "size": 12,
+        "description": "Predeclared synthetic domain workload, n=12; fixed seed; no outcome-dependent sizing."
+      },
+      {
+        "size": 120,
+        "description": "Predeclared synthetic domain workload, n=120; fixed seed; no outcome-dependent sizing."
+      },
+      {
+        "size": 1200,
+        "description": "Predeclared synthetic domain workload, n=1200; fixed seed; no outcome-dependent sizing."
+      }
+    ]
+  },
+  "P9_NL_001": {
+    "category": "nested_loops",
+    "name": "pair_route_windows",
+    "contract_version": "1.0",
+    "source": "def pair_route_windows(trips, windows):\n    \"\"\"Return trip/window pairs sharing an exact route key.\"\"\"\n    pairs = []\n    for trip in trips:\n        for window in windows:\n            if trip[\"route_key\"] == window[\"route_key\"]:\n                pairs.append((trip, window))\n    return pairs\n",
+    "contract": "For every trip in order, pair it with every window in order whose route_key equals exactly; retain duplicates and object references. Missing route_key raises KeyError. Inputs are unchanged.",
+    "pattern": "PY-INDEX-001",
+    "preflight": "Rejected: canonical PY-INDEX-001 prompt is specifically first-record ID lookup and omits all-pairs multiplicity; transformation semantics do not match.",
+    "workloads": [
+      8,
+      80,
+      400
+    ],
+    "edges": [
+      [
+        [],
+        []
+      ],
+      [
+        [
+          {
+            "route_key": "x"
+          }
+        ],
+        [
+          {
+            "route_key": "x"
+          },
+          {
+            "route_key": "x"
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "route_key": "a"
+          }
+        ],
+        [
+          {
+            "route_key": "b"
+          }
+        ]
+      ]
+    ],
+    "source_path": "families/nested_loops/P9_NL_001.py",
+    "source_sha256": "02b8700e714f8b0342818283cf189f7a970d44e8537f41fd1253d2a4be2c4eff",
+    "contract_sha256": "80f9c4adf9acc0417250d0d988469234989ed85e0c6b4f029c0742a0cbe78d59",
+    "workload_plan": [
+      {
+        "size": 8,
+        "description": "Predeclared synthetic domain workload, n=8; fixed seed; no outcome-dependent sizing."
+      },
+      {
+        "size": 80,
+        "description": "Predeclared synthetic domain workload, n=80; fixed seed; no outcome-dependent sizing."
+      },
+      {
+        "size": 400,
+        "description": "Predeclared synthetic domain workload, n=400; fixed seed; no outcome-dependent sizing."
+      }
+    ]
+  },
+  "P9_LI_001": {
+    "category": "loop_invariant",
+    "name": "render_station_receipts",
+    "contract_version": "1.0",
+    "source": "def render_station_receipts(stations, tariff):\n    \"\"\"Render station labels with the shared tariff suffix.\"\"\"\n    out = []\n    for station in stations:\n        suffix = \" / \".join(tariff)\n        out.append(station + suffix)\n    return out\n",
+    "contract": "Join tariff strings with literal ' / ' for each station and append. Preserve order, duplicates, empty inputs, and Python TypeError behavior. Inputs are not mutated.",
+    "pattern": "PY-INVARIANT-HOIST-001",
+    "preflight": "Rejected: canonical provider recipe is hard-coded to surcharge_rate/orders arithmetic. No task-compatible invariant-hoist route exists.",
+    "workloads": [
+      4,
+      100,
+      1000
+    ],
+    "edges": [
+      [
+        [],
+        [
+          "day"
+        ]
+      ],
+      [
+        [
+          "A",
+          "A"
+        ],
+        [
+          "day",
+          "night"
+        ]
+      ],
+      [
+        [
+          "A"
+        ],
+        []
+      ]
+    ],
+    "source_path": "families/loop_invariant/P9_LI_001.py",
+    "source_sha256": "f2479748eaf48d73a635b7bed81683cb21ba4268a45c181ca415fb000d59b4eb",
+    "contract_sha256": "ddeebefcfb710e10393e17c4bd8a904a9b3d0c9410f5ca904470468077599f3f",
+    "workload_plan": [
+      {
+        "size": 4,
+        "description": "Predeclared synthetic domain workload, n=4; fixed seed; no outcome-dependent sizing."
+      },
+      {
+        "size": 100,
+        "description": "Predeclared synthetic domain workload, n=100; fixed seed; no outcome-dependent sizing."
+      },
+      {
+        "size": 1000,
+        "description": "Predeclared synthetic domain workload, n=1000; fixed seed; no outcome-dependent sizing."
+      }
+    ]
+  },
+  "P9_RL_001": {
+    "category": "repeated_lookup",
+    "name": "resolve_archive_profiles",
+    "contract_version": "1.0",
+    "source": "def resolve_archive_profiles(records, profile_table):\n    \"\"\"Resolve archive profile names from a string-keyed table.\"\"\"\n    names = []\n    for record in records:\n        key = record[\"archive_code\"]\n        if key in profile_table:\n            names.append(profile_table[key])\n        else:\n            names.append(None)\n    return names\n",
+    "contract": "For each record in order, append profile_table[archive_code] when present else None. Duplicate records remain duplicated. Missing archive_code raises KeyError. Preserve lookup exceptions; inputs unchanged.",
+    "pattern": "PY-CATEGORY-COUNT-001",
+    "preflight": "Rejected: canonical category-count prompt requires product/category aggregation and changes this mapping task's result shape.",
+    "workloads": [
+      8,
+      200,
+      2000
+    ],
+    "edges": [
+      [
+        [],
+        {}
+      ],
+      [
+        [
+          {
+            "archive_code": "a"
+          }
+        ],
+        {
+          "a": "x"
+        }
+      ],
+      [
+        [
+          {
+            "archive_code": "z"
+          }
+        ],
+        {}
+      ],
+      [
+        [
+          {
+            "archive_code": "a"
+          }
+        ],
+        {}
+      ]
+    ],
+    "source_path": "families/repeated_lookup/P9_RL_001.py",
+    "source_sha256": "cbeb99ed1afcdc4fbab96ca72ca088f233ff479990d118906c5f0d5566f4bccc",
+    "contract_sha256": "07c0af7c11a0496d92dfc6443d407a9fa6688f19a3570e5fd143454658ca92d6",
+    "workload_plan": [
+      {
+        "size": 8,
+        "description": "Predeclared synthetic domain workload, n=8; fixed seed; no outcome-dependent sizing."
+      },
+      {
+        "size": 200,
+        "description": "Predeclared synthetic domain workload, n=200; fixed seed; no outcome-dependent sizing."
+      },
+      {
+        "size": 2000,
+        "description": "Predeclared synthetic domain workload, n=2000; fixed seed; no outcome-dependent sizing."
+      }
+    ]
+  }
+}

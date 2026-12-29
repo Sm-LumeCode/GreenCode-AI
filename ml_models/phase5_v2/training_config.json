@@ -1,0 +1,34 @@
+{
+  "seed": 42,
+  "split_method": "StratifiedGroupKFold(n_splits=5, groups=function_id)",
+  "train_folds": [
+    2,
+    3,
+    4
+  ],
+  "val_fold": 1,
+  "test_fold": 0,
+  "split_summary": {
+    "train": {
+      "rows": 132,
+      "families": 42,
+      "pos_improved": 111,
+      "neg_not_improved": 21,
+      "regressed_rows": 8
+    },
+    "val": {
+      "rows": 43,
+      "families": 15,
+      "pos_improved": 36,
+      "neg_not_improved": 7,
+      "regressed_rows": 2
+    },
+    "test": {
+      "rows": 45,
+      "families": 15,
+      "pos_improved": 38,
+      "neg_not_improved": 7,
+      "regressed_rows": 3
+    }
+  }
+}

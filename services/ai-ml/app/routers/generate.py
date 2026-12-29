@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import logging
 import ast
+import hashlib
 from fastapi import APIRouter, HTTPException
 
 from app.config import settings
 from app.schemas.models import CandidateResponse, GenerateRequest
 from generation.providers.demo import DemoProvider
 from generation.validators import validate_candidate_guards
+from generation.pattern_registry import PATTERNS, resolve_request
 
 router = APIRouter(prefix="/generate", tags=["generate"])
 logger = logging.getLogger(__name__)
@@ -27,12 +29,21 @@ async def generate(request: GenerateRequest) -> CandidateResponse:
     MOCK mode: returns a fixed Demo Candidate response.
     LIVE mode: uses the provider specified in request, falling back to LLM_PROVIDER from config.
     """
-    supported_patterns = {"PY-MEM-001", "PY-INDEX-001", "PY-EVENT-SET-001", "PY-INVARIANT-HOIST-001", "PY-CATEGORY-COUNT-001"}
-    if request.language.lower() != "python" or request.pattern not in supported_patterns:
+    if request.language.lower() != "python":
         raise HTTPException(
             status_code=422,
             detail="No supported actionable transformation was detected for this Python pattern.",
         )
+
+    provider_name = request.provider or (
+        settings.llm_provider if settings.greencode_mode == "live" else "demo"
+    )
+    compatibility = resolve_request(request.pattern, request.original_code, provider_name,
+                                    contract_version=request.contract_version,
+                                    pattern_version=request.pattern_version, category=request.category)
+    if not compatibility.applicable:
+        raise HTTPException(status_code=422, detail={"reason": compatibility.reason.value if compatibility.reason else "REFUSED",
+                                                     "pattern": request.pattern, "detail": compatibility.detail})
 
     # Use the deterministic rewriter as a source-level precondition check before
     # any provider can be called. It rejects absent patterns and unsafe inputs.
@@ -43,9 +54,6 @@ async def generate(request: GenerateRequest) -> CandidateResponse:
             detail="Opportunity is hidden, unsafe, or does not meet PY-MEM-001 preconditions.",
         )
 
-    provider_name = request.provider or (
-        settings.llm_provider if settings.greencode_mode == "live" else "demo"
-    )
     logger.info("generation_config mode=%s requested_provider=%s selected_provider=%s groq_api_key_configured=%s model=%s",
                 settings.greencode_mode, request.provider or "settings", provider_name,
                 bool(settings.get_groq_api_key().strip()) if provider_name == "groq" else False,
@@ -63,7 +71,7 @@ async def generate(request: GenerateRequest) -> CandidateResponse:
         from generation.providers.base import ProviderError
         from generation.providers.factory import get_provider
         try:
-            provider = get_provider(provider_name, settings=settings)
+            provider = get_provider(provider_name, settings=settings, pattern_id=request.pattern)
             logger.info("generation_start provider=%s mode=%s pattern=%s", provider_name, settings.greencode_mode, request.pattern)
             candidate = await provider.generate(request)
             source_lines = request.original_code.splitlines()
@@ -84,6 +92,14 @@ async def generate(request: GenerateRequest) -> CandidateResponse:
             # Do not echo arbitrary provider exception contents to the client.
             logger.exception("generation_internal_error provider=%s mode=%s", provider_name, settings.greencode_mode)
             raise HTTPException(status_code=502, detail="Generation failed safely.") from exc
+
+    candidate.pattern_id = request.pattern
+    candidate.pattern_version = compatibility.pattern_version
+    candidate.contract_version = compatibility.contract_version
+    candidate.prompt_version = compatibility.prompt_version
+    if not candidate.retrieved_example_ids:
+        candidate.retrieved_example_ids = list(compatibility.example_ids)
+    candidate.candidate_sha256 = hashlib.sha256(candidate.optimized_code.encode("utf-8")).hexdigest()
 
     source_line_count = max(1, len(request.original_code.splitlines()))
     start_line = request.target_start_line if request.target_start_line is not None else 1

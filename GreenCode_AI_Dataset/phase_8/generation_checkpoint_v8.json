@@ -1,0 +1,30 @@
+{
+  "schema_version": "phase8-generation-checkpoint-v8",
+  "created_utc": "2026-12-28",
+  "families": 20,
+  "candidate_attempts": 40,
+  "attempts_per_family": 2,
+  "providers": [
+    "GreenCode DemoProvider",
+    "GreenCode GroqProvider"
+  ],
+  "source_labels": [
+    "greencode_demo",
+    "greencode_llm"
+  ],
+  "generation_status_counts": {
+    "generated": 17,
+    "no_change": 15,
+    "error": 3,
+    "refused": 3,
+    "not_regenerated_contract_revision": 2
+  },
+  "checkpoint_status": "completed_all_40_attempts",
+  "notes": [
+    "Provider calls were made in the isolated Phase 8 collection directory.",
+    "No handwritten candidates were constructed.",
+    "Provider errors, refusals, no-change outputs and generated candidates are preserved in candidates_manifest_v8.csv.",
+    "Some candidates were generated before the final revision of a function contract; LI_034 attempts were explicitly invalidated and excluded after its contract was refined.",
+    "LTS_035 was revised to a grouped distinct-count task after duplicate review; both providers were attempted again against that final definition. Their final outcomes are retained in the manifest."
+  ]
+}

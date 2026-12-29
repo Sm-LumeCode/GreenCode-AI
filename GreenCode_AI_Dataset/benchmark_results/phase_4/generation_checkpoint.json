@@ -1,0 +1,9 @@
+{
+  "updated_at": "2026-12-28T12:38:48.355488+00:00",
+  "last_function_id": "RL_020",
+  "total_manifest_rows": 80,
+  "handwritten_registered": 40,
+  "llm_generated": 28,
+  "llm_non_generated": 12,
+  "llm_remaining": 0
+}

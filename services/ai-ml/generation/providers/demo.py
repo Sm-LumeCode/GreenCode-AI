@@ -68,6 +68,7 @@ Adversarial Safety Invariants
 from __future__ import annotations
 
 import ast
+import hashlib
 from typing import Optional, Sequence
 from uuid import uuid4
 
@@ -714,6 +715,12 @@ def _detect_and_rewrite(source: str, pattern: str) -> tuple[str, str]:
         return _rewrite_shipping_surcharge(source)
     if pattern == "PY-CATEGORY-COUNT-001":
         return _rewrite_category_counts(source)
+    if pattern == "PY-ORDERED-MULTI-MATCH-001":
+        return _rewrite_ordered_route_index(source)
+    if pattern == "PY-LAZY-JOIN-HOIST-001":
+        return _rewrite_lazy_tariff_join(source)
+    if pattern == "PY-REPEATED-DICT-LOOKUP-001":
+        return _rewrite_repeated_profile_lookup(source)
     if pattern == "PY-DUPLICATE-SET-001":
         return _rewrite_duplicate_ids(source)
     if pattern != "PY-MEM-001":
@@ -1427,6 +1434,131 @@ def _record_ids_are_safe(node: Optional[ast.expr]) -> bool:
 # DemoProvider
 # ---------------------------------------------------------------------------
 
+def _replace_phase9_function(source: str, function_name: str, replacement: str, explanation: str) -> tuple[str, str]:
+    tree = ast.parse(source)
+    fn = next((n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == function_name), None)
+    if fn is None or fn.decorator_list or fn.args.vararg or fn.args.kwarg or fn.args.kwonlyargs:
+        raise _RewriteError(f"Expected a plain top-level {function_name} function.")
+    lines = source.splitlines(keepends=True)
+    optimized = "".join(lines[:fn.lineno - 1]) + replacement.rstrip() + "\n" + "".join(lines[fn.end_lineno or fn.lineno:])
+    ast.parse(optimized)
+    return optimized, explanation
+
+
+def _rewrite_ordered_route_index(source: str) -> tuple[str, str]:
+    tree = ast.parse(source)
+    fn = next((n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "pair_route_windows"), None)
+    if fn is None or tuple(a.arg for a in fn.args.args) != ("trips", "windows"):
+        raise _RewriteError("Expected pair_route_windows(trips, windows).")
+    replacement = '''def pair_route_windows(trips, windows):
+    """Return trip/window pairs sharing an exact route key."""
+    # Runtime fallback preserves behavior for inputs outside the v10 profile.
+    if type(trips) not in (list, tuple) or type(windows) not in (list, tuple):
+        pairs = []
+        for trip in trips:
+            for window in windows:
+                if trip["route_key"] == window["route_key"]:
+                    pairs.append((trip, window))
+        return pairs
+    pairs = []
+    if not trips or not windows:
+        return pairs
+    if any(type(item) is not dict for item in trips) or any(type(item) is not dict for item in windows):
+        for trip in trips:
+            for window in windows:
+                if trip["route_key"] == window["route_key"]:
+                    pairs.append((trip, window))
+        return pairs
+    # The first trip key is read before any window key, matching source order.
+    first_key = trips[0]["route_key"]
+    if type(first_key) is not str:
+        for trip in trips:
+            for window in windows:
+                if trip["route_key"] == window["route_key"]:
+                    pairs.append((trip, window))
+        return pairs
+    index = {}
+    for window in windows:
+        key = window["route_key"]
+        if type(key) is not str:
+            for trip in trips:
+                for original_window in windows:
+                    if trip["route_key"] == original_window["route_key"]:
+                        pairs.append((trip, original_window))
+            return pairs
+        index.setdefault(key, []).append(window)
+    for trip in trips:
+        key = trip["route_key"]
+        if type(key) is not str:
+            pairs = []
+            for original_trip in trips:
+                for window in windows:
+                    if original_trip["route_key"] == window["route_key"]:
+                        pairs.append((original_trip, window))
+            return pairs
+        for window in index.get(key, ()):
+            pairs.append((trip, window))
+    return pairs
+'''
+    return _replace_phase9_function(source, "pair_route_windows", replacement, "Indexed exact string route keys while preserving all matches, duplicates, references, and trip-major/window-major ordering.")
+
+
+def _rewrite_lazy_tariff_join(source: str) -> tuple[str, str]:
+    tree = ast.parse(source)
+    fn = next((n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "render_station_receipts"), None)
+    if fn is None or tuple(a.arg for a in fn.args.args) != ("stations", "tariff"):
+        raise _RewriteError("Expected render_station_receipts(stations, tariff).")
+    replacement = '''def render_station_receipts(stations, tariff):
+    """Render station labels with the shared tariff suffix."""
+    if (type(stations) not in (list, tuple) or type(tariff) not in (list, tuple)
+            or any(type(value) is not str for value in stations)
+            or any(type(value) is not str for value in tariff)):
+        out = []
+        for station in stations:
+            suffix = " / ".join(tariff)
+            out.append(station + suffix)
+        return out
+    out = []
+    suffix_ready = False
+    suffix = None
+    for station in stations:
+        if not suffix_ready:
+            suffix = " / ".join(tariff)
+            suffix_ready = True
+        out.append(station + suffix)
+    return out
+'''
+    return _replace_phase9_function(source, "render_station_receipts", replacement, "Computed the stable tariff join lazily on first station use.")
+
+
+def _rewrite_repeated_profile_lookup(source: str) -> tuple[str, str]:
+    tree = ast.parse(source)
+    fn = next((n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "resolve_archive_profiles"), None)
+    if fn is None or tuple(a.arg for a in fn.args.args) != ("records", "profile_table"):
+        raise _RewriteError("Expected resolve_archive_profiles(records, profile_table).")
+    replacement = '''def resolve_archive_profiles(records, profile_table):
+    """Resolve archive profile names from a string-keyed table."""
+    names = []
+    cache = {}
+    for record in records:
+        key = record["archive_code"]
+        if type(profile_table) is not dict or type(key) is not str:
+            if key in profile_table:
+                names.append(profile_table[key])
+            else:
+                names.append(None)
+            continue
+        if key not in cache:
+            if key in profile_table:
+                cache[key] = (True, profile_table[key])
+            else:
+                cache[key] = (False, None)
+        present, value = cache[key]
+        names.append(value if present else None)
+    return names
+'''
+    return _replace_phase9_function(source, "resolve_archive_profiles", replacement, "Cached stable exact-dict string-key lookups and distinguished absent keys from present None values.")
+
 class DemoProvider(AIProvider):
     """
     Deterministic demo provider â€” no external calls, no API key required.
@@ -1443,10 +1575,42 @@ class DemoProvider(AIProvider):
 
     def generate_sync(self, request: GenerateRequest) -> CandidateResponse:
         """Synchronous wrapper — DemoProvider does no I/O so this is safe to call from non-async contexts."""
-        return self._generate_impl(request)
+        return self._stamp_lineage(request, self._generate_checked(request))
 
     async def generate(self, request: GenerateRequest) -> CandidateResponse:
+        return self._stamp_lineage(request, self._generate_checked(request))
+
+    def _generate_checked(self, request: GenerateRequest) -> CandidateResponse:
+        from generation.pattern_registry import resolve_request
+        compatibility = resolve_request(request.pattern, request.original_code, self.PROVIDER_NAME,
+                                        contract_version=request.contract_version,
+                                        pattern_version=request.pattern_version, category=request.category)
+        if compatibility.reason is not None and compatibility.reason.value == "INVALID_SOURCE":
+            # Preserve the provider's established syntax-error response text.
+            return self._generate_impl(request)
+        if not compatibility.applicable:
+            reason = compatibility.reason.value if compatibility.reason else "PATTERN_VERSION_MISMATCH"
+            return CandidateResponse(
+                service_version="0.1.0", candidate_id=str(uuid4()), opportunity_id=request.opportunity_id,
+                optimized_code="",
+                origin="demo_template", provider=self.PROVIDER_NAME, label="Demo Candidate — Precondition Failed",
+                explanation=(f"Precondition not met: {compatibility.detail} [{reason}]"),
+                value_kind="unavailable", status="refused", refusal=reason,
+            )
         return self._generate_impl(request)
+
+    @staticmethod
+    def _stamp_lineage(request: GenerateRequest, response: CandidateResponse) -> CandidateResponse:
+        from generation.pattern_registry import PATTERNS
+        spec = PATTERNS.get(request.pattern)
+        if spec is not None:
+            response.pattern_id = spec.pattern_id
+            response.pattern_version = spec.version
+            response.contract_version = request.contract_version or spec.contract_version
+            response.prompt_version = spec.prompt_version
+        response.retrieved_example_ids = []
+        response.candidate_sha256 = hashlib.sha256(response.optimized_code.encode("utf-8")).hexdigest()
+        return response
 
     def _generate_impl(self, request: GenerateRequest) -> CandidateResponse:
         source = request.original_code

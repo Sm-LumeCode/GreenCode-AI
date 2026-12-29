@@ -1,0 +1,7 @@
+candidate_source,status,count
+greencode_demo,CORRECTNESS_FAILED,2
+handwritten_reference,CORRECTNESS_FAILED,5
+handwritten_reference,IMPROVED,11
+handwritten_reference,INCONCLUSIVE,3
+handwritten_reference,REGRESSED,1
+no_candidate,NO_CANDIDATE,4

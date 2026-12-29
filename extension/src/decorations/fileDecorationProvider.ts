@@ -3,7 +3,7 @@ import * as path from 'path';
 import { FileScanResult } from '../contracts/types';
 
 interface DecorationData {
-  badge: string;
+  badge?: string;
   tooltip: string;
   color: vscode.ThemeColor;
 }
@@ -49,9 +49,8 @@ export class GreenCodeFileDecorationProvider
       const fileKey = path.resolve(filePath).toLowerCase();
 
       if (result.opportunities_count > 0) {
-        // Decorate the file with an energy bottleneck badge
+        // Decorate the file with an energy bottleneck highlight (no emoji badge)
         this.decorations.set(fileKey, {
-          badge: '⚡',
           tooltip: `GreenCode AI: ${result.opportunities_count} computational bottleneck(s) detected`,
           color: new vscode.ThemeColor('charts.orange'),
         });
@@ -62,7 +61,6 @@ export class GreenCodeFileDecorationProvider
           const parentKey = parentDir.toLowerCase();
           if (!this.decorations.has(parentKey)) {
             this.decorations.set(parentKey, {
-              badge: '⚡',
               tooltip: 'GreenCode AI: Contains code with computational bottlenecks',
               color: new vscode.ThemeColor('charts.orange'),
             });
@@ -113,7 +111,6 @@ export class GreenCodeFileDecorationProvider
       this.decorations.delete(key);
     } else {
       this.decorations.set(key, {
-        badge: '⚡',
         tooltip: `GreenCode AI: ${remainingOpportunities} computational bottleneck(s) remaining`,
         color: new vscode.ThemeColor('charts.orange'),
       });

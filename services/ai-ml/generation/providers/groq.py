@@ -22,7 +22,7 @@ import httpx
 from api.models import strict_json_schema
 from app.config import Settings
 from app.schemas.models import CandidateResponse, GenerateRequest
-from generation.providers.base import AIProvider, ProviderError
+from generation.providers.base import AIProvider, ProviderError, enforce_registered_request
 from generation.providers.rate_limiter import TokenBucketLimiter
 from pydantic import BaseModel, ConfigDict
 
@@ -65,6 +65,7 @@ class GroqProvider(AIProvider):
         self.limiter = limiter or TokenBucketLimiter(tpm=tpm)
 
     async def generate(self, request: GenerateRequest) -> CandidateResponse:
+        enforce_registered_request(self.PROVIDER_NAME, request)
         api_key = self._settings.get_groq_api_key().strip()
         if not api_key or api_key == "your-groq-api-key-here":
             raise ProviderError(
@@ -195,6 +196,8 @@ class GroqProvider(AIProvider):
             value_kind="unavailable",
             status=status_val,
             refusal=refusal_val,
+            prompt_version="v1.0",
+            retrieved_example_ids=list(prompt.retrieved_example_ids),
         )
 
     async def _call_api(self, payload: dict[str, Any]) -> str:

@@ -1,0 +1,126 @@
+function_id,attempted_generator,candidate_source,candidate_id,generation_status,transformation,candidate_code_path,detail
+LTS_001,greencode_demo,greencode_demo,demo-PY-MEM-001,generated,PY-MEM-001,generated_candidates/list_to_set/function_001__greencode_demo__PY-MEM-001.py,
+LTS_001,greencode_llm,greencode_llm,llm-PY-MEM-001,generated,PY-MEM-001,generated_candidates/list_to_set/function_001__greencode_llm__PY-MEM-001.py,
+LTS_001,handwritten,handwritten_reference,v1,written_by_hand,Convert blocked_domains to a set before the comprehension,generated_candidates/list_to_set/function_001__handwritten_reference.py,
+LTS_002,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+LTS_002,greencode_llm,greencode_llm,llm-PY-MEM-001,generated,PY-MEM-001,generated_candidates/list_to_set/function_002__greencode_llm__PY-MEM-001.py,
+LTS_002,handwritten,handwritten_reference,v1,written_by_hand,Keep a companion set for the membership test on the growing list; keep the list for order,generated_candidates/list_to_set/function_002__handwritten_reference.py,
+LTS_003,greencode_demo,greencode_demo,demo-PY-MEM-001,generated,PY-MEM-001,generated_candidates/list_to_set/function_003__greencode_demo__PY-MEM-001.py,
+LTS_003,greencode_llm,greencode_llm,llm-PY-MEM-001,generated,PY-MEM-001,generated_candidates/list_to_set/function_003__greencode_llm__PY-MEM-001.py,
+LTS_003,handwritten,handwritten_reference,v1,written_by_hand,Replace the small stop-word list with a set,generated_candidates/list_to_set/function_003__handwritten_reference.py,
+LTS_004,greencode_demo,greencode_demo,demo-PY-MEM-001,generated,PY-MEM-001,generated_candidates/list_to_set/function_004__greencode_demo__PY-MEM-001.py,
+LTS_004,greencode_llm,greencode_llm,llm-PY-MEM-001,generated,PY-MEM-001,generated_candidates/list_to_set/function_004__greencode_llm__PY-MEM-001.py,
+LTS_004,handwritten,handwritten_reference,v1,written_by_hand,"Build a set of completed courses once, before both loops",generated_candidates/list_to_set/function_004__handwritten_reference.py,
+LTS_004,handwritten,handwritten_reference,v2,written_by_hand,"Build a set of completed courses once, before both loops",generated_candidates/list_to_set/function_004__handwritten_reference_v2.py,
+LTS_005,greencode_demo,greencode_demo,demo-PY-MEM-001,generated,PY-MEM-001,generated_candidates/list_to_set/function_005__greencode_demo__PY-MEM-001.py,
+LTS_005,greencode_llm,greencode_llm,llm-PY-MEM-001,generated,PY-MEM-001,generated_candidates/list_to_set/function_005__greencode_llm__PY-MEM-001.py,
+LTS_005,handwritten,handwritten_reference,v1,written_by_hand,Convert flagged_ips to a set before scanning,generated_candidates/list_to_set/function_005__handwritten_reference.py,
+LTS_006,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+LTS_006,greencode_llm,greencode_llm,llm-PY-MEM-001,generated,PY-MEM-001,generated_candidates/list_to_set/function_006__greencode_llm__PY-MEM-001.py,
+LTS_006,handwritten,handwritten_reference,v1,written_by_hand,Track visited rooms in a set alongside the ordered list,generated_candidates/list_to_set/function_006__handwritten_reference.py,
+LTS_007,greencode_demo,greencode_demo,demo-PY-MEM-001,generated,PY-MEM-001,generated_candidates/list_to_set/function_007__greencode_demo__PY-MEM-001.py,
+LTS_007,greencode_llm,greencode_llm,llm-PY-MEM-001,generated,PY-MEM-001,generated_candidates/list_to_set/function_007__greencode_llm__PY-MEM-001.py,
+LTS_007,handwritten,handwritten_reference,v1,written_by_hand,Convert catalog to a set; scans is read only once and may be a generator,generated_candidates/list_to_set/function_007__handwritten_reference.py,
+LTS_008,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+LTS_008,greencode_llm,greencode_llm,llm-PY-MEM-001,generated,PY-MEM-001,generated_candidates/list_to_set/function_008__greencode_llm__PY-MEM-001.py,
+LTS_008,handwritten,handwritten_reference,v1,written_by_hand,Use a set for the digits already used,generated_candidates/list_to_set/function_008__handwritten_reference.py,
+LTS_009,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+LTS_009,greencode_llm,greencode_llm,llm-PY-MEM-001,generated,PY-MEM-001,generated_candidates/list_to_set/function_009__greencode_llm__PY-MEM-001.py,
+LTS_009,handwritten,handwritten_reference,v1,written_by_hand,Use sets for removals and for a companion index of kept tags; keep slice assignment,generated_candidates/list_to_set/function_009__handwritten_reference.py,
+LTS_010,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+LTS_010,greencode_llm,greencode_llm,llm-PY-MEM-001,generated,PY-MEM-001,generated_candidates/list_to_set/function_010__greencode_llm__PY-MEM-001.py,
+LTS_010,handwritten,handwritten_reference,v1,written_by_hand,Maintain the sliding window membership in a set (with removals) or a last-position dict,generated_candidates/list_to_set/function_010__handwritten_reference.py,
+NL_001,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+NL_001,greencode_llm,greencode_llm,llm-PY-INDEX-001,generated,PY-INDEX-001,generated_candidates/nested_loops/function_001__greencode_llm__PY-INDEX-001.py,
+NL_001,handwritten,handwritten_reference,v1,written_by_hand,Map values to their indices; preserve output order,generated_candidates/nested_loops/function_001__handwritten_reference.py,
+NL_001,handwritten,handwritten_reference,v2,written_by_hand,Map values to their indices; preserve output order,generated_candidates/nested_loops/function_001__handwritten_reference_v2.py,
+NL_002,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+NL_002,greencode_llm,greencode_llm,llm-PY-INDEX-001,generated,PY-INDEX-001,generated_candidates/nested_loops/function_002__greencode_llm__PY-INDEX-001.py,
+NL_002,handwritten,handwritten_reference,v1,written_by_hand,Build an id-to-name dict that keeps the first occurrence,generated_candidates/nested_loops/function_002__handwritten_reference.py,
+NL_003,greencode_demo,greencode_demo,demo-PY-DUPLICATE-SET-001,generated,PY-DUPLICATE-SET-001,generated_candidates/nested_loops/function_003__greencode_demo__PY-DUPLICATE-SET-001.py,
+NL_003,greencode_llm,greencode_llm,llm-PY-INDEX-001,generated,PY-INDEX-001,generated_candidates/nested_loops/function_003__greencode_llm__PY-INDEX-001.py,
+NL_003,handwritten,handwritten_reference,v1,written_by_hand,"Sort by start and sweep, then restore original pair order",generated_candidates/nested_loops/function_003__handwritten_reference.py,
+NL_004,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+NL_004,greencode_llm,greencode_llm,llm-PY-INDEX-001,generated,PY-INDEX-001,generated_candidates/nested_loops/function_004__greencode_llm__PY-INDEX-001.py,
+NL_004,handwritten,handwritten_reference,v1,written_by_hand,Iterate rows against zip(*b) columns; asymptotic cost is unchanged,generated_candidates/nested_loops/function_004__handwritten_reference.py,
+NL_005,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+NL_005,greencode_llm,greencode_llm,llm-PY-INDEX-001,refused,PY-INDEX-001,,"The requested optimization refers to building an ID index with specific semantics (using dict.setdefault and preserving first occurrence). The target code provided is a function to find the farthest pair of points, which does not involve ID indexing. Since the transformation cannot be safely applied"
+NL_005,handwritten,handwritten_reference,v1,written_by_hand,"Restrict candidates to the convex hull, or use itertools.combinations",generated_candidates/nested_loops/function_005__handwritten_reference.py,
+NL_006,greencode_demo,greencode_demo,demo-PY-DUPLICATE-SET-001,generated,PY-DUPLICATE-SET-001,generated_candidates/nested_loops/function_006__greencode_demo__PY-DUPLICATE-SET-001.py,
+NL_006,greencode_llm,greencode_llm,llm-PY-INDEX-001,generated,PY-INDEX-001,generated_candidates/nested_loops/function_006__greencode_llm__PY-INDEX-001.py,
+NL_006,handwritten,handwritten_reference,v1,written_by_hand,Traverse from the right with a sorted list or Fenwick tree,generated_candidates/nested_loops/function_006__handwritten_reference.py,
+NL_007,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+NL_007,greencode_llm,greencode_llm,llm-PY-INDEX-001,generated,PY-INDEX-001,generated_candidates/nested_loops/function_007__greencode_llm__PY-INDEX-001.py,
+NL_007,handwritten,handwritten_reference,v1,written_by_hand,"Sort warehouses and binary search, preserving the tie rule",generated_candidates/nested_loops/function_007__handwritten_reference.py,
+NL_008,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+NL_008,greencode_llm,greencode_llm,llm-PY-INDEX-001,generated,PY-INDEX-001,generated_candidates/nested_loops/function_008__greencode_llm__PY-INDEX-001.py,
+NL_008,handwritten,handwritten_reference,v1,written_by_hand,Replace the start/end loops with Kadane's single pass,generated_candidates/nested_loops/function_008__handwritten_reference.py,
+NL_009,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+NL_009,greencode_llm,greencode_llm,llm-PY-INDEX-001,generated,PY-INDEX-001,generated_candidates/nested_loops/function_009__greencode_llm__PY-INDEX-001.py,
+NL_009,handwritten,handwritten_reference,v1,written_by_hand,"Build a prefix index or sort and bisect, preserving vocabulary order",generated_candidates/nested_loops/function_009__handwritten_reference.py,
+NL_010,greencode_demo,greencode_demo,demo-PY-DUPLICATE-SET-001,generated,PY-DUPLICATE-SET-001,generated_candidates/nested_loops/function_010__greencode_demo__PY-DUPLICATE-SET-001.py,
+NL_010,greencode_llm,greencode_llm,llm-PY-INDEX-001,generated,PY-INDEX-001,generated_candidates/nested_loops/function_010__greencode_llm__PY-INDEX-001.py,
+NL_010,handwritten,handwritten_reference,v1,written_by_hand,Group indices by sorted-letter signature; preserve pair order,generated_candidates/nested_loops/function_010__handwritten_reference.py,
+LI_001,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+LI_001,greencode_llm,greencode_llm,llm-PY-INVARIANT-HOIST-001,generated,PY-INVARIANT-HOIST-001,generated_candidates/loop_invariant/function_001__greencode_llm__PY-INVARIANT-HOIST-001.py,
+LI_001,handwritten,handwritten_reference,v1,written_by_hand,"Compute max(scores) once, guarded against empty input",generated_candidates/loop_invariant/function_001__handwritten_reference.py,
+LI_001,handwritten,handwritten_reference,v2,written_by_hand,"Compute max(scores) once, guarded against empty input",generated_candidates/loop_invariant/function_001__handwritten_reference_v2.py,
+LI_002,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+LI_002,greencode_llm,greencode_llm,llm-PY-INVARIANT-HOIST-001,generated,PY-INVARIANT-HOIST-001,generated_candidates/loop_invariant/function_002__greencode_llm__PY-INVARIANT-HOIST-001.py,
+LI_002,handwritten,handwritten_reference,v1,written_by_hand,"Compute rates[currency] * (1 + tax_rate) once, keeping empty-input behaviour and operation order",generated_candidates/loop_invariant/function_002__handwritten_reference.py,
+LI_003,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+LI_003,greencode_llm,greencode_llm,llm-PY-INVARIANT-HOIST-001,generated,PY-INVARIANT-HOIST-001,generated_candidates/loop_invariant/function_003__greencode_llm__PY-INVARIANT-HOIST-001.py,
+LI_003,handwritten,handwritten_reference,v1,written_by_hand,Build the upper-cased prefix once before the loop,generated_candidates/loop_invariant/function_003__handwritten_reference.py,
+LI_004,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+LI_004,greencode_llm,greencode_llm,llm-PY-INVARIANT-HOIST-001,refused,PY-INVARIANT-HOIST-001,,"The requested transformation refers to a 'surcharge_rate sum expression' and an 'orders loop', which do not exist in the provided target code. Therefore the transformation cannot be safely applied. No changes are made."
+LI_004,handwritten,handwritten_reference,v1,written_by_hand,Compute the angle's horizontal and vertical velocity once,generated_candidates/loop_invariant/function_004__handwritten_reference.py,
+LI_005,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+LI_005,greencode_llm,greencode_llm,llm-PY-INVARIANT-HOIST-001,generated,PY-INVARIANT-HOIST-001,generated_candidates/loop_invariant/function_005__greencode_llm__PY-INVARIANT-HOIST-001.py,
+LI_005,handwritten,handwritten_reference,v1,written_by_hand,"Compute the mean once, only when readings is non-empty",generated_candidates/loop_invariant/function_005__handwritten_reference.py,
+LI_006,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+LI_006,greencode_llm,greencode_llm,llm-PY-INVARIANT-HOIST-001,generated,PY-INVARIANT-HOIST-001,generated_candidates/loop_invariant/function_006__greencode_llm__PY-INVARIANT-HOIST-001.py,
+LI_006,handwritten,handwritten_reference,v1,written_by_hand,Compile the pattern once before the loop,generated_candidates/loop_invariant/function_006__handwritten_reference.py,
+LI_007,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+LI_007,greencode_llm,greencode_llm,llm-PY-INVARIANT-HOIST-001,generated,PY-INVARIANT-HOIST-001,generated_candidates/loop_invariant/function_007__greencode_llm__PY-INVARIANT-HOIST-001.py,
+LI_007,handwritten,handwritten_reference,v1,written_by_hand,Move the contrast factor outside both loops,generated_candidates/loop_invariant/function_007__handwritten_reference.py,
+LI_008,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+LI_008,greencode_llm,greencode_llm,llm-PY-INVARIANT-HOIST-001,generated,PY-INVARIANT-HOIST-001,generated_candidates/loop_invariant/function_008__greencode_llm__PY-INVARIANT-HOIST-001.py,
+LI_008,handwritten,handwritten_reference,v1,written_by_hand,Compute annual_rate / 12 once,generated_candidates/loop_invariant/function_008__handwritten_reference.py,
+LI_009,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+LI_009,greencode_llm,greencode_llm,llm-PY-INVARIANT-HOIST-001,generated,PY-INVARIANT-HOIST-001,generated_candidates/loop_invariant/function_009__greencode_llm__PY-INVARIANT-HOIST-001.py,
+LI_009,handwritten,handwritten_reference,v1,written_by_hand,Compute the limit once; keep the callback inside the loop,generated_candidates/loop_invariant/function_009__handwritten_reference.py,
+LI_009,handwritten,handwritten_reference,v2,written_by_hand,Compute the limit once; keep the callback inside the loop,generated_candidates/loop_invariant/function_009__handwritten_reference_v2.py,
+LI_010,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+LI_010,greencode_llm,greencode_llm,llm-PY-INVARIANT-HOIST-001,generated,PY-INVARIANT-HOIST-001,generated_candidates/loop_invariant/function_010__greencode_llm__PY-INVARIANT-HOIST-001.py,
+LI_010,handwritten,handwritten_reference,v1,written_by_hand,Compute the query norm once,generated_candidates/loop_invariant/function_010__handwritten_reference.py,
+RL_001,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+RL_001,greencode_llm,greencode_llm,llm-PY-CATEGORY-COUNT-001,generated,PY-CATEGORY-COUNT-001,generated_candidates/repeated_lookup/function_001__greencode_llm__PY-CATEGORY-COUNT-001.py,
+RL_001,handwritten,handwritten_reference,v1,written_by_hand,Count in one pass with a dict or collections.Counter,generated_candidates/repeated_lookup/function_001__handwritten_reference.py,
+RL_001,handwritten,handwritten_reference,v2,written_by_hand,Count in one pass with a dict or collections.Counter,generated_candidates/repeated_lookup/function_001__handwritten_reference_v2.py,
+RL_002,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+RL_002,greencode_llm,greencode_llm,llm-PY-CATEGORY-COUNT-001,generated,PY-CATEGORY-COUNT-001,generated_candidates/repeated_lookup/function_002__greencode_llm__PY-CATEGORY-COUNT-001.py,
+RL_002,handwritten,handwritten_reference,v1,written_by_hand,"Count all characters once, then scan in order",generated_candidates/repeated_lookup/function_002__handwritten_reference.py,
+RL_003,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+RL_003,greencode_llm,greencode_llm,llm-PY-CATEGORY-COUNT-001,generated,PY-CATEGORY-COUNT-001,generated_candidates/repeated_lookup/function_003__greencode_llm__PY-CATEGORY-COUNT-001.py,
+RL_003,handwritten,handwritten_reference,v1,written_by_hand,"Build a name-to-price dict once, keeping the first duplicate",generated_candidates/repeated_lookup/function_003__handwritten_reference.py,
+RL_004,greencode_demo,greencode_demo,demo-PY-MEM-001,generated,PY-MEM-001,generated_candidates/repeated_lookup/function_004__greencode_demo__PY-MEM-001.py,
+RL_004,greencode_llm,greencode_llm,llm-PY-CATEGORY-COUNT-001,generated,PY-CATEGORY-COUNT-001,generated_candidates/repeated_lookup/function_004__greencode_llm__PY-CATEGORY-COUNT-001.py,
+RL_004,handwritten,handwritten_reference,v1,written_by_hand,"Tally sessions per student once, counting each session at most once",generated_candidates/repeated_lookup/function_004__handwritten_reference.py,
+RL_005,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+RL_005,greencode_llm,greencode_llm,llm-PY-CATEGORY-COUNT-001,generated,PY-CATEGORY-COUNT-001,generated_candidates/repeated_lookup/function_005__greencode_llm__PY-CATEGORY-COUNT-001.py,
+RL_005,handwritten,handwritten_reference,v1,written_by_hand,"Count once, then take the maximum in first-seen order",generated_candidates/repeated_lookup/function_005__handwritten_reference.py,
+RL_006,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+RL_006,greencode_llm,greencode_llm,llm-PY-CATEGORY-COUNT-001,generated,PY-CATEGORY-COUNT-001,generated_candidates/repeated_lookup/function_006__greencode_llm__PY-CATEGORY-COUNT-001.py,
+RL_006,handwritten,handwritten_reference,v1,written_by_hand,Use a single dict.get lookup per event,generated_candidates/repeated_lookup/function_006__handwritten_reference.py,
+RL_007,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+RL_007,greencode_llm,greencode_llm,llm-PY-CATEGORY-COUNT-001,generated,PY-CATEGORY-COUNT-001,generated_candidates/repeated_lookup/function_007__greencode_llm__PY-CATEGORY-COUNT-001.py,
+RL_007,handwritten,handwritten_reference,v1,written_by_hand,Build a score-to-first-rank dict from the sorted list,generated_candidates/repeated_lookup/function_007__handwritten_reference.py,
+RL_008,greencode_demo,greencode_demo,demo-PY-MEM-001,generated,PY-MEM-001,generated_candidates/repeated_lookup/function_008__greencode_demo__PY-MEM-001.py,
+RL_008,greencode_llm,greencode_llm,llm-PY-CATEGORY-COUNT-001,generated,PY-CATEGORY-COUNT-001,generated_candidates/repeated_lookup/function_008__greencode_llm__PY-CATEGORY-COUNT-001.py,
+RL_008,handwritten,handwritten_reference,v1,written_by_hand,Build a name-to-quantity dict keeping the first occurrence,generated_candidates/repeated_lookup/function_008__handwritten_reference.py,
+RL_009,greencode_demo,no_candidate,none,no_candidate,,,PY-MEM-001: no change | PY-INDEX-001: no change | PY-EVENT-SET-001: no change | PY-INVARIANT-HOIST-001: no change | PY-CATEGORY-COUNT-001: no change | PY-DUPLICATE-SET-001: no change
+RL_009,greencode_llm,greencode_llm,llm-PY-CATEGORY-COUNT-001,generated,PY-CATEGORY-COUNT-001,generated_candidates/repeated_lookup/function_009__greencode_llm__PY-CATEGORY-COUNT-001.py,
+RL_009,handwritten,handwritten_reference,v1,written_by_hand,Count both strings once,generated_candidates/repeated_lookup/function_009__handwritten_reference.py,
+RL_010,greencode_demo,greencode_demo,demo-PY-DUPLICATE-SET-001,generated,PY-DUPLICATE-SET-001,generated_candidates/repeated_lookup/function_010__greencode_demo__PY-DUPLICATE-SET-001.py,
+RL_010,greencode_llm,greencode_llm,llm-PY-CATEGORY-COUNT-001,generated,PY-CATEGORY-COUNT-001,generated_candidates/repeated_lookup/function_010__greencode_llm__PY-CATEGORY-COUNT-001.py,
+RL_010,handwritten,handwritten_reference,v1,written_by_hand,Keep a running total per account in a dict,generated_candidates/repeated_lookup/function_010__handwritten_reference.py,

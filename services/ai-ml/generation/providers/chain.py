@@ -23,7 +23,7 @@ from uuid import uuid4
 
 from app.config import Settings
 from app.schemas.models import CandidateResponse, GenerateRequest
-from generation.providers.base import AIProvider, ProviderError
+from generation.providers.base import AIProvider, ProviderError, enforce_registered_request
 
 logger = logging.getLogger(__name__)
 
@@ -72,6 +72,7 @@ class ProviderChain(AIProvider):
         return instances
 
     async def generate(self, request: GenerateRequest) -> CandidateResponse:
+        enforce_registered_request(self.PROVIDER_NAME, request)
         failures: list[tuple[str, str, str]] = []  # (provider_name, reason_tag, error_msg)
 
         for provider in self._providers:

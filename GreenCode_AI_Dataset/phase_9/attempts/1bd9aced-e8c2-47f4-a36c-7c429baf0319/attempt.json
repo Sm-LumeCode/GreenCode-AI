@@ -1,0 +1,23 @@
+{
+  "attempt_id": "1bd9aced-e8c2-47f4-a36c-7c429baf0319",
+  "family_id": "P9_RL_001",
+  "original_source_sha256": "89fba29c0b225d0d73b92a7cc827ae8731c28bc8473c8b484de67f3390d2da0a",
+  "contract_version": "1.0",
+  "contract_sha256": "07c0af7c11a0496d92dfc6443d407a9fa6688f19a3570e5fd143454658ca92d6",
+  "pattern_id": "PY-CATEGORY-COUNT-001",
+  "prompt_version": "canonical-generator/provider-version-recorded-at-call",
+  "retrieved_example_ids": [],
+  "provider": "canonical DemoProvider",
+  "model": null,
+  "request_id": "collect-P9_RL_001-1bd9aced-e8c2-47f4-a36c-7c429baf0319",
+  "response_id": null,
+  "retry_history": [],
+  "preflight": "Rejected: canonical category-count prompt requires product/category aggregation and changes this mapping task's result shape.",
+  "attempt_root": "attempts/1bd9aced-e8c2-47f4-a36c-7c429baf0319",
+  "status": "REJECTED_PATTERN_MISMATCH",
+  "generation_status": "rejected_before_provider",
+  "failure_reason": "Rejected: canonical category-count prompt requires product/category aggregation and changes this mapping task's result shape.",
+  "prompt_payload": null,
+  "complete_response": null,
+  "candidate_sha256": null
+}

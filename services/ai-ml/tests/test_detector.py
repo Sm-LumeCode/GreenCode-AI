@@ -202,3 +202,89 @@ class TestDetectorPipelineFallbackAndThresholds:
         resp_lower = pipeline_lower.run(f)
         assert resp_lower.is_opportunity is True
         assert resp_lower.pattern == "R-COMPLEXITY-HIGH"
+
+
+class TestRuntimeV2SchemaHandling:
+    def test_extended_16_feature_schema_ordering(self):
+        from detector.model import EXTENDED_FEATURE_SCHEMA
+        from features.runtime_features import (
+            EXTENDED_FEATURE_SCHEMA as RF_EXTENDED,
+            extract_extended_feature_vector,
+            to_extended_feature_array,
+        )
+
+        assert EXTENDED_FEATURE_SCHEMA == RF_EXTENDED
+        assert len(EXTENDED_FEATURE_SCHEMA) == 16
+        vec_dict = extract_extended_feature_vector(
+            original_code="def f(xs):\n    for x in xs:\n        if x in xs:\n            return True\n    return False\n",
+            candidate_code="def f(xs):\n    s = set(xs)\n    for x in xs:\n        if x in s:\n            return True\n    return False\n",
+            pattern="PY-MEM-001",
+        )
+        assert tuple(vec_dict.keys()) == EXTENDED_FEATURE_SCHEMA
+        arr = to_extended_feature_array(vec_dict)
+        assert len(arr) == 16
+
+    def test_model_rejects_missing_dict_features_and_wrong_length(self, tmp_path, monkeypatch):
+        from detector import model as model_module
+        from detector.model import EXTENDED_FEATURE_SCHEMA
+
+        artifact_path = tmp_path / "ext_model.joblib"
+        artifact_path.write_bytes(b"fixture")
+
+        class Estimator:
+            n_features_in_ = 16
+            def predict_proba(self, X):
+                return [[0.2, 0.8]]
+
+        artifact = {
+            "artifact_format": ARTIFACT_FORMAT_VERSION,
+            "adopted": True,
+            "evaluation_gate_passed": True,
+            "feature_schema_version": "runtime-v2",
+            "feature_schema": EXTENDED_FEATURE_SCHEMA,
+            "classifier_model": Estimator(),
+        }
+        monkeypatch.setattr(model_module, "_SKLEARN_AVAILABLE", True)
+        monkeypatch.setattr(model_module.joblib, "load", lambda _: artifact)
+        model = MLDetectorModel(str(artifact_path))
+        assert model.load() is True
+        with pytest.raises(ValueError, match="Expected 16 features"):
+            model.predict_proba([1.0] * 8)
+        with pytest.raises(ValueError, match="Missing required features"):
+            model.predict_proba({"cyclomatic_complexity": 1.0})
+
+    def test_pipeline_fails_closed_on_runtime_v2_model(self, tmp_path, monkeypatch):
+        from detector import model as model_module
+        from detector.model import EXTENDED_FEATURE_SCHEMA
+
+        artifact_path = tmp_path / "ext_model.joblib"
+        artifact_path.write_bytes(b"fixture")
+
+        class Estimator:
+            n_features_in_ = 16
+            def predict_proba(self, X):
+                raise AssertionError("Should not be called with 8-feature CodeFeatureVector")
+
+        artifact = {
+            "artifact_format": ARTIFACT_FORMAT_VERSION,
+            "adopted": True,
+            "evaluation_gate_passed": True,
+            "feature_schema_version": "runtime-v2",
+            "feature_schema": EXTENDED_FEATURE_SCHEMA,
+            "classifier_model": Estimator(),
+        }
+        monkeypatch.setattr(model_module, "_SKLEARN_AVAILABLE", True)
+        monkeypatch.setattr(model_module.joblib, "load", lambda _: artifact)
+        settings = Settings(
+            GREENCODE_MODE="live",
+            ML_MODEL_PATH=str(artifact_path),
+            DETECTOR_COMPLEXITY_THRESHOLD=11,
+            DETECTOR_LOOP_DEPTH_THRESHOLD=5,
+        )
+        pipeline = DetectorPipeline(settings=settings)
+        assert pipeline.ml_model.is_loaded is True
+        f = _make_features(cyclomatic_complexity=12, loop_depth=3, has_nested_loops=True)
+        resp = pipeline.run(f)
+        assert resp.is_opportunity is True
+        assert resp.pattern == "R-COMPLEXITY-HIGH"
+        assert resp.confidence_kind == "rule_based"

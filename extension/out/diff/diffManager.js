@@ -57,6 +57,7 @@ class DiffManager {
     // Full-width banners & line highlights for side-by-side diff
     topCornerEnergyDecorationType;
     topCornerInefficientDecorationType;
+    originalRedDecorationType;
     candidateGreenDecorationType;
     getActiveDiffContext() {
         const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
@@ -104,7 +105,17 @@ class DiffManager {
                     margin: '0 0 0 12px',
                 },
             });
-        // Right-side (candidate): green highlight on optimized lines
+        // Left-side (original): red highlight on removed/replaced lines
+        this.originalRedDecorationType =
+            vscode.window.createTextEditorDecorationType({
+                backgroundColor: 'rgba(239, 68, 68, 0.22)',
+                border: '1px solid rgba(239, 68, 68, 0.6)',
+                borderRadius: '3px',
+                isWholeLine: true,
+                overviewRulerColor: '#ef4444',
+                overviewRulerLane: vscode.OverviewRulerLane.Left,
+            });
+        // Right-side (candidate): green highlight on added/modified lines
         this.candidateGreenDecorationType =
             vscode.window.createTextEditorDecorationType({
                 backgroundColor: 'rgba(34, 197, 94, 0.18)',
@@ -113,12 +124,6 @@ class DiffManager {
                 isWholeLine: true,
                 overviewRulerColor: '#22c55e',
                 overviewRulerLane: vscode.OverviewRulerLane.Right,
-                after: {
-                    contentText: '   ✔ GreenCode: Optimized Code',
-                    color: '#4ade80',
-                    fontWeight: '600',
-                    fontStyle: 'normal',
-                },
             });
     }
     provideTextDocumentContent(uri) {
@@ -264,23 +269,23 @@ class DiffManager {
             const hasCarbon = carbon?.is_valid_comparison === true && typeof carbon.carbon_savings_gco2e === 'number';
             const carbonSaved = hasCarbon ? carbon.carbon_savings_gco2e : null;
             if (savedJ >= 0) {
-                leftBannerText = `   ⚠️ Inefficiency: Consumes +${savedJ.toFixed(2)} J excess energy (${badge})`;
+                leftBannerText = `   Inefficiency: Consumes +${savedJ.toFixed(2)} J excess energy (${badge})`;
                 rightBannerText = carbonSaved !== null
-                    ? `   ⚡ Energy Saved: ~${savedJ.toFixed(2)} J | ~${carbonSaved.toFixed(5)} g CO₂e (${badge})`
-                    : `   ⚡ Energy Saved: ~${savedJ.toFixed(2)} J (${badge})`;
+                    ? `   Energy Saved: ~${savedJ.toFixed(2)} J | ~${carbonSaved.toFixed(5)} g CO₂e (${badge})`
+                    : `   Energy Saved: ~${savedJ.toFixed(2)} J (${badge})`;
             }
             else {
-                leftBannerText = `   ⚠️ Energy Regression: Candidate consumes +${Math.abs(savedJ).toFixed(2)} J more (${badge})`;
-                rightBannerText = `   ⚠️ Energy Increase: -${Math.abs(savedJ).toFixed(2)} J (${badge})`;
+                leftBannerText = `   Energy Regression: Candidate consumes +${Math.abs(savedJ).toFixed(2)} J more (${badge})`;
+                rightBannerText = `   Energy Increase: -${Math.abs(savedJ).toFixed(2)} J (${badge})`;
             }
         }
         else if (failureReason === 'Benchmark running…' || (!benchmark && !failureReason)) {
-            leftBannerText = '   ⚠️ Inefficiency: Measuring energy via benchmark…';
-            rightBannerText = '   ⚡ Energy: Measuring candidate consumption…';
+            leftBannerText = '   Inefficiency: Measuring energy via benchmark…';
+            rightBannerText = '   Energy: Measuring candidate consumption…';
         }
         else {
-            leftBannerText = '   ⚠️ Inefficiency: Energy measurement unavailable';
-            rightBannerText = '   ⚡ Energy comparison unavailable';
+            leftBannerText = '   Inefficiency: Energy measurement unavailable';
+            rightBannerText = '   Energy comparison unavailable';
         }
         // Left editor: amber inefficiency warning banner
         const inefficientDecoration = {
@@ -312,33 +317,63 @@ class DiffManager {
             },
             hoverMessage,
         };
-        // Changed lines in candidate code relative to original code
+        // Compute exact added/removed lines using LCS so inserted lines never shift downstream highlights.
         const originalLines = originalFullCode.split('\n');
         const candidateLines = candidateFullCode.split('\n');
-        const changedLineDecorations = [];
-        candidateLines.forEach((line, idx) => {
-            if (idx >= originalLines.length || line !== originalLines[idx]) {
-                changedLineDecorations.push({ range: new vscode.Range(idx, 0, idx, line.length) });
+        const n = originalLines.length;
+        const m = candidateLines.length;
+        const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+        for (let i = n - 1; i >= 0; i--) {
+            for (let j = m - 1; j >= 0; j--) {
+                dp[i][j] = originalLines[i] === candidateLines[j]
+                    ? 1 + dp[i + 1][j + 1]
+                    : Math.max(dp[i + 1][j], dp[i][j + 1]);
             }
-        });
+        }
+        const removedLineDecorations = [];
+        const addedLineDecorations = [];
+        let oi = 0;
+        let ci = 0;
+        while (oi < n && ci < m) {
+            if (originalLines[oi] === candidateLines[ci]) {
+                oi++;
+                ci++;
+            }
+            else if (dp[oi + 1][ci] >= dp[oi][ci + 1]) {
+                removedLineDecorations.push({ range: new vscode.Range(oi, 0, oi, originalLines[oi].length) });
+                oi++;
+            }
+            else {
+                addedLineDecorations.push({ range: new vscode.Range(ci, 0, ci, candidateLines[ci].length) });
+                ci++;
+            }
+        }
+        while (oi < n) {
+            removedLineDecorations.push({ range: new vscode.Range(oi, 0, oi, originalLines[oi].length) });
+            oi++;
+        }
+        while (ci < m) {
+            addedLineDecorations.push({ range: new vscode.Range(ci, 0, ci, candidateLines[ci].length) });
+            ci++;
+        }
         const diffUriStr = diffUri.toString();
         const docUriStr = documentUri.toString();
         const applyNow = () => {
             for (const editor of vscode.window.visibleTextEditors) {
                 const uriStr = editor.document.uri.toString();
                 if (uriStr === diffUriStr) {
-                    // Right editor = candidate
+                    // Right editor = candidate (GREEN only on added/modified lines)
                     editor.setDecorations(this.topCornerEnergyDecorationType, [energyDecoration]);
                     editor.setDecorations(this.topCornerInefficientDecorationType, []);
-                    if (changedLineDecorations.length) {
-                        editor.setDecorations(this.candidateGreenDecorationType, changedLineDecorations);
-                    }
+                    editor.setDecorations(this.originalRedDecorationType, []);
+                    editor.setDecorations(this.candidateGreenDecorationType, addedLineDecorations);
                 }
                 else if (uriStr === docUriStr) {
-                    // Left editor = original
+                    // Left editor = original (RED only on removed/replaced lines)
                     editor.setDecorations(this.topCornerInefficientDecorationType, [inefficientDecoration]);
                     editor.setDecorations(this.topCornerEnergyDecorationType, []);
                     editor.setDecorations(this.candidateGreenDecorationType, []);
+                    editor.setDecorations(this.originalRedDecorationType, removedLineDecorations);
                 }
             }
         };
@@ -526,6 +561,7 @@ class DiffManager {
             if (editor.document.uri.toString() === documentUri.toString()) {
                 editor.setDecorations(this.topCornerEnergyDecorationType, []);
                 editor.setDecorations(this.topCornerInefficientDecorationType, []);
+                editor.setDecorations(this.originalRedDecorationType, []);
                 editor.setDecorations(this.candidateGreenDecorationType, []);
             }
         }
@@ -535,6 +571,7 @@ class DiffManager {
         this.candidateUriByOpportunity.clear();
         this.topCornerEnergyDecorationType.dispose();
         this.topCornerInefficientDecorationType.dispose();
+        this.originalRedDecorationType.dispose();
         this.candidateGreenDecorationType.dispose();
     }
 }

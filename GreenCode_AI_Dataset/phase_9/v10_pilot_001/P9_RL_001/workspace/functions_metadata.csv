@@ -1,0 +1,2 @@
+function_id,category,filename,optimization_pattern
+P9_RL_001,repeated_lookup,original_functions/P9_RL_001.py,PY-REPEATED-DICT-LOOKUP-001

@@ -1,0 +1,15 @@
+{
+  "scripts": "D:\\GreenCode-AI\\GreenCode_AI_Dataset\\scripts",
+  "sizes": [
+    12,
+    120,
+    1200
+  ],
+  "job": {
+    "function_id": "P9_LTS_001",
+    "workload": 0,
+    "input_seed": 914000,
+    "original": "D:\\GreenCode-AI\\GreenCode_AI_Dataset\\phase_9\\families\\list_to_set\\P9_LTS_001.py",
+    "candidate": "D:\\GreenCode-AI\\GreenCode_AI_Dataset\\phase_9\\attempts\\5ca2f5fa-3272-4e28-a711-9cffd6048940\\generated_candidates\\list_to_set\\P9_LTS_001__greencode_demo__PY-MEM-001.py"
+  }
+}

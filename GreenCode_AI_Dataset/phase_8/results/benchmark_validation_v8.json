@@ -1,0 +1,236 @@
+{
+  "status": "passed",
+  "result_rows": 27,
+  "raw_observation_rows": 1242,
+  "experiments": 27,
+  "all_result_statistics_reproduced_from_raw": true,
+  "experiment_checks": [
+    {
+      "experiment_id": "LTS_031-greencode_demo-greencode_demo-PY-MEM-001-w0",
+      "family_id": "LTS_031",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_031-greencode_demo-greencode_demo-PY-MEM-001-w1",
+      "family_id": "LTS_031",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_031-greencode_demo-greencode_demo-PY-MEM-001-w2",
+      "family_id": "LTS_031",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_032-greencode_demo-greencode_demo-PY-MEM-001-w0",
+      "family_id": "LTS_032",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_032-greencode_demo-greencode_demo-PY-MEM-001-w1",
+      "family_id": "LTS_032",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_032-greencode_demo-greencode_demo-PY-MEM-001-w2",
+      "family_id": "LTS_032",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_032-greencode_llm-greencode_llm-PY-MEM-001-w0",
+      "family_id": "LTS_032",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_032-greencode_llm-greencode_llm-PY-MEM-001-w1",
+      "family_id": "LTS_032",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_032-greencode_llm-greencode_llm-PY-MEM-001-w2",
+      "family_id": "LTS_032",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_033-greencode_demo-greencode_demo-PY-MEM-001-w0",
+      "family_id": "LTS_033",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_033-greencode_demo-greencode_demo-PY-MEM-001-w1",
+      "family_id": "LTS_033",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_033-greencode_demo-greencode_demo-PY-MEM-001-w2",
+      "family_id": "LTS_033",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_033-greencode_llm-greencode_llm-PY-MEM-001-w0",
+      "family_id": "LTS_033",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_033-greencode_llm-greencode_llm-PY-MEM-001-w1",
+      "family_id": "LTS_033",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_033-greencode_llm-greencode_llm-PY-MEM-001-w2",
+      "family_id": "LTS_033",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_034-greencode_demo-greencode_demo-PY-MEM-001-w0",
+      "family_id": "LTS_034",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_034-greencode_demo-greencode_demo-PY-MEM-001-w1",
+      "family_id": "LTS_034",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_034-greencode_demo-greencode_demo-PY-MEM-001-w2",
+      "family_id": "LTS_034",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_034-greencode_llm-greencode_llm-PY-MEM-001-w0",
+      "family_id": "LTS_034",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_034-greencode_llm-greencode_llm-PY-MEM-001-w1",
+      "family_id": "LTS_034",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "LTS_034-greencode_llm-greencode_llm-PY-MEM-001-w2",
+      "family_id": "LTS_034",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "NL_033-greencode_llm-greencode_llm-PY-INDEX-001-w0",
+      "family_id": "NL_033",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "NL_033-greencode_llm-greencode_llm-PY-INDEX-001-w1",
+      "family_id": "NL_033",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "NL_033-greencode_llm-greencode_llm-PY-INDEX-001-w2",
+      "family_id": "NL_033",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "NL_035-greencode_llm-greencode_llm-PY-INDEX-001-w0",
+      "family_id": "NL_035",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "NL_035-greencode_llm-greencode_llm-PY-INDEX-001-w1",
+      "family_id": "NL_035",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    },
+    {
+      "experiment_id": "NL_035-greencode_llm-greencode_llm-PY-INDEX-001-w2",
+      "family_id": "NL_035",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "statistics_reproduced_from_raw": true
+    }
+  ],
+  "label_counts": {
+    "IMPROVED": 16,
+    "INCONCLUSIVE": 11
+  },
+  "quality_counts": {
+    "unreliable_relative_iqr": 3,
+    "minimum_batch_below_5ms": 7,
+    "reliable_observations": 19
+  },
+  "interval_method": "existing run_benchmarks.analyse; 10,000 paired-ratio median bootstrap resamples, two-sided 95%; 1.05/0.95 band",
+  "energy_used_as_label": false
+}

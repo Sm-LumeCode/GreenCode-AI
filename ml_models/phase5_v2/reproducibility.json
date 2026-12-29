@@ -1,0 +1,8 @@
+{
+  "python_version": "3.14.0",
+  "sklearn_version": "1.8.0",
+  "pandas_version": "2.3.3",
+  "numpy_version": "2.4.4",
+  "random_seed": 42,
+  "os": "Windows-11-10.0.26300-SP0"
+}

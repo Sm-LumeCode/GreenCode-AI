@@ -1,0 +1,47 @@
+{
+  "protocol_source": "unchanged GreenCode_AI_Dataset/scripts/run_benchmarks.py plus established Phase 9 outer reliability gate",
+  "canonical_benchmark_script_sha256": "f798ae908facc13f463acda2a17891ae5514c8f9a222c4375fd8e2a8af5fdc1a",
+  "canonical_common_script_sha256": "d656159b2357c227abd64f154b29c1bc9a5adb462bf7cb204587bbde96421a05",
+  "canonical_worker_protocol": {
+    "seed": 20261228,
+    "warmup": 3,
+    "repetitions": 20,
+    "target_batch_ns": 5000000,
+    "max_batch": 100000,
+    "bootstrap": 10000,
+    "confidence": 0.95,
+    "improved_above": 1.05,
+    "regressed_below": 0.95,
+    "max_relative_iqr": 0.3,
+    "timeout_s": 300
+  },
+  "python_version": "3.14.0",
+  "operating_system": "Windows-11-10.0.26300-SP0",
+  "cpu_information": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+  "families": {
+    "P9_NL_001": {
+      "candidate_id": "503a4eeb-707a-4b4e-8a0b-afdf610cfcdb",
+      "candidate_sha256": "d8875eae0107426151733dd08e01537bc0ad3bc5a643f1371fb5ce9e9c5f9644",
+      "source_sha256": "02b8700e714f8b0342818283cf189f7a970d44e8537f41fd1253d2a4be2c4eff",
+      "workloads": [
+        8,
+        80,
+        400
+      ]
+    },
+    "P9_RL_001": {
+      "candidate_id": "45c4b71e-3e9b-4277-8730-a9fe54d44878",
+      "candidate_sha256": "2fb6cb45ea1a07fcfae4730368c988e97ddbb478344f0da93d752d9f50fda7dc",
+      "source_sha256": "cbeb99ed1afcdc4fbab96ca72ca088f233ff479990d118906c5f0d5566f4bccc",
+      "workloads": [
+        8,
+        200,
+        2000
+      ]
+    }
+  },
+  "excluded_family": "P9_LI_001",
+  "remeasurement_policy": "none; one measured run per workload, retain all outcomes",
+  "energy_status": "not measured or used",
+  "execution_failures": []
+}

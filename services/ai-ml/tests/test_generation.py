@@ -190,7 +190,7 @@ class TestGroqProviderErrors:
     async def test_candidate_schema_rejects_extras_and_dedents_whole_candidate(self):
         settings = Settings(GREENCODE_MODE="live", GROQ_API_KEY=SecretStr("gsk_valid_key"), _env_file=None)
         provider = GroqProvider(settings)
-        req = GenerateRequest(opportunity_id="opp-dedent", original_code="def f(): pass", pattern="R-LOOP-NESTED")
+        req = GenerateRequest(opportunity_id="opp-dedent", original_code="def f(): pass", pattern="PY-MEM-001")
         content = json.dumps({
             "candidate_code": "    def f():\n        return True",
             "explanation": "Candidate",
@@ -207,7 +207,7 @@ class TestGroqProviderErrors:
         req = GenerateRequest(
             opportunity_id="opp-g1",
             original_code="def f(): pass",
-            pattern="R-LOOP-NESTED",
+            pattern="PY-MEM-001",
         )
         with pytest.raises(ProviderError, match="GROQ_API_KEY is not configured"):
             await provider.generate(req)
@@ -219,7 +219,7 @@ class TestGroqProviderErrors:
         req = GenerateRequest(
             opportunity_id="opp-g2",
             original_code="def f(): pass",
-            pattern="R-LOOP-NESTED",
+            pattern="PY-MEM-001",
         )
         with pytest.raises(ProviderError, match="placeholder value"):
             await provider.generate(req)
@@ -231,7 +231,7 @@ class TestGroqProviderErrors:
         req = GenerateRequest(
             opportunity_id="opp-g3",
             original_code="def f(): pass",
-            pattern="R-LOOP-NESTED",
+            pattern="PY-MEM-001",
         )
         with patch.object(
             httpx.AsyncClient, "post", side_effect=httpx.ConnectError("Connection refused")
@@ -246,7 +246,7 @@ class TestGroqProviderErrors:
         req = GenerateRequest(
             opportunity_id="opp-g4",
             original_code="def f(): pass",
-            pattern="R-LOOP-NESTED",
+            pattern="PY-MEM-001",
         )
         mock_resp = httpx.Response(
             status_code=401,
@@ -268,7 +268,7 @@ class TestGroqProviderErrors:
         req = GenerateRequest(
             opportunity_id="opp-g5",
             original_code="def f(): pass",
-            pattern="R-LOOP-NESTED",
+            pattern="PY-MEM-001",
         )
         mock_resp = httpx.Response(
             status_code=404,
@@ -286,7 +286,7 @@ class TestGroqProviderErrors:
         req = GenerateRequest(
             opportunity_id="opp-g6",
             original_code="def f(): pass",
-            pattern="R-LOOP-NESTED",
+            pattern="PY-MEM-001",
         )
         payload_content = json.dumps({
             "candidate_code": "def f(): return True",
@@ -313,7 +313,7 @@ class TestOllamaProviderErrors:
         req = GenerateRequest(
             opportunity_id="opp-o1",
             original_code="def f(): pass",
-            pattern="R-LOOP-NESTED",
+            pattern="PY-MEM-001",
         )
         with patch.object(
             httpx.AsyncClient, "post", side_effect=httpx.ConnectError("Connection refused")
@@ -331,7 +331,7 @@ class TestOllamaProviderErrors:
         req = GenerateRequest(
             opportunity_id="opp-o2",
             original_code="def f(): pass",
-            pattern="R-LOOP-NESTED",
+            pattern="PY-MEM-001",
         )
         mock_resp = httpx.Response(
             status_code=404,
@@ -350,7 +350,7 @@ class TestOllamaProviderErrors:
         req = GenerateRequest(
             opportunity_id="opp-o3",
             original_code="def f(): pass",
-            pattern="R-LOOP-NESTED",
+            pattern="PY-MEM-001",
         )
         payload_content = json.dumps({
             "optimized_code": "def f(): return 42",

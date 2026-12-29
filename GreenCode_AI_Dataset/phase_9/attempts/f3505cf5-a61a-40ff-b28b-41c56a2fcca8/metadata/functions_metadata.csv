@@ -1,0 +1,2 @@
+function_id,category,filename,optimization_pattern
+P9_LI_001,loop_invariant,original_functions/P9_LI_001.py,PY-INVARIANT-HOIST-001

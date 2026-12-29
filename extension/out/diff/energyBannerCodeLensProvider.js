@@ -66,12 +66,6 @@ const GREEN_DECORATION = vscode.window.createTextEditorDecorationType({
 const GREEN_LINE_DECORATION = vscode.window.createTextEditorDecorationType({
     isWholeLine: true,
     backgroundColor: 'rgba(63, 185, 80, 0.12)',
-    after: {
-        contentText: ' ✔ GreenCode: Optimized',
-        color: 'rgba(63, 185, 80, 0.85)',
-        fontStyle: 'italic',
-        margin: '0 0 0 12px',
-    },
 });
 /** Adds a compact native CodeLens header to each document in a diff editor,
  *  PLUS full-width amber/green inline decorations on line 0 of each pane. */

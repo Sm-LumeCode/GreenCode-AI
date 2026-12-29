@@ -1,0 +1,235 @@
+function_id,candidate_source,candidate_id,transformation,candidate_code_path,candidate_sha256,correctness_status,deterministic_cases,deterministic_failures,review_only_differences,property_result,rejection_reason,existing_static_validator
+LTS_001,greencode_demo,demo-PY-MEM-001,PY-MEM-001,generated_candidates/list_to_set/function_001__greencode_demo__PY-MEM-001.py,aab8e02c09d8b5a9adc998e5a9f6458a9c7b9a88b93181f877788281e842a62c,CORRECTNESS_FAILED,506,506,0,"failed: ([], [])","original returns, candidate raises NameError",passed
+LTS_001,greencode_llm,llm-PY-MEM-001,PY-MEM-001,generated_candidates/list_to_set/function_001__greencode_llm__PY-MEM-001.py,d8b6212ef6942fde79b010ab4eae2a5c82399cd6342ad6fd6e57c644c4832ea7,EXECUTION_FAILED,,,,,"AI_Dataset\scripts\common.py"", line 34, in load
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File ""<frozen importlib._bootstrap_external>"", line 759, in exec_module
+  File ""<frozen importlib._bootstrap_external>"", line 897, in get_code
+  File ""<frozen importlib._bootstrap_external>"", line 827, in source_to_code
+  File ""<frozen importlib._bootstrap>"", line 491, in _call_with_frames_removed
+  File ""D:\GreenCode-AI\GreenCode_AI_Dataset\generated_candidates\list_to_set\function_001__greencode_llm__PY-MEM-001.py"", line 2
+    return [
+IndentationError: unexpected indent
+",failed
+LTS_002,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+LTS_002,greencode_llm,llm-PY-MEM-001,PY-MEM-001,generated_candidates/list_to_set/function_002__greencode_llm__PY-MEM-001.py,802d8883786c3ca8bc5b0838430c550aca06eee118f7ac829721a8686009aa21,EXECUTION_FAILED,,,,,"I_Dataset\scripts\common.py"", line 34, in load
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File ""<frozen importlib._bootstrap_external>"", line 759, in exec_module
+  File ""<frozen importlib._bootstrap_external>"", line 897, in get_code
+  File ""<frozen importlib._bootstrap_external>"", line 827, in source_to_code
+  File ""<frozen importlib._bootstrap>"", line 491, in _call_with_frames_removed
+  File ""D:\GreenCode-AI\GreenCode_AI_Dataset\generated_candidates\list_to_set\function_002__greencode_llm__PY-MEM-001.py"", line 2
+    seen = []
+IndentationError: unexpected indent
+",failed
+LTS_003,greencode_llm,llm-PY-MEM-001,PY-MEM-001,generated_candidates/list_to_set/function_003__greencode_llm__PY-MEM-001.py,cedeb8df705c08ec9be783cb47ef42aa4df890272425598b7269b4219b4411ce,EXECUTION_FAILED,,,,,"tstrap_external>"", line 759, in exec_module
+  File ""<frozen importlib._bootstrap_external>"", line 897, in get_code
+  File ""<frozen importlib._bootstrap_external>"", line 827, in source_to_code
+  File ""<frozen importlib._bootstrap>"", line 491, in _call_with_frames_removed
+  File ""D:\GreenCode-AI\GreenCode_AI_Dataset\generated_candidates\list_to_set\function_003__greencode_llm__PY-MEM-001.py"", line 2
+    return [word for word in sentence.lower().split() if word not in stopwords]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+",failed
+LTS_004,greencode_demo,demo-PY-MEM-001,PY-MEM-001,generated_candidates/list_to_set/function_004__greencode_demo__PY-MEM-001.py,839aadf9baf2ac0d204fc0796368e1eba27663008649ba297244a011e761c7ed,CORRECTNESS_FAILED,519,6,1,"failed: (None, None)","different return value; exception type changes from AttributeError to TypeError; original returns, candidate raises TypeError",passed
+LTS_004,greencode_llm,llm-PY-MEM-001,PY-MEM-001,generated_candidates/list_to_set/function_004__greencode_llm__PY-MEM-001.py,418f3240b933ffbf595dbad3c7f03bfeec6aded20ec1b0e62cff4558e5bf025f,EXECUTION_FAILED,,,,,"date_impl"")
+  File ""D:\GreenCode-AI\GreenCode_AI_Dataset\scripts\common.py"", line 34, in load
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File ""<frozen importlib._bootstrap_external>"", line 763, in exec_module
+  File ""<frozen importlib._bootstrap>"", line 491, in _call_with_frames_removed
+  File ""D:\GreenCode-AI\GreenCode_AI_Dataset\generated_candidates\list_to_set\function_004__greencode_llm__PY-MEM-001.py"", line 1, in <module>
+    completed_set = set(completed)
+                        ^^^^^^^^^
+NameError: name 'completed' is not defined. Did you mean: 'complex'?
+",failed
+LTS_004,handwritten_reference,v1,"Build a set of completed courses once, before both loops",generated_candidates/list_to_set/function_004__handwritten_reference.py,f20b4770b0fd57c2abaf9a827f25da892cc1f29547df5a8d4e1525b0e4ec9f3b,CORRECTNESS_FAILED,519,6,1,"failed: (None, None)","different return value; exception type changes from AttributeError to TypeError; original returns, candidate raises TypeError",passed
+LTS_005,greencode_demo,demo-PY-MEM-001,PY-MEM-001,generated_candidates/list_to_set/function_005__greencode_demo__PY-MEM-001.py,46771fff4338e2e24d9eb8095a64d5773f9d45809bf1c5e034ff903b1fe1d917,CORRECTNESS_FAILED,506,0,0,"failed: ([{'ip': ''}], '12')",different return value,passed
+LTS_005,greencode_llm,llm-PY-MEM-001,PY-MEM-001,generated_candidates/list_to_set/function_005__greencode_llm__PY-MEM-001.py,5686bbd48b056236527644f58423f3ca1ebd6237106102d968094056d6d91fa5,CORRECTNESS_FAILED,506,0,0,"failed: ([{'ip': ''}], '12')",different return value,passed
+LTS_006,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+LTS_006,greencode_llm,llm-PY-MEM-001,PY-MEM-001,generated_candidates/list_to_set/function_006__greencode_llm__PY-MEM-001.py,8b0aa3438ab8db79c9aa658938494dd45fb54f8d4160a7192bb743b84c6b0d9f,EXECUTION_FAILED,,,,,", line 34, in load
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File ""<frozen importlib._bootstrap_external>"", line 759, in exec_module
+  File ""<frozen importlib._bootstrap_external>"", line 897, in get_code
+  File ""<frozen importlib._bootstrap_external>"", line 827, in source_to_code
+  File ""<frozen importlib._bootstrap>"", line 491, in _call_with_frames_removed
+  File ""D:\GreenCode-AI\GreenCode_AI_Dataset\generated_candidates\list_to_set\function_006__greencode_llm__PY-MEM-001.py"", line 10
+    return visited
+    ^^^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+",failed
+LTS_007,greencode_demo,demo-PY-MEM-001,PY-MEM-001,generated_candidates/list_to_set/function_007__greencode_demo__PY-MEM-001.py,c79b5c89901fa383359ddb93a2ee9c374f32ce3fc81f03c25e9868e0ce447cfb,CORRECTNESS_FAILED,507,1,0,"failed: ([''], 'ab')","different return value; original returns, candidate raises TypeError",passed
+LTS_007,greencode_llm,llm-PY-MEM-001,PY-MEM-001,generated_candidates/list_to_set/function_007__greencode_llm__PY-MEM-001.py,f27f9b822b2d187d829126cf5652d8a72da3ef6ae0ed3aeec43b68e0ae250c75,CORRECTNESS_FAILED,507,1,0,"failed: ([''], 'ab')","different return value; original returns, candidate raises TypeError",passed
+LTS_008,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+LTS_009,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+LTS_009,greencode_llm,llm-PY-MEM-001,PY-MEM-001,generated_candidates/list_to_set/function_009__greencode_llm__PY-MEM-001.py,144e9feed57a6dbd72f07783f5e2794ab70070203e6ca26256355663ea8a8e77,EXECUTION_FAILED,,,,,"mon.py"", line 34, in load
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File ""<frozen importlib._bootstrap_external>"", line 759, in exec_module
+  File ""<frozen importlib._bootstrap_external>"", line 897, in get_code
+  File ""<frozen importlib._bootstrap_external>"", line 827, in source_to_code
+  File ""<frozen importlib._bootstrap>"", line 491, in _call_with_frames_removed
+  File ""D:\GreenCode-AI\GreenCode_AI_Dataset\generated_candidates\list_to_set\function_009__greencode_llm__PY-MEM-001.py"", line 8
+    return tags
+    ^^^^^^^^^^^
+SyntaxError: 'return' outside function
+",failed
+LTS_010,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+NL_001,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+NL_001,greencode_llm,llm-PY-INDEX-001,PY-INDEX-001,generated_candidates/nested_loops/function_001__greencode_llm__PY-INDEX-001.py,853c98299760ac6ff8b15f963a6e04eb2c88ba1e2be1d93c889cbeadea2e2d81,CORRECTNESS_FAILED,528,103,2,"failed: (Gen([]), 0)","different return value; original raises TypeError, candidate returns a value; original returns, candidate raises TypeError",passed
+NL_001,handwritten_reference,v1,Map values to their indices; preserve output order,generated_candidates/nested_loops/function_001__handwritten_reference.py,a41b6ec5d7df76925470877f48d9c240b33044fa91a6f73bf2da078cd426822d,CORRECTNESS_FAILED,528,10,2,"failed: (Gen([]), 0)","different return value; original raises TypeError, candidate returns a value; original returns, candidate raises TypeError",passed
+NL_002,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+NL_002,greencode_llm,llm-PY-INDEX-001,PY-INDEX-001,generated_candidates/nested_loops/function_002__greencode_llm__PY-INDEX-001.py,47e5d7ba91b85d11ec9e9b31146c521b1e00d812344b6d0ced70baedaed9070d,EXECUTION_FAILED,,,,,", line 34, in load
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File ""<frozen importlib._bootstrap_external>"", line 759, in exec_module
+  File ""<frozen importlib._bootstrap_external>"", line 897, in get_code
+  File ""<frozen importlib._bootstrap_external>"", line 827, in source_to_code
+  File ""<frozen importlib._bootstrap>"", line 491, in _call_with_frames_removed
+  File ""D:\GreenCode-AI\GreenCode_AI_Dataset\generated_candidates\nested_loops\function_002__greencode_llm__PY-INDEX-001.py"", line 8
+    return joined
+    ^^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+",failed
+NL_003,greencode_demo,demo-PY-DUPLICATE-SET-001,PY-DUPLICATE-SET-001,generated_candidates/nested_loops/function_003__greencode_demo__PY-DUPLICATE-SET-001.py,25e4063ede772a6e137eff2f99c16a20ac43083c2a5c1c53975a1fd53f22c666,CORRECTNESS_FAILED,507,323,0,"failed: ([('a', 0, 0), ('a', 0, 0)],)","different return value; original returns, candidate raises NameError",passed
+NL_003,greencode_llm,llm-PY-INDEX-001,PY-INDEX-001,generated_candidates/nested_loops/function_003__greencode_llm__PY-INDEX-001.py,99c914bb4540ab13fb82a83708d23feb35a929471fa34c234aa5ca22be0c007e,CORRECTNESS_FAILED,507,244,0,"failed: ([('a', 0, 1), ('a', 0, 0)],)",different return value,passed
+NL_004,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+NL_004,handwritten_reference,v1,Iterate rows against zip(*b) columns; asymptotic cost is unchanged,generated_candidates/nested_loops/function_004__handwritten_reference.py,d91fed6308f4243581f7157b0c32f1220b65432da4176cf3525ec5db71c76070,CORRECTNESS_FAILED,506,0,0,"failed: ([[0], []], [[0]])","original raises IndexError, candidate returns a value",passed
+NL_005,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+NL_005,greencode_llm,llm-PY-INDEX-001,PY-INDEX-001,,,GENERATION_FAILED,,,,,"refused: The requested optimization refers to building an ID index with specific semantics (using dict.setdefault and preserving first occurrence). The target code provided is a function to find the farthest pair of points, which does not involve ID indexing. Since the transformation cannot be safely applied",
+NL_006,greencode_demo,demo-PY-DUPLICATE-SET-001,PY-DUPLICATE-SET-001,generated_candidates/nested_loops/function_006__greencode_demo__PY-DUPLICATE-SET-001.py,89a821752f4b3875bd403f78580d1782a096309854457e0d2d6df5c457ad9cc9,CORRECTNESS_FAILED,507,472,0,"failed: ([0],)","different return value; original returns, candidate raises NameError",passed
+NL_006,greencode_llm,llm-PY-INDEX-001,PY-INDEX-001,generated_candidates/nested_loops/function_006__greencode_llm__PY-INDEX-001.py,e78d153a7061157527959740b8edef1112edc16674b8433c21bd8efca5736216,CORRECTNESS_FAILED,507,472,0,"failed: ([0],)","original returns, candidate raises NameError",passed
+NL_007,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+NL_007,greencode_llm,llm-PY-INDEX-001,PY-INDEX-001,generated_candidates/nested_loops/function_007__greencode_llm__PY-INDEX-001.py,e235ea2c3a73de02c059e644fb37ae29bf9bb27e24c096b4a432613f06294b02,EXECUTION_FAILED,,,,,"in load
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File ""<frozen importlib._bootstrap_external>"", line 759, in exec_module
+  File ""<frozen importlib._bootstrap_external>"", line 897, in get_code
+  File ""<frozen importlib._bootstrap_external>"", line 827, in source_to_code
+  File ""<frozen importlib._bootstrap>"", line 491, in _call_with_frames_removed
+  File ""D:\GreenCode-AI\GreenCode_AI_Dataset\generated_candidates\nested_loops\function_007__greencode_llm__PY-INDEX-001.py"", line 18
+    return assignments
+    ^^^^^^^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+",failed
+NL_008,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+NL_009,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+NL_009,greencode_llm,llm-PY-INDEX-001,PY-INDEX-001,generated_candidates/nested_loops/function_009__greencode_llm__PY-INDEX-001.py,8a554685305cacd994c5b135fcf42f952c0f11027f06e68bed6fbb156fc6132e,EXECUTION_FAILED,,,,," in load
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File ""<frozen importlib._bootstrap_external>"", line 759, in exec_module
+  File ""<frozen importlib._bootstrap_external>"", line 897, in get_code
+  File ""<frozen importlib._bootstrap_external>"", line 827, in source_to_code
+  File ""<frozen importlib._bootstrap>"", line 491, in _call_with_frames_removed
+  File ""D:\GreenCode-AI\GreenCode_AI_Dataset\generated_candidates\nested_loops\function_009__greencode_llm__PY-INDEX-001.py"", line 5
+    return suggestions
+    ^^^^^^^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+",failed
+NL_010,greencode_demo,demo-PY-DUPLICATE-SET-001,PY-DUPLICATE-SET-001,generated_candidates/nested_loops/function_010__greencode_demo__PY-DUPLICATE-SET-001.py,fed88f894cbf20f86a64de11742203abaa5ddcf4916a32599c00c26a3e1eea93,CORRECTNESS_FAILED,505,402,0,"failed: (['', ''],)","different return value; original returns, candidate raises NameError",passed
+NL_010,greencode_llm,llm-PY-INDEX-001,PY-INDEX-001,generated_candidates/nested_loops/function_010__greencode_llm__PY-INDEX-001.py,049836cdfec3b37cf0f7be7bc2a20b19bb535474f90f7757cd8cf85a3aa15b1d,CORRECTNESS_FAILED,505,202,0,"failed: (['', 'a', '', '', 'a'],)",different return value,passed
+LI_001,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+LI_001,greencode_llm,llm-PY-INVARIANT-HOIST-001,PY-INVARIANT-HOIST-001,generated_candidates/loop_invariant/function_001__greencode_llm__PY-INVARIANT-HOIST-001.py,185bb6c2055abb83932ca45a6116fcbe4eb4cd5f5c4dd10a004b6920a258e83f,CORRECTNESS_FAILED,528,59,0,"failed: ([],)","different return value; original returns, candidate raises ValueError",passed
+LI_001,handwritten_reference,v1,"Compute max(scores) once, guarded against empty input",generated_candidates/loop_invariant/function_001__handwritten_reference.py,c93f5a709e62b5f9ef13dd034f36e9e8017cdaebee6489c7f62de5a73539f292,CORRECTNESS_FAILED,528,5,0,"failed: (None,)","different return value; original raises TypeError, candidate returns a value; original returns, candidate raises ValueError",passed
+LI_002,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+LI_002,greencode_llm,llm-PY-INVARIANT-HOIST-001,PY-INVARIANT-HOIST-001,generated_candidates/loop_invariant/function_002__greencode_llm__PY-INVARIANT-HOIST-001.py,5652deba1943a12318aa7f6f116d92d1d24e906026d350a3188c5fdf285a9d86,CORRECTNESS_FAILED,506,2,0,"failed: ([], {}, 'EUR', 0)","original returns, candidate raises KeyError",passed
+LI_003,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+LI_004,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+LI_004,greencode_llm,llm-PY-INVARIANT-HOIST-001,PY-INVARIANT-HOIST-001,,,GENERATION_FAILED,,,,,"refused: The requested transformation refers to a 'surcharge_rate sum expression' and an 'orders loop', which do not exist in the provided target code. Therefore the transformation cannot be safely applied. No changes are made.",
+LI_005,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+LI_005,greencode_llm,llm-PY-INVARIANT-HOIST-001,PY-INVARIANT-HOIST-001,generated_candidates/loop_invariant/function_005__greencode_llm__PY-INVARIANT-HOIST-001.py,40a345df5c4e81d1db72254f59ad3eca87e59d16f844e08d24dcf87d2de553a5,CORRECTNESS_FAILED,507,44,0,"failed: ([],)","original returns, candidate raises ZeroDivisionError",passed
+LI_005,handwritten_reference,v1,"Compute the mean once, only when readings is non-empty",generated_candidates/loop_invariant/function_005__handwritten_reference.py,3c055c1414138fbca266d6875865d5bf6e6055417ba198411635e1c50eabb1d8,CORRECTNESS_FAILED,507,1,0,no failure in up to 1500 examples,"original raises TypeError, candidate returns a value",passed
+LI_006,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+LI_007,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+LI_007,greencode_llm,llm-PY-INVARIANT-HOIST-001,PY-INVARIANT-HOIST-001,generated_candidates/loop_invariant/function_007__greencode_llm__PY-INVARIANT-HOIST-001.py,2b07119b07cf4116969d3aa6f7d988a4694ab613927358f0c001f27e104c4d1b,CORRECTNESS_FAILED,508,4,0,"failed: ([], 0, 259)","original returns, candidate raises ZeroDivisionError",passed
+LI_008,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+LI_009,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+LI_009,greencode_llm,llm-PY-INVARIANT-HOIST-001,PY-INVARIANT-HOIST-001,generated_candidates/loop_invariant/function_009__greencode_llm__PY-INVARIANT-HOIST-001.py,f825a3c82ecf6eb059814a08369977443cbffca062fb59e528b04ec344a7a15d,EXECUTION_FAILED,,,,,"ad
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File ""<frozen importlib._bootstrap_external>"", line 759, in exec_module
+  File ""<frozen importlib._bootstrap_external>"", line 897, in get_code
+  File ""<frozen importlib._bootstrap_external>"", line 827, in source_to_code
+  File ""<frozen importlib._bootstrap>"", line 491, in _call_with_frames_removed
+  File ""D:\GreenCode-AI\GreenCode_AI_Dataset\generated_candidates\loop_invariant\function_009__greencode_llm__PY-INVARIANT-HOIST-001.py"", line 8
+    return accepted
+    ^^^^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+",failed
+LI_009,handwritten_reference,v1,Compute the limit once; keep the callback inside the loop,generated_candidates/loop_invariant/function_009__handwritten_reference.py,531a3858b229c876b097a05cc3e78ed23ffdd1eb617698366688523659c165c9,CORRECTNESS_FAILED,516,3,0,"failed: ([0, 0], {'limits': {'max': 1}, 'scale': -1}, Callback('raise_scale'))","different return value; original raises KeyError, candidate returns a value",passed
+LI_010,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+LI_010,greencode_llm,llm-PY-INVARIANT-HOIST-001,PY-INVARIANT-HOIST-001,generated_candidates/loop_invariant/function_010__greencode_llm__PY-INVARIANT-HOIST-001.py,bd950c538f36795fea89fa931d227f10be4acf32e3b16cafe3065ebf77a1ec01,CORRECTNESS_FAILED,507,507,0,"failed: ([0], [])","original returns, candidate raises NameError",passed
+RL_001,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+RL_001,greencode_llm,llm-PY-CATEGORY-COUNT-001,PY-CATEGORY-COUNT-001,generated_candidates/repeated_lookup/function_001__greencode_llm__PY-CATEGORY-COUNT-001.py,798ecbcba522d081d72ea8c33aa5eae0eeacfb63375a7e38f0df510a97e66108,EXECUTION_FAILED,,,,," spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File ""<frozen importlib._bootstrap_external>"", line 759, in exec_module
+  File ""<frozen importlib._bootstrap_external>"", line 897, in get_code
+  File ""<frozen importlib._bootstrap_external>"", line 827, in source_to_code
+  File ""<frozen importlib._bootstrap>"", line 491, in _call_with_frames_removed
+  File ""D:\GreenCode-AI\GreenCode_AI_Dataset\generated_candidates\repeated_lookup\function_001__greencode_llm__PY-CATEGORY-COUNT-001.py"", line 4
+    return frequencies
+    ^^^^^^^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+",failed
+RL_001,handwritten_reference,v1,Count in one pass with a dict or collections.Counter,generated_candidates/repeated_lookup/function_001__handwritten_reference.py,315fe67a7d221378d00dd0151ffda1913ce567b36245b7c69b8ac7c5908df345,CORRECTNESS_FAILED,517,3,0,"failed: (Gen([0]),)","original raises AttributeError, candidate returns a value",passed
+RL_002,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+RL_003,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+RL_003,greencode_llm,llm-PY-CATEGORY-COUNT-001,PY-CATEGORY-COUNT-001,generated_candidates/repeated_lookup/function_003__greencode_llm__PY-CATEGORY-COUNT-001.py,506ac1b707381ce7eced908f4287e315362f65342ad03530d23305eb9d424ae3,CORRECTNESS_FAILED,506,3,0,"failed: ([('', 1)], [('', 1), ('', 2)])","different return value; original returns, candidate raises TypeError",passed
+RL_004,greencode_demo,demo-PY-MEM-001,PY-MEM-001,generated_candidates/repeated_lookup/function_004__greencode_demo__PY-MEM-001.py,af0d34efefdba3215c97004e86310dabe52b6d5b7b143b801acbc3d4f54b9f41,CORRECTNESS_FAILED,506,445,0,"failed: ([''], [])","exception type changes from TypeError to NameError; original returns, candidate raises NameError",passed
+RL_004,greencode_llm,llm-PY-CATEGORY-COUNT-001,PY-CATEGORY-COUNT-001,generated_candidates/repeated_lookup/function_004__greencode_llm__PY-CATEGORY-COUNT-001.py,a71319c98af21e2a9a2d190cc9383d012faa0cf03c1db891ba7b0aa37ba8b622,EXECUTION_FAILED,,,,,"in load
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File ""<frozen importlib._bootstrap_external>"", line 759, in exec_module
+  File ""<frozen importlib._bootstrap_external>"", line 897, in get_code
+  File ""<frozen importlib._bootstrap_external>"", line 827, in source_to_code
+  File ""<frozen importlib._bootstrap>"", line 491, in _call_with_frames_removed
+  File ""D:\GreenCode-AI\GreenCode_AI_Dataset\generated_candidates\repeated_lookup\function_004__greencode_llm__PY-CATEGORY-COUNT-001.py"", line 10
+    return rates
+    ^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+",failed
+RL_004,handwritten_reference,v1,"Tally sessions per student once, counting each session at most once",generated_candidates/repeated_lookup/function_004__handwritten_reference.py,f3209945cfd893ace82defb0783d504aa746f5a107c6aa7e8bb350e01b976f9c,CORRECTNESS_FAILED,506,1,0,no failure in up to 1500 examples,"original raises TypeError, candidate returns a value",passed
+RL_005,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+RL_006,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+RL_006,greencode_llm,llm-PY-CATEGORY-COUNT-001,PY-CATEGORY-COUNT-001,generated_candidates/repeated_lookup/function_006__greencode_llm__PY-CATEGORY-COUNT-001.py,d2aa9c255a00e6cfe6c0ad718a4e48aa922c12f731344fa970bc585013642517,EXECUTION_FAILED,,,,,"th, name, ""candidate_impl"")
+  File ""D:\GreenCode-AI\GreenCode_AI_Dataset\scripts\common.py"", line 34, in load
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File ""<frozen importlib._bootstrap_external>"", line 763, in exec_module
+  File ""<frozen importlib._bootstrap>"", line 491, in _call_with_frames_removed
+  File ""D:\GreenCode-AI\GreenCode_AI_Dataset\generated_candidates\repeated_lookup\function_006__greencode_llm__PY-CATEGORY-COUNT-001.py"", line 1, in <module>
+    for player, points in events:
+                          ^^^^^^
+NameError: name 'events' is not defined
+",failed
+RL_007,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+RL_007,handwritten_reference,v1,Build a score-to-first-rank dict from the sorted list,generated_candidates/repeated_lookup/function_007__handwritten_reference.py,edbabe368652823cb9e22ba865fb7819f0fd68897ffa1e3c7ca4eb002a37d78b,CORRECTNESS_FAILED,506,1,0,no failure in up to 1500 examples,different return value,passed
+RL_008,greencode_demo,demo-PY-MEM-001,PY-MEM-001,generated_candidates/repeated_lookup/function_008__greencode_demo__PY-MEM-001.py,c447bfe9823f19dd1c98a66c02d6fd5b75c437656d17893ffb09c919b7bccdb3,NEEDS_REVIEW,505,0,1,no failure in up to 1500 examples,exception message differs,passed
+RL_008,greencode_llm,llm-PY-CATEGORY-COUNT-001,PY-CATEGORY-COUNT-001,generated_candidates/repeated_lookup/function_008__greencode_llm__PY-CATEGORY-COUNT-001.py,a4815b03db27256ebd8394d9a2fec96b0fb235645584b4ff528121f816eac722,EXECUTION_FAILED,,,,,"andidate_impl"")
+  File ""D:\GreenCode-AI\GreenCode_AI_Dataset\scripts\common.py"", line 34, in load
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File ""<frozen importlib._bootstrap_external>"", line 763, in exec_module
+  File ""<frozen importlib._bootstrap>"", line 491, in _call_with_frames_removed
+  File ""D:\GreenCode-AI\GreenCode_AI_Dataset\generated_candidates\repeated_lookup\function_008__greencode_llm__PY-CATEGORY-COUNT-001.py"", line 1, in <module>
+    name_to_qty = dict(zip(names, quantities))
+                           ^^^^^
+NameError: name 'names' is not defined
+",failed
+RL_008,handwritten_reference,v1,Build a name-to-quantity dict keeping the first occurrence,generated_candidates/repeated_lookup/function_008__handwritten_reference.py,be0bdce2e9ee959d12c800caa5c6bbfaa7bd6a03afe2864d3eb54df4cb567362,CORRECTNESS_FAILED,505,0,0,"failed: ([('', 0)], [''], [])","original raises IndexError, candidate returns a value",passed
+RL_009,no_candidate,none,,,,NO_CANDIDATE,,,,,demo provider produced no change,
+RL_010,greencode_demo,demo-PY-DUPLICATE-SET-001,PY-DUPLICATE-SET-001,generated_candidates/repeated_lookup/function_010__greencode_demo__PY-DUPLICATE-SET-001.py,b3a26c49103395f683fd8d68149e2c531b76ae3912ac07abf31fcffd0d3f3ed2,CORRECTNESS_FAILED,505,476,0,"failed: ([('x', 0)],)","different return value; original returns, candidate raises NameError",passed
+RL_010,greencode_llm,llm-PY-CATEGORY-COUNT-001,PY-CATEGORY-COUNT-001,generated_candidates/repeated_lookup/function_010__greencode_llm__PY-CATEGORY-COUNT-001.py,f75029e6222c104fb7cc904fc3c6be5fca237e19d22f9bb25bb374a8b1b5419d,EXECUTION_FAILED,,,,,"ad
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File ""<frozen importlib._bootstrap_external>"", line 759, in exec_module
+  File ""<frozen importlib._bootstrap_external>"", line 897, in get_code
+  File ""<frozen importlib._bootstrap_external>"", line 827, in source_to_code
+  File ""<frozen importlib._bootstrap>"", line 491, in _call_with_frames_removed
+  File ""D:\GreenCode-AI\GreenCode_AI_Dataset\generated_candidates\repeated_lookup\function_010__greencode_llm__PY-CATEGORY-COUNT-001.py"", line 6
+    return balances
+    ^^^^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+",failed

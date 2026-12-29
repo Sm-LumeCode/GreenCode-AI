@@ -1,0 +1,23 @@
+{
+  "attempt_id": "6f140ae0-b863-48d8-bd6f-8cffbc663727",
+  "family_id": "P9_LI_001",
+  "original_source_sha256": "2e173dde0b574e1728b27e6c0ff9d463d4bcd99e1afcb49d9f69c20ad9c220ce",
+  "contract_version": "1.0",
+  "contract_sha256": "ddeebefcfb710e10393e17c4bd8a904a9b3d0c9410f5ca904470468077599f3f",
+  "pattern_id": "PY-INVARIANT-HOIST-001",
+  "prompt_version": "canonical-generator/provider-version-recorded-at-call",
+  "retrieved_example_ids": [],
+  "provider": "canonical DemoProvider",
+  "model": null,
+  "request_id": "collect-P9_LI_001-6f140ae0-b863-48d8-bd6f-8cffbc663727",
+  "response_id": null,
+  "retry_history": [],
+  "preflight": "Rejected: canonical provider recipe is hard-coded to surcharge_rate/orders arithmetic. No task-compatible invariant-hoist route exists.",
+  "attempt_root": "attempts/6f140ae0-b863-48d8-bd6f-8cffbc663727",
+  "status": "REJECTED_PATTERN_MISMATCH",
+  "generation_status": "rejected_before_provider",
+  "failure_reason": "Rejected: canonical provider recipe is hard-coded to surcharge_rate/orders arithmetic. No task-compatible invariant-hoist route exists.",
+  "prompt_payload": null,
+  "complete_response": null,
+  "candidate_sha256": null
+}

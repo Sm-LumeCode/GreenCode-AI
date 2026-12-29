@@ -1,0 +1,54 @@
+{
+  "experiment_count": 3,
+  "raw_record_count": 138,
+  "checks_passed": 55,
+  "checks_failed": [],
+  "experiments": [
+    {
+      "experiment_id": "P9_LTS_001-5ca2f5fa-3272-4e28-a711-9cffd6048940-w0-r0",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "median_paired_speedup_recomputed": 0.9792635895801305,
+      "ci95_recomputed": [
+        0.9314492590850426,
+        1.094423988785254
+      ],
+      "min_measured_batch_ms_recomputed": 5.0456,
+      "max_relative_iqr_recomputed": 0.237150654855383,
+      "reliability_pass": true,
+      "outcome": "UNCERTAIN"
+    },
+    {
+      "experiment_id": "P9_LTS_001-5ca2f5fa-3272-4e28-a711-9cffd6048940-w1-r0",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "median_paired_speedup_recomputed": 2.2189752408712047,
+      "ci95_recomputed": [
+        1.9948620208167178,
+        2.3673805788993043
+      ],
+      "min_measured_batch_ms_recomputed": 5.0429,
+      "max_relative_iqr_recomputed": 0.23098002481491522,
+      "reliability_pass": true,
+      "outcome": "IMPROVED"
+    },
+    {
+      "experiment_id": "P9_LTS_001-5ca2f5fa-3272-4e28-a711-9cffd6048940-w2-r0",
+      "raw_records": 46,
+      "warmup_pairs": 3,
+      "measured_pairs": 20,
+      "median_paired_speedup_recomputed": 11.760911364526345,
+      "ci95_recomputed": [
+        11.117059454185842,
+        12.253787221200078
+      ],
+      "min_measured_batch_ms_recomputed": 6.8101,
+      "max_relative_iqr_recomputed": 0.20128339919515648,
+      "reliability_pass": true,
+      "outcome": "IMPROVED"
+    }
+  ],
+  "overall_pass": true
+}

@@ -46,21 +46,15 @@ class DiagnosticsManager {
     constructor() {
         this.diagnosticCollection =
             vscode.languages.createDiagnosticCollection('greencode');
-        // Bold visible amber/orange background highlight for inefficient code
+        // Red background highlight for inefficient code
         this.warningDecorationType =
             vscode.window.createTextEditorDecorationType({
-                backgroundColor: 'rgba(234, 88, 12, 0.35)',
-                border: '1.5px solid rgba(234, 88, 12, 0.95)',
+                backgroundColor: 'rgba(239, 68, 68, 0.22)',
+                border: '1px solid rgba(239, 68, 68, 0.65)',
                 borderRadius: '3px',
                 isWholeLine: true,
-                overviewRulerColor: '#ea580c',
+                overviewRulerColor: '#ef4444',
                 overviewRulerLane: vscode.OverviewRulerLane.Right,
-                after: {
-                    contentText: '   ▲ GreenCode: Inefficient Code Detected',
-                    color: '#fb923c',
-                    fontWeight: 'bold',
-                    fontStyle: 'normal',
-                },
             });
         // Top-of-file corner badge showing energy savings
         this.topCornerEnergyDecorationType =
@@ -141,15 +135,16 @@ class DiagnosticsManager {
         this.diagnosticCollection.set(document.uri, diagnostics);
         this.decorationMap.set(docKey, highlightRanges);
         this.energyBadgeMap.set(docKey, cornerBadges);
-        // Apply visible highlights and top corner energy badge to all matching visible editors
+        // Apply visible highlights and top corner energy badge to matching real file editors only
         for (const editor of vscode.window.visibleTextEditors) {
-            if (editor.document.uri.fsPath.toLowerCase() === docKey) {
+            if (editor.document.uri.scheme === 'file' && editor.document.uri.fsPath.toLowerCase() === docKey) {
                 editor.setDecorations(this.warningDecorationType, highlightRanges);
                 editor.setDecorations(this.topCornerEnergyDecorationType, cornerBadges);
             }
         }
-        // Also explicitly apply to active editor if it matches
+        // Also explicitly apply to active editor if it matches a real file
         if (vscode.window.activeTextEditor &&
+            vscode.window.activeTextEditor.document.uri.scheme === 'file' &&
             vscode.window.activeTextEditor.document.uri.fsPath.toLowerCase() === docKey) {
             vscode.window.activeTextEditor.setDecorations(this.warningDecorationType, highlightRanges);
             vscode.window.activeTextEditor.setDecorations(this.topCornerEnergyDecorationType, cornerBadges);
@@ -180,13 +175,18 @@ class DiagnosticsManager {
         this.decorationMap.set(docKey, highlightRanges);
         this.energyBadgeMap.delete(docKey);
         for (const editor of vscode.window.visibleTextEditors) {
-            if (editor.document.uri.fsPath.toLowerCase() === docKey) {
+            if (editor.document.uri.scheme === 'file' && editor.document.uri.fsPath.toLowerCase() === docKey) {
                 editor.setDecorations(this.warningDecorationType, highlightRanges);
                 editor.setDecorations(this.topCornerEnergyDecorationType, []);
             }
         }
     }
     applyDecorations(editor) {
+        if (editor.document.uri.scheme !== 'file') {
+            editor.setDecorations(this.warningDecorationType, []);
+            editor.setDecorations(this.topCornerEnergyDecorationType, []);
+            return;
+        }
         const docKey = editor.document.uri.fsPath.toLowerCase();
         const ranges = this.decorationMap.get(docKey);
         if (ranges && ranges.length > 0) {

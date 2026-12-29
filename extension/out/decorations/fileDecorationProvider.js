@@ -58,9 +58,8 @@ class GreenCodeFileDecorationProvider {
         for (const [filePath, result] of Object.entries(files)) {
             const fileKey = path.resolve(filePath).toLowerCase();
             if (result.opportunities_count > 0) {
-                // Decorate the file with an energy bottleneck badge
+                // Decorate the file with an energy bottleneck highlight (no emoji badge)
                 this.decorations.set(fileKey, {
-                    badge: '⚡',
                     tooltip: `GreenCode AI: ${result.opportunities_count} computational bottleneck(s) detected`,
                     color: new vscode.ThemeColor('charts.orange'),
                 });
@@ -70,7 +69,6 @@ class GreenCodeFileDecorationProvider {
                     const parentKey = parentDir.toLowerCase();
                     if (!this.decorations.has(parentKey)) {
                         this.decorations.set(parentKey, {
-                            badge: '⚡',
                             tooltip: 'GreenCode AI: Contains code with computational bottlenecks',
                             color: new vscode.ThemeColor('charts.orange'),
                         });
@@ -123,7 +121,6 @@ class GreenCodeFileDecorationProvider {
         }
         else {
             this.decorations.set(key, {
-                badge: '⚡',
                 tooltip: `GreenCode AI: ${remainingOpportunities} computational bottleneck(s) remaining`,
                 color: new vscode.ThemeColor('charts.orange'),
             });

@@ -137,6 +137,8 @@ class GenerateRequest(BaseModel):
     original_code: str
     language: str = "python"
     pattern: str
+    pattern_version: Optional[str] = None
+    contract_version: Optional[str] = None
     provider: Optional[ProviderName] = None
     model: Optional[str] = None
     category: Optional[str] = None
@@ -184,6 +186,13 @@ class CandidateResponse(BaseModel):
     value_kind: ValueKindType = ValueKind.UNAVAILABLE
     status: str = "ok"
     refusal: Optional[str] = None
+    pattern_id: Optional[str] = None
+    pattern_version: Optional[str] = None
+    contract_version: Optional[str] = None
+    prompt_version: Optional[str] = None
+    retrieved_example_ids: list[str] = Field(default_factory=list)
+    candidate_sha256: Optional[str] = None
+    verification_status: str = "pending_canonical_verification"
 
 
 # ─────────────────────────────────────────────────────────────

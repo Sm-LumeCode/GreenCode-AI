@@ -197,19 +197,28 @@ def cmd_check_env(args):
     # ── AIML status: ML detector model ────────────────────────────────────────
     try:
         from detector.model import MLDetectorModel, RUNTIME_FEATURE_SCHEMA
+        from detector.model import MLDetectorModel, EXTENDED_FEATURE_SCHEMA, BASELINE_RUNTIME_FEATURE_SCHEMA
         from app.config import Settings as _AiSettings
         _ai_settings = _AiSettings()
         _ml_model_check = MLDetectorModel(_ai_settings.ml_model_path)
         _ml_loaded = _ml_model_check.load()
+        _reg_loaded = getattr(_ml_model_check, "is_regressor_loaded", False)
         report["aiml"] = {
             "model_loaded": _ml_loaded,
+            "regressor_loaded": _reg_loaded,
             "model_path": str(_ai_settings.ml_model_path),
             "feature_schema": list(RUNTIME_FEATURE_SCHEMA),
             "status": "AIML ACTIVE — ML model loaded and ready for inference" if _ml_loaded
                       else "AIML NOT ACTIVE — model artifact not found or failed adoption gate. Run: cd services/ai-ml && python -m detector.train_runtime",
+            "feature_schema": list(_ml_model_check.feature_schema),
+            "feature_schema_version": _ml_model_check.feature_schema_version,
+            "status": "AIML ACTIVE — Opportunity Classifier + Benefit Regressor loaded" if (_ml_loaded and _reg_loaded)
+                      else "AIML ACTIVE — Opportunity Classifier loaded" if _ml_loaded
+                      else "AIML NOT ACTIVE — model artifact not found or failed adoption gate. Run: cd services/ai-ml && python -m detector.train_measurement_models",
         }
     except Exception as _aiml_exc:
         report["aiml"] = {"model_loaded": False, "status": f"AIML check error: {_aiml_exc}"}
+        report["aiml"] = {"model_loaded": False, "regressor_loaded": False, "status": f"AIML check error: {_aiml_exc}"}
 
     print(json.dumps({"status": "success" if report["ready"] else "warning", "data": report}))
 
@@ -485,8 +494,8 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
 
     for idx, finding in enumerate(findings):
         trace(f"finding id={finding.finding_id} pattern={finding.rule_id} symbol={finding.symbol}")
-        # Reject candidates that are statically proven unsafe
-        if finding.safety.status == "unsafe":
+        # Reject findings unless statically proven safe (withhold both unsafe and uncertain)
+        if finding.safety.status != "safe":
             reasons = "; ".join(finding.safety.reasons) or finding.safety.status
             withheld_findings.append({"id": finding.finding_id, "reason": f"Safety check failed: {reasons}"})
             continue
@@ -513,29 +522,11 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
         )
         trace(f"generation_request pattern={req.pattern} provider={provider_name} target={target_start}-{target_end} original_chars={len(code)}")
         cand_resp: CandidateResponse | None = None
-        # If demo provider, mock mode, demo files, or supported rule patterns, use deterministic DemoProvider directly
-        if provider_name == "demo" or mode == "mock" or "demo" in filepath.replace("\\", "/").lower() or pattern_id in supported_rules or pattern_id == "PY-INDEX-001":
-            try:
-                demo_req = GenerateRequest(
-                    opportunity_id=finding.finding_id,
-                    original_code=code,
-                    pattern=pattern_id,
-                    provider="demo",
-                    target_start_line=target_start,
-                    target_end_line=target_end,
-                )
-                cand_resp = _DemoProvider().generate_sync(demo_req)
-                trace(f"demo_generation pattern={pattern_id} status={cand_resp.status} candidate_chars={len(cand_resp.optimized_code)}")
-            except Exception as exc:
-                trace(f"demo_generation_failed reason={_safe_error_message(exc)}")
-
-        is_demo_eligible = provider_name == "demo" or mode == "mock" or "demo" in filepath.replace("\\", "/").lower()
-        if (cand_resp is None or not cand_resp.optimized_code.strip() or cand_resp.optimized_code.strip() == original_fragment.strip()) and not is_demo_eligible:
-            try:
-                cand_resp = _run_generation(req)
-            except Exception as exc:
-                reason = _safe_error_message(exc)
-                trace(f"generation_failed provider={provider_name} reason={reason}")
+        try:
+            cand_resp = _run_generation(req)
+        except Exception as exc:
+            reason = _safe_error_message(exc)
+            trace(f"generation_failed provider={provider_name} reason={reason}")
 
         if cand_resp is None:
             withheld_findings.append({"id": finding.finding_id, "reason": f"{provider_name} generation failed and no fallback available."})
@@ -606,6 +597,24 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
                     )
             except Exception as _ml_exc:
                 trace(f"aiml_candidate_error finding={finding.finding_id} error={_ml_exc}")
+        # ── AIML Model 2: Optimization Benefit Regression ──────────────
+        predicted_improvement_pct: Optional[float] = None
+        if _pipeline is not None and getattr(_pipeline.ml_model, "is_regressor_loaded", False):
+            try:
+                from features.runtime_features import extract_extended_feature_vector
+                ext_vec = extract_extended_feature_vector(
+                    original_code=code,
+                    candidate_code=reconstructed.patched_source,
+                    pattern=finding.rule_id,
+                )
+                predicted_improvement_pct = _pipeline.predict_benefit(ext_vec)
+                trace(
+                    f"aiml_benefit finding={finding.finding_id} "
+                    f"predicted_runtime_improvement_pct={predicted_improvement_pct}%"
+                )
+            except Exception as _reg_exc:
+                trace(f"aiml_benefit_error finding={finding.finding_id} error={_reg_exc}")
+
         features_dict = {
             "cyclomatic_complexity": matched_fn.cyclomatic_complexity if matched_fn else 1,
             "loop_depth": matched_fn.loop_depth if matched_fn else 1,
@@ -629,6 +638,7 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
             "explanation": cand_resp.explanation,
             "category": category_name,
             "confidence": confidence_val,
+            "predicted_runtime_improvement_pct": predicted_improvement_pct,
             "provider": getattr(cand_resp, "provider", "demo"),
             "origin": getattr(cand_resp, "origin", "demo_template"),
             "generation_status": cand_resp.status,
@@ -643,6 +653,7 @@ def _analyze_code_content(repo_path: str, filepath: str, code: str) -> Dict[str,
             "category": category_name,
             "priority": "HIGH" if score.bucket == "High" else "MEDIUM" if score.bucket == "Medium" else "LOW",
             "confidence": confidence_val,
+            "predicted_runtime_improvement_pct": predicted_improvement_pct,
             "reason": reason_text,
             "features": features_dict,
             "patch": patch_dict,

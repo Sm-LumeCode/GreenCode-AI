@@ -1,0 +1,36 @@
+{
+  "schema_version": "phase5-v2",
+  "feature_count": 24,
+  "features": [
+    "orig_cyclomatic_complexity",
+    "orig_loop_depth",
+    "orig_loop_count",
+    "orig_has_nested_loops",
+    "orig_repeated_calls_in_loop",
+    "orig_large_alloc_in_loop",
+    "orig_has_unsafe_eval",
+    "orig_has_side_effects",
+    "orig_loc",
+    "orig_has_membership_test",
+    "orig_has_container_conversion",
+    "cand_loc",
+    "cand_cyclomatic_complexity",
+    "cand_loop_depth",
+    "cand_has_container_conversion",
+    "delta_loc",
+    "delta_complexity",
+    "delta_loop_depth",
+    "input_size_log1p",
+    "category_list_to_set",
+    "category_nested_loops",
+    "category_loop_invariant",
+    "category_repeated_lookup",
+    "source_is_llm"
+  ],
+  "targets": {
+    "classification": "is_reliable_improvement (1 if benchmark_status == 'IMPROVED' else 0)",
+    "regression": "log2_speedup (log2(median_paired_speedup))"
+  },
+  "grouping_column": "function_id",
+  "leakage_policy": "No post-execution metrics, function_id, or candidate_id in features; no energy targets."
+}
